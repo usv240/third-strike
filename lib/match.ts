@@ -1,5 +1,6 @@
 import "server-only";
 import { query } from "./db";
+import { SAMPLE_EIN } from "./format";
 import { ORG_COLS, type Org } from "./org";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
@@ -26,6 +27,7 @@ const norm = (s: string) =>
 
 function einOf(v: MatchInput["ein"]): number | null {
   if (v === null || v === undefined || v === "") return null;
+  if (String(v).trim().toLowerCase() === "sample") return SAMPLE_EIN;
   const d = String(v).replace(/[^0-9]/g, "");
   if (d.length < 7 || d.length > 9) return null;
   const n = Number(d);

@@ -53,3 +53,21 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   table. Each run about $0.35.
 - Four public-domain photographs (Library of Congress, Wikimedia Commons) found and downloaded with the taste skill's
   `assets.mjs`, credits in `docs/photo-credits.json` and the footer.
+
+## 2026-12-13, late evening: the remaining pages, the API and the MCP server
+
+- Stack page gained four real screenshots captured from the running site (`scripts/shots.mjs`).
+- Public API under `/api/v1` (orgs, timeline, search, batch, stats, releases, rules) and an OpenAPI 3.1 document.
+  Starter keys are made on `/developers`, stored as SHA-256 hashes, 200 calls a day for 30 days, 10 a second; a shared
+  demo key gives 50 a day per visitor. Every response is `private, no-store`, with rate-limit headers.
+- MCP server at `/api/mcp`: Streamable HTTP in stateless mode, tools `check_group`, `search_groups`, `explain_rule`
+  and the resource `thirdstrike://release/latest`. Handshake calls check the key without counting.
+- `/bring-your-list`: CSV, tab-separated text and .xlsx are read in the browser (the .xlsx reader uses the built-in
+  DecompressionStream); only names, cities and EINs are sent, 50 rows at a time, to trigram and full-text matching.
+  Five presets are drawn from the loaded release. On the messy preset, 30 of 30 rows matched, 1 asking for a pick.
+  Results download as CSV, and reminder letters print one per page.
+- `/about` with a corrections and opt-out form (writes `feedback` and `opt_out`), `/status` reading Postgres live,
+  and a printed QR code to each group's calendar file.
+- Fixed iCalendar escaping of semicolons in the calendar feed.
+- `npm run build`, then `aws amplifygen3 deploy --env preview`: no new migrations, built in 18 s, deployed in 8 s
+  (`docs/agent-toolkit-proof/04-deploy-preview-3.txt`). Every new page and endpoint answered 200 on preview.
