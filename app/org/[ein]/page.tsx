@@ -6,11 +6,15 @@ import { Timeline } from "@/components/carbon/Timeline";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { OrgActions } from "@/components/org/OrgActions";
 import { Steps } from "@/components/org/Steps";
+import { SecondOpinion } from "@/components/debate/SecondOpinion";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { PEERS, peerKey } from "@/content/peers";
 import { meaning } from "@/lib/explain";
 import { SAMPLE_EIN, longDate, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
+import { factSheet } from "@/lib/facts";
+import { factsHash } from "@/lib/ai/debate";
+import { getStoredDebate } from "@/lib/debate-store";
 
 function parseEin(raw: string): number | null {
   if (raw === "sample") return SAMPLE_EIN;
@@ -41,6 +45,9 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
   const two = org.status === "two" || org.status === "two_recent";
   const peer = two ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
   const icsHref = org.file_by ? `/feeds/org/${slugFor(org.ein)}.ics` : null;
+  const debatable = ["one", "two", "two_recent", "three_pending"].includes(org.status);
+  const facts = debatable ? factSheet(org) : [];
+  const stored = debatable ? await getStoredDebate(org.ein, factsHash(org, facts)).catch(() => null) : null;
 
   return (
     <>
@@ -82,6 +89,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
 
           <Timeline org={org} />
           <Steps org={org} />
+          {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} /> : null}
 
           <section aria-labelledby="src-h" className="mt-16">
             <h2 id="src-h" className="text-2xl font-black tracking-tight">

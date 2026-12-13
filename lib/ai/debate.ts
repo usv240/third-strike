@@ -1,0 +1,121 @@
+// "Could this be wrong?": two AI sides argue from the numbered fact sheet, code checks every
+// claim, a referee decides, and a code guard has the last word. The status itself always comes
+// from the rule engine; this only helps a volunteer decide what to do first.
+import { createHash } from "node:crypto";
+import type { Fact } from "../facts";
+import { converseJson, MODELS, type CallUsage } from "./bedrock";
+import {
+  CHECK_FIRST_SYSTEM, CLAIMS_SCHEMA, FILE_NOW_SYSTEM, PROMPT_VERSION, REFEREE_SCHEMA, REFEREE_SYSTEM, factsBlock,
+} from "./prompts";
+
+export type Side = "file_now" | "check_first";
+export type Claim = { side: Side; text: string; cites: string[]; struck: string | null };
+export type Verdict = "file_now" | "check_first";
+export type DebateResult = {
+  prompt_version: string;
+  facts: Fact[];
+  claims: Claim[];
+  referee: { raw_verdict: Verdict; cites: string[]; check_first: string; summary: string };
+  verdict: Verdict;
+  guard_reason: string | null;
+  check_first: string;
+  models: { debate: string; referee: string };
+  usage: CallUsage[];
+  cost_usd: number;
+  ms: number;
+};
+
+const ID = /^F\d{1,2}$/;
+
+/** Keeps prompt tags and fact IDs out of text a treasurer reads. */
+export function scrub(s: string): string {
+  return s
+    .replace(/\s*\[(?:weak sign|sign|measured rate)\]/gi, "")
+    .replace(/\s*\((?:F\d{1,2}(?:,\s*)?)+\)/g, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+
+/** Numbers written in a text, normalised: "1,159" -> "1159", "58%" -> "58". Fact IDs (F3) are skipped. */
+export function numbersIn(s: string): string[] {
+  return (s.match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
+}
+
+// IRS form names hold digits but are vocabulary, not facts. They pass when the sheet names the same form.
+const FORM = /\b(?:Form\s+)?(990(?:-N|-EZ|-PF)?|1023(?:-EZ)?|8868)\b/gi;
+function withoutForms(text: string, sheet: string): string {
+  return text.replace(FORM, (m, f: string) => (sheet.toUpperCase().includes(f.toUpperCase()) ? " " : m));
+}
+
+/** Code checks on one claim. Returns the reason it is crossed out, or null when it stands. */
+export function checkClaim(c: { text: string; cites: string[] }, facts: Fact[]): string | null {
+  const byId = new Map(facts.map((f) => [f.id, f]));
+  const cites = c.cites.map((x) => x.trim().toUpperCase());
+  if (cites.length === 0) return "Needs a cited record";
+  if (cites.some((x) => !ID.test(x) || !byId.has(x))) return "Cites a fact that is not on the sheet";
+  if (words(c.text) > 40) return "Longer than the 30-word limit";
+  const cited = new Set(cites.flatMap((x) => numbersIn(byId.get(x)!.text)));
+  const sheet = facts.map((f) => f.text).join(" ");
+  const stray = numbersIn(withoutForms(c.text, sheet)).filter((n) => !cited.has(n));
+  if (stray.length) return `Uses a number the cited record does not hold (${stray[0]})`;
+  return null;
+}
+
+/** Decision facts only: file dates are shown but left out, so a new data release reuses unchanged results. */
+export function factsHash(o: { status: string; latest_period: number | null; missing: number; file_by: string | null }, facts: Fact[]): string {
+  const pm = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.text);
+  return createHash("sha256").update(JSON.stringify([o.status, o.latest_period, o.missing, o.file_by, pm])).digest("hex");
+}
+
+export async function runDebate(facts: Fact[], status: string): Promise<DebateResult> {
+  const t0 = Date.now();
+  const sheet = `Fact sheet:\n${factsBlock(facts)}`;
+  const side = (role: Side, system: string) =>
+    converseJson<{ claims: { text: string; cites: string[] }[] }>({ role, model: MODELS.debate, system, user: sheet, schema: CLAIMS_SCHEMA });
+  const [a, b] = await Promise.all([side("file_now", FILE_NOW_SYSTEM), side("check_first", CHECK_FIRST_SYSTEM)]);
+
+  const claims: Claim[] = [
+    ...(a.data.claims ?? []).slice(0, 3).map((c) => ({ side: "file_now" as const, text: String(c.text ?? ""), cites: (c.cites ?? []).map(String) })),
+    ...(b.data.claims ?? []).slice(0, 3).map((c) => ({ side: "check_first" as const, text: String(c.text ?? ""), cites: (c.cites ?? []).map(String) })),
+  ].map((c) => ({ ...c, cites: c.cites.map((x) => x.trim().toUpperCase()), struck: checkClaim(c, facts) }));
+
+  const standing = claims.filter((c) => !c.struck);
+  const struckN = claims.length - standing.length;
+  const list = (s: Side) =>
+    standing.filter((c) => c.side === s).map((c) => `- ${c.text} [${c.cites.join(", ")}]`).join("\n") || "- (no claim passed the check)";
+  const r = await converseJson<{ verdict: Verdict; cites: string[]; check_first: string; summary: string }>({
+    role: "referee",
+    model: MODELS.referee,
+    system: REFEREE_SYSTEM,
+    user: `${sheet}\n\nClaims for "File now":\n${list("file_now")}\n\nClaims for "Could be a mistake":\n${list("check_first")}\n\n${struckN} other claim(s) were crossed out by the citation check and are not shown.`,
+    schema: REFEREE_SCHEMA,
+    maxTokens: 500,
+  });
+  const raw: Verdict = r.data.verdict === "check_first" ? "check_first" : "file_now";
+  const refCites = (r.data.cites ?? []).map((x) => String(x).trim().toUpperCase()).filter((x) => facts.some((f) => f.id === x));
+
+  // Verdict guard (code): "check first" stands only on a strong, measured sign of a delayed record.
+  const strong = new Set(facts.filter((f) => f.kind === "possible-mistake" && f.strong).map((f) => f.id));
+  let verdict: Verdict = raw;
+  let guard: string | null = null;
+  if (raw === "check_first" && !refCites.some((x) => strong.has(x)) && status !== "two_recent") {
+    verdict = "file_now";
+    guard = "The referee asked to check first but cited no strong sign of a delayed record. In our tests the evidence for a record delay was mixed, so filing now stays the safe step.";
+  }
+  const check = verdict === "check_first" ? scrub(String(r.data.check_first || "Look up the group's latest filing on the IRS site, then file.")) : "";
+  const usage = [a.usage, b.usage, r.usage];
+  return {
+    prompt_version: PROMPT_VERSION,
+    facts,
+    claims,
+    referee: { raw_verdict: raw, cites: refCites, check_first: scrub(String(r.data.check_first ?? "")), summary: scrub(String(r.data.summary ?? "")) },
+    verdict,
+    guard_reason: guard,
+    check_first: check,
+    models: { debate: MODELS.debate, referee: MODELS.referee },
+    usage,
+    cost_usd: usage.reduce((s, u) => s + u.cost_usd, 0),
+    ms: Date.now() - t0,
+  };
+}

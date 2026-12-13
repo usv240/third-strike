@@ -1,0 +1,56 @@
+import "server-only";
+import { query } from "./db";
+import { PROMPT_VERSION } from "./ai/prompts";
+import type { DebateResult } from "./ai/debate";
+
+export type StoredDebate = DebateResult & { created_at: string; precomputed: boolean };
+
+/** The newest stored debate for these decision facts and this prompt version, if any. */
+export async function getStoredDebate(ein: number, factsSha: string): Promise<StoredDebate | null> {
+  const rows = await query<{ transcript: DebateResult; created_at: string; precomputed: boolean }>(
+    `select transcript, created_at::text, precomputed from public.debate
+      where ein = $1 and facts_sha256 = $2 and prompt_version = $3
+      order by created_at desc limit 1`,
+    [ein, factsSha, PROMPT_VERSION],
+  );
+  return rows[0] ? { ...rows[0].transcript, created_at: rows[0].created_at, precomputed: rows[0].precomputed } : null;
+}
+
+export async function saveDebate(ein: number, factsSha: string, d: DebateResult, precomputed = false): Promise<string> {
+  const rows = await query<{ created_at: string }>(
+    `insert into public.debate (ein, release_id, prompt_version, facts, transcript, referee_raw_verdict, verdict, guard_reason,
+       check_first, models, cost_usd, facts_sha256, precomputed)
+     values ($1, coalesce((select max(id) from public.data_release), 1), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+     on conflict (ein, facts_sha256, prompt_version) do update set
+       transcript = excluded.transcript, referee_raw_verdict = excluded.referee_raw_verdict, verdict = excluded.verdict,
+       guard_reason = excluded.guard_reason, check_first = excluded.check_first, models = excluded.models,
+       cost_usd = excluded.cost_usd, created_at = now()
+     returning created_at::text`,
+    [ein, d.prompt_version, JSON.stringify(d.facts), JSON.stringify(d), d.referee.raw_verdict, d.verdict, d.guard_reason,
+      d.check_first, JSON.stringify(d.models), d.cost_usd.toFixed(5), factsSha, precomputed],
+  );
+  await Promise.all(
+    d.usage.map((u) =>
+      query(
+        `insert into public.ai_call (feature, model, input_tokens, output_tokens, cost_usd, latency_ms, ok) values ('debate:' || $1, $2, $3, $4, $5, $6, true)`,
+        [u.role, u.model, u.input_tokens, u.output_tokens, u.cost_usd.toFixed(5), u.ms],
+      ),
+    ),
+  );
+  return rows[0]?.created_at ?? new Date().toISOString();
+}
+
+/** Counts one use for this visitor today and returns the new count. Also returns today's site-wide debate count. */
+export async function countUse(visitorHash: Buffer, feature: string): Promise<{ mine: number; site: number }> {
+  const [m] = await query<{ count: number }>(
+    `insert into public.visitor_usage (visitor_hash, day, feature, count) values ($1, current_date, $2, 1)
+     on conflict (visitor_hash, day, feature) do update set count = public.visitor_usage.count + 1
+     returning count`,
+    [visitorHash, feature],
+  );
+  const [s] = await query<{ n: string }>(
+    `select coalesce(sum(count), 0)::text as n from public.visitor_usage where day = current_date and feature = $1`,
+    [feature],
+  );
+  return { mine: m?.count ?? 1, site: Number(s?.n ?? 0) };
+}

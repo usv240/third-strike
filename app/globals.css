@@ -379,3 +379,27 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 }
 .table-scroll { overflow-x: auto; }
 .table-scroll .table { min-width: 520px; }
+
+/* Second opinion (refereed debate) */
+.so-grid { display: grid; gap: 24px; }
+@media (min-width: 1280px) { .so-grid .facts { grid-template-columns: 1fr 1fr; column-gap: 24px; } }
+.so-grid .facts li { padding: 2px 4px; transition: background-color 160ms ease; }
+.so-grid .facts li.lit { background: var(--canary); color: var(--card-ink); }
+.so-start { background: var(--paper-2); padding: 28px; }
+.so-sides { display: grid; gap: 20px; }
+@media (min-width: 720px) { .so-sides { grid-template-columns: 1fr 1fr; } }
+.claim { background: var(--paper-2); padding: 14px 16px; animation: claim-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
+.claim-text { font-size: 16px; line-height: 1.45; }
+.claim.struck .claim-text { text-decoration: line-through; text-decoration-color: var(--stamp-on-ground); text-decoration-thickness: 2px; color: var(--ink-2); }
+.strike-why { display: inline-block; margin-left: 8px; color: var(--stamp-on-ground); font-weight: 500; }
+.cites { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.cite { font: inherit; font-weight: 900; font-size: 14px; padding: 2px 8px; background: var(--paper-3); color: var(--carbon); border: 0; cursor: default; transition: transform 160ms ease-out, background-color 160ms ease; }
+.cite:hover, .cite:focus-visible { background: var(--canary); color: var(--card-ink); }
+.cite:active { transform: scale(0.97); }
+.referee { background: var(--paper-2); padding: 20px; }
+.guard { background: var(--paper-3); padding: 12px 14px; }
+.trace summary { cursor: pointer; font-weight: 500; }
+.link-btn { font: inherit; background: none; border: 0; padding: 0; color: var(--carbon); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn:disabled { opacity: 0.6; cursor: progress; }
+@keyframes claim-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .claim { animation: claim-fade 200ms ease both; } @keyframes claim-fade { from { opacity: 0; } to { opacity: 1; } } }

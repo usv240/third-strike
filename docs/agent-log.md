@@ -23,3 +23,33 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
 - Found while building: three "groups like yours" counts rebuilt from rounded percentages were off by 1 to 3. Re-ran
   `peers_counts.py` and used the exact counts.
 - `npm run build` passes.
+
+## December 13, 2026 (evening): public repo, sealed pilot, first cloud deploy, second opinion
+
+- Public repo `usv240/third-strike` (MIT) created with `gh`. The pilot pre-registration, cohort fingerprint, counts,
+  input checksums and `cohort.py` were published in the GitHub Release `pilot-cohort-2026-12-13`, before any note was
+  sent, and the release page plus the three IRS input files were captured by the Wayback Machine
+  (captures dated 2026-12-13 22:11 to 22:12 UTC).
+- `aws amplifygen3 create --name third-strike` (kept the existing `amplify.jsonc` deploy and backend blocks), local
+  `npm run build`, then `aws amplifygen3 deploy` to `preview`: migration applied in 24 s, built in 22 s, deployed in
+  59 s total, `/health` 200. The deploy's security lint listed `no_api_grant` on every table, which is intended (no
+  Data API access; the server reads through db-js), and `function_search_path_mutable` on `ts_unaccent`, queued for a
+  follow-up migration.
+- `aws amplifygen3 backend seed --env preview --file pipeline/data/georgia-full.sql`: the whole 15 MB seed in one
+  transaction in 24 s through the Postgres relay (the cloud path has no 900 KB limit). `db query` confirmed 63,316 groups.
+- Security headers in `next.config.ts` (`headers()`): CSP with `frame-ancestors 'none'`, HSTS, X-Frame-Options,
+  nosniff, Referrer-Policy, Permissions-Policy, as the skill's security section asks.
+- `aws amplifygen3 integration connect bedrock --name ai --env preview` (no `--arn`, so each role picks its model);
+  `SITE_URL`, `NEXT_PUBLIC_REPO_URL` and a secret `VISITOR_SALT` set with `var set`.
+- Second opinion ("Could this be wrong?"): Bedrock Converse with a forced tool call for JSON. Two Amazon Nova 2 Lite
+  sides, a Claude Haiku 5.5 referee, code checks on every claim (cited IDs exist; every number appears in a cited fact),
+  and a code guard on the referee. About $0.002 and 2.5 s per run, stored per decision-fact hash and prompt version.
+- Debate eval on 200 Georgia groups from the November 16, 2025 snapshot with known outcomes (`pipeline/eval/`), fact
+  sheets citing November 2024 rates only. Prompt v1: 116 of 1,086 claims crossed out (mostly "Form 990-N" read as a
+  number), referee said "check first" for 176 groups with no link to outcomes, guard overruled all 176. Prompt v2 fixed
+  the form-name check and tagged measured signs: 10 of 1,062 crossed out; final "check first" for 4 groups, 3 filed in
+  time. Prompt v3 keeps the tags out of user-facing text (code also scrubs them): 19 of 1,123 crossed out, final "check
+  first" for 5 groups. The referee does not beat the plain rule at predicting who files; docs/debate-eval.md has the
+  table. Each run about $0.35.
+- Four public-domain photographs (Library of Congress, Wikimedia Commons) found and downloaded with the taste skill's
+  `assets.mjs`, credits in `docs/photo-credits.json` and the footer.

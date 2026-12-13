@@ -125,7 +125,7 @@ export const INFO = {
   "feedback.note": { title: "Your note", what: "Up to 280 characters. Please leave out names and contact details." },
   "card.extension": { title: "Extended last day", what: "Groups that file the longer Form 990 or 990-PF can ask for six more months with Form 8868. If the group asked in time, its last day moves to this date.", why: "In our Georgia check, most cancellations still landed on the original date, so file by the first date when you can." },
   "rule.extension": { title: "Extensions", what: "Form 8868 gives six more months to file the longer forms. The e-Postcard cannot be extended." },
-  "debate.guard": { title: "Checks on the referee", what: "Code checks the referee's answer against the strong facts. If the referee says File now while a strong fact says the record may be out of date, the answer becomes Check this first, and the panel says why.", why: "The AI helps with wording and judgement; the checks keep it tied to the records." },
+  "debate.guard": { title: "Checks on the referee", what: "Code checks the referee's answer. Check this first stands only when the referee cites a strong, measured sign that the record is out of date. Otherwise the answer becomes File now, and the panel shows both the referee's answer and the reason.", why: "A wrong Check this first could delay a filing, while filing early costs nothing. So the code keeps the safe answer unless the evidence is strong." },
   "card.legal-name": { title: "Name on file", what: "The legal name in the IRS master file. Groups under a parent organisation often share it, so we show the unit's own name above it." },
 } satisfies Record<string, InfoEntry>;
 

@@ -9,7 +9,8 @@ const monthYear = (p: number) =>
 
 type FactOrg = OrgLike & { group_exemption: number | null };
 
-export function factSheet(o: FactOrg): Fact[] {
+/** evalTest: for the debate test on the November 2025 snapshot, rates cite only the November 2024 test, so no fact leaks the outcome. */
+export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[] {
   const f: Fact[] = [];
   const add = (text: string, kind: Fact["kind"] = "record", strong = false) => f.push({ id: `F${f.length + 1}`, text, kind, strong });
   add(o.latest_period ? `The IRS master file dated ${longDate(o.as_of)} lists the latest yearly form as the period ending ${monthYear(o.latest_period)}.` : `The IRS master file dated ${longDate(o.as_of)} shows no yearly form on record.`);
@@ -18,17 +19,25 @@ export function factSheet(o: FactOrg): Fact[] {
     const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12)].slice(0, o.missing);
     add(`Due dates since then: ${dues.map((d) => `${longDate(d)} (no filing on record)`).join(", ")}.`);
   }
-  if (o.next_due && o.file_by) add(`Next due date: ${longDate(o.next_due)}. File by ${longDate(o.file_by)}.`);
+  if (o.next_due && o.file_by) {
+    add(o.file_by === o.next_due
+      ? `Next due date: ${longDate(o.next_due)}. File by that day.`
+      : `Next due date: ${longDate(o.next_due)}. That day is a weekend or federal holiday, so the last day to file is ${longDate(o.file_by)}.`);
+  }
   add(o.revoked_on ? `The group appears on the IRS revocation list with a date of ${longDate(o.revoked_on)}.` : "The group is not on the IRS revocation list.");
   add(`The IRS file is dated ${longDate(o.as_of)}; filings made after that date appear in a later file.`);
   if (o.missing === 2) add("In our November 2024 test, of Georgia groups with two missing years, 58% were later cancelled and 31% filed in time.", "rate");
   if (o.group_exemption && o.group_exemption > 0) {
     add(`The group is covered by group exemption ${String(o.group_exemption).padStart(4, "0")}, held by a parent organisation.`, "possible-mistake");
-    add("In our tests, flagged groups under a group exemption filed in time 42% (November 2024) and 29% (November 2025) of the time, against about 30% overall.", "rate");
+    add(opts.evalTest
+      ? "In our November 2024 test, flagged groups under a group exemption filed in time 42% of the time, against 31% overall."
+      : "In our tests, flagged groups under a group exemption filed in time 42% (November 2024) and 29% (November 2025) of the time, against about 30% overall.", "rate");
   }
   if (o.filing_req === 1) {
     add("The group files the longer Form 990 or 990-EZ.", "possible-mistake", true);
-    add("In our tests, flagged groups that file the 990 or 990-EZ filed in time 56% (November 2024) and 53% (November 2025) of the time, against about 30% overall.", "rate");
+    add(opts.evalTest
+      ? "In our November 2024 test, flagged groups that file the 990 or 990-EZ filed in time 56% of the time, against 31% overall."
+      : "In our tests, flagged groups that file the 990 or 990-EZ filed in time 56% (November 2024) and 53% (November 2025) of the time, against about 30% overall.", "rate");
   }
   if (o.status === "two_recent") add("A due date passed after the IRS file date, so a recent filing may not show yet.", "possible-mistake", true);
   return f;
