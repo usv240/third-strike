@@ -1,0 +1,20 @@
+{
+  "name": "third-strike",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    // The site has no accounts. A written auth block replaces the defaults,
+    // which turn email sign-up on, so password sign-in is switched off here.
+    "auth": {
+      "appName": "Third Strike",
+      "emailAndPassword": { "enabled": false }
+    }
+  }
+}

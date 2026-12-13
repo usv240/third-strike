@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { CarbonCard } from "@/components/carbon/CarbonCard";
+import { Timeline } from "@/components/carbon/Timeline";
+import { InfoButton, InfoInline } from "@/components/info/InfoButton";
+import { OrgActions } from "@/components/org/OrgActions";
+import { Steps } from "@/components/org/Steps";
+import { BuiltWith } from "@/components/shell/BuiltWith";
+import { PEERS, peerKey } from "@/content/peers";
+import { meaning } from "@/lib/explain";
+import { SAMPLE_EIN, longDate, slugFor } from "@/lib/format";
+import { getOrg } from "@/lib/org";
+
+function parseEin(raw: string): number | null {
+  if (raw === "sample") return SAMPLE_EIN;
+  const d = raw.replace(/[^0-9]/g, "");
+  if (d.length < 7 || d.length > 9) return null;
+  return Number(d);
+}
+
+export async function generateMetadata({ params }: PageProps<"/org/[ein]">): Promise<Metadata> {
+  const ein = parseEin((await params).ein);
+  const org = ein ? await getOrg(ein) : null;
+  if (!org) return { title: "Group not found" };
+  return {
+    title: org.display_name,
+    description: `IRS filing status for ${org.display_name}${org.city ? `, ${org.city}` : ""}: missing years, the last day to file, and the steps.`,
+    // Pages with missing years or a cancellation stay out of search engines (04 section 1); the sample is indexed.
+    robots: ein === SAMPLE_EIN || ["clear", "new", "reinstated", "not_required"].includes(org.status) ? undefined : { index: false, follow: true },
+  };
+}
+
+export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
+  const raw = (await params).ein;
+  const ein = parseEin(raw);
+  if (!ein) notFound();
+  const org = await getOrg(ein);
+  if (!org) notFound();
+
+  const two = org.status === "two" || org.status === "two_recent";
+  const peer = two ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
+  const icsHref = org.file_by ? `/feeds/org/${slugFor(org.ein)}.ics` : null;
+
+  return (
+    <>
+      {ein === SAMPLE_EIN ? (
+        <p className="band-canary">
+          <span className="wrap block py-3 t-small">
+            This is a made-up sample group, so you can see a full result before you search.
+            <InfoButton id="hero.card" />{" "}
+            <Link href="/check">Check a real group</Link>
+          </span>
+        </p>
+      ) : null}
+      <div className="wrap grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
+        <div className="lg:sticky lg:top-8 self-start min-w-0">
+          <CarbonCard org={org} />
+          <OrgActions icsHref={icsHref} />
+        </div>
+
+        <div className="min-w-0">
+          <section aria-labelledby="mean-h">
+            <h2 id="mean-h" className="text-2xl font-black tracking-tight">
+              What this means
+              <InfoButton id="meaning.overview" />
+            </h2>
+            <InfoInline id="meaning.overview" />
+            <div className="mt-4 grid gap-3 measure t-lead">
+              {meaning(org).map((p, i) => <p key={i}>{p}</p>)}
+            </div>
+            {peer ? (
+              <p className="mt-6 measure">
+                <strong>Groups like yours:</strong> in our {peer.tests[0].year} and {peer.tests[1].year} tests,{" "}
+                <span className="tnum">{peer.tests[0].filed} of {peer.tests[0].n}</span> and{" "}
+                <span className="tnum">{peer.tests[1].filed} of {peer.tests[1].n}</span> Georgia {peer.label} with two years
+                missing filed in time and kept their status. Filing by {longDate(org.file_by)} puts {org.display_name} with them.
+                <InfoButton id="card.peers" />
+              </p>
+            ) : null}
+          </section>
+
+          <Timeline org={org} />
+          <Steps org={org} />
+
+          <section aria-labelledby="src-h" className="mt-16">
+            <h2 id="src-h" className="text-2xl font-black tracking-tight">
+              Where this comes from
+              <InfoButton id="history.source" />
+            </h2>
+            <p className="mt-4 measure">
+              The IRS master file dated {longDate(org.as_of)}, the IRS e-Postcard list and the IRS automatic revocation
+              list. {org.latest_period ? `The latest yearly form on record is for the period ending ${String(org.latest_period).slice(4)}/${String(org.latest_period).slice(0, 4)}.` : "No yearly form is on record yet, so the dates count from the IRS approval month."}{" "}
+              <Link href="/learn">How the dates are worked out</Link>
+            </p>
+            <p className="mt-4 measure">
+              Something look different from what you know? <Link href={`/about#feedback`}>Tell us</Link> and we check it
+              against the next IRS files.
+              <InfoButton id="feedback.overview" />
+            </p>
+          </section>
+        </div>
+      </div>
+      <BuiltWith extra="Postgres on Amplify for the lookup, Next.js cache tags per group" />
+    </>
+  );
+}

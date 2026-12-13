@@ -1,0 +1,162 @@
+"""Build seed SQL for the local stack from the IRS bulk files.
+
+Usage:
+  python pipeline/build_seed.py --data <dir with eo_ga.csv, data-download-revocation.txt, data-download-epostcard.txt>
+                                --as-of 2026-12-08 --out seed/georgia.sql [--full]
+
+Without --full, the seed keeps every Georgia group with missing years or a recent
+cancellation, every local unit under the largest PTA group exemption, and a sample
+of groups with nothing missing (about 3,000 rows). With --full it keeps every group.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import datetime as dt
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import rules  # noqa: E402
+
+MON = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
+
+SAMPLE = {
+    "EIN": "001234567", "NAME": "MAPLE RIDGE BAND BOOSTERS INC", "SORT_NAME": "", "CITY": "MAPLE RIDGE", "STATE": "GA",
+    "ZIP": "30000", "GROUP": "0000", "SUBSECTION": "03", "NTEE_CD": "B11", "RULING": "201608", "FILING_REQ_CD": "02",
+    "PF_FILING_REQ_CD": "0", "ACCT_PD": "12", "TAX_PERIOD": "202312",
+}
+
+
+def pdate(s: str) -> dt.date | None:
+    s = s.strip()
+    if not s:
+        return None
+    a = s.split("-")
+    return dt.date(int(a[2]), MON[a[1]], int(a[0]))
+
+
+def q(v) -> str:
+    if v is None or v == "":
+        return "null"
+    if isinstance(v, (int, float)):
+        return str(v)
+    if isinstance(v, dt.date):
+        return f"'{v.isoformat()}'"
+    return "'" + str(v).replace("'", "''") + "'"
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--as-of", required=True)
+    ap.add_argument("--today", default=None)
+    ap.add_argument("--out", required=True)
+    ap.add_argument("--full", action="store_true")
+    a = ap.parse_args()
+    as_of = dt.date.fromisoformat(a.as_of)
+    today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
+
+    with open(os.path.join(a.data, "eo_ga.csv"), encoding="utf-8", errors="replace") as f:
+        bmf = {r["EIN"]: r for r in csv.DictReader(f)}
+    bmf[SAMPLE["EIN"]] = SAMPLE
+
+    rev: dict[str, list] = collections.defaultdict(list)
+    with open(os.path.join(a.data, "data-download-revocation.txt"), encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.rstrip("\n").split("|")
+            if len(p) < 11 or not p[0].strip().isdigit():
+                continue
+            e = p[0].strip()
+            if e in bmf:
+                rd = pdate(p[9])
+                if rd:
+                    rev[e].append((rd, pdate(p[10]), pdate(p[11]) if len(p) > 11 else None))
+
+    # e-Postcard: EIN | tax year | name | receipts flag | terminated flag | period begin | period end (MM-DD-YYYY) | ...
+    # Only the period end is read; the officer name and address columns are never read or stored.
+    ep: dict[str, str] = {}
+    with open(os.path.join(a.data, "data-download-epostcard.txt"), encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.split("|", 8)
+            if len(p) > 6 and p[0].strip() in bmf:
+                end = p[6].strip().split("-")
+                if len(end) == 3 and end[0].isdigit() and end[2].isdigit():
+                    per = f"{int(end[2]):04d}{int(end[0]):02d}"
+                    if per > ep.get(p[0].strip(), ""):
+                        ep[p[0].strip()] = per
+
+    name_count = collections.Counter((r["NAME"], r["GROUP"]) for r in bmf.values())
+    pta_group = collections.Counter(r["GROUP"] for r in bmf.values() if " PTA" in " " + r["NAME"] and r["GROUP"] not in ("", "0000")).most_common(1)[0][0]
+
+    rows = []
+    for e, r in bmf.items():
+        s = rules.classify(
+            filing_req=r["FILING_REQ_CD"], pf_filing_req=r["PF_FILING_REQ_CD"], tax_period=r["TAX_PERIOD"],
+            ruling=r["RULING"], acct_pd=r["ACCT_PD"], revocations=rev.get(e, []), as_of=as_of, today=today,
+            epostcard_period=ep.get(e, ""),
+        )
+        umbrella = name_count[(r["NAME"], r["GROUP"])] >= 20 and r["GROUP"] not in ("", "0000")
+        rows.append((e, r, s, umbrella))
+
+    if not a.full:
+        rnd = random.Random(20261213)
+        keep = []
+        for e, r, s, u in rows:
+            at_risk = s.status in ("one", "two", "two_recent", "three_pending", "revoked_window")
+            if at_risk and s.missing >= 2 or s.status == "revoked_window" or r["GROUP"] == pta_group or e == SAMPLE["EIN"]:
+                keep.append((e, r, s, u))
+            elif s.status in ("clear", "new", "one") and rnd.random() < 0.012:
+                keep.append((e, r, s, u))
+        rows = keep
+
+    counts = collections.Counter(s.visible for _, _, s, _ in rows)
+    os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
+    with open(a.out, "w", encoding="utf-8", newline="\n") as out:
+        out.write("-- Generated by pipeline/build_seed.py from public IRS files. Re-runnable.\n")
+        out.write(f"-- {len(rows)} Georgia groups, IRS files dated {as_of}. The sample group (EIN 00-1234567) is made up.\n")
+        out.write("insert into public.data_release (id, bmf_date, epostcard_date, revocation_date, as_of, built_at, counts) values "
+                  f"(1, {q(as_of)}, {q(as_of)}, {q(as_of)}, {q(as_of)}, now(), {q(str(dict(counts)).replace(chr(39), chr(34)))}::jsonb) "
+                  "on conflict (id) do update set as_of = excluded.as_of, counts = excluded.counts, built_at = now();\n")
+        batch = []
+        for e, r, s, u in rows:
+            def per(p):
+                v = rules.valid_period(p)
+                return v
+            vals = (
+                int(e), r["NAME"].strip(), r["SORT_NAME"].strip() or None, rules.display_name(r["NAME"], r["SORT_NAME"], u),
+                rules.nice_case(r["CITY"]) if r["CITY"].strip() else None, r["STATE"].strip() or None, r["ZIP"][:5] or None,
+                int(r["GROUP"]) if r["GROUP"].strip().isdigit() and int(r["GROUP"]) else None,
+                int(r["SUBSECTION"]) if r["SUBSECTION"].strip().isdigit() else None, r["NTEE_CD"].strip() or None,
+                per(r["RULING"]), int(r["FILING_REQ_CD"]) if r["FILING_REQ_CD"].strip().isdigit() else None,
+                int(r["PF_FILING_REQ_CD"]) if r["PF_FILING_REQ_CD"].strip().isdigit() else None,
+                int(r["ACCT_PD"]) if r["ACCT_PD"].strip().isdigit() else None,
+                max(filter(None, [per(r["TAX_PERIOD"]), per(ep.get(e, ""))]), default=None),
+                s.rule, s.missing, s.status, s.next_due, s.file_by, s.cancel_on, s.extended_last_day, s.revoked_on, s.reinstated_on, 1,
+            )
+            batch.append("(" + ", ".join(q(v) for v in vals) + ")")
+            if len(batch) == 500:
+                out.write(INSERT + ",\n".join(batch) + CONFLICT)
+                batch = []
+        if batch:
+            out.write(INSERT + ",\n".join(batch) + CONFLICT)
+        rv = [(e, x) for e, _, _, _ in rows for x in rev.get(e, [])]
+        for i in range(0, len(rv), 1000):
+            out.write("insert into public.revocation (ein, revoked_on, posted_on, reinstated_on) values\n")
+            out.write(",\n".join(f"({int(e)}, {q(x[0])}, {q(x[1])}, {q(x[2])})" for e, x in rv[i:i + 1000]))
+            out.write("\non conflict (ein, revoked_on) do nothing;\n")
+    print(f"wrote {a.out}: {len(rows)} groups; {dict(counts)}; PTA group {pta_group}")
+
+
+INSERT = ("insert into public.org (ein, name, sort_name, display_name, city, state, zip5, group_exemption, subsection, ntee, "
+          "ruling_ym, filing_req, pf_filing_req, acct_pd, latest_period, rule, missing, status, next_due, file_by, cancel_on, "
+          "extended_last_day, revoked_on, reinstated_on, release_id) values\n")
+CONFLICT = ("\non conflict (ein) do update set name = excluded.name, sort_name = excluded.sort_name, display_name = excluded.display_name, "
+            "city = excluded.city, missing = excluded.missing, status = excluded.status, next_due = excluded.next_due, "
+            "file_by = excluded.file_by, cancel_on = excluded.cancel_on, extended_last_day = excluded.extended_last_day, "
+            "revoked_on = excluded.revoked_on, reinstated_on = excluded.reinstated_on, latest_period = excluded.latest_period;\n")
+
+if __name__ == "__main__":
+    main()

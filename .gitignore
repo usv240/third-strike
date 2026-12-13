@@ -39,3 +39,14 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+/.amplify/
+
+.secrets/
+/amplify.local.json
+
+# local working files
+/.taste-skill/
+/cache/
+/.pytest_cache/
+__pycache__/
+/pipeline/data/

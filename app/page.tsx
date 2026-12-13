@@ -1,69 +1,204 @@
-import Image from "next/image";
+import Link from "next/link";
+import { CarbonCard } from "@/components/carbon/CarbonCard";
+import { InfoButton } from "@/components/info/InfoButton";
+import { FactSheet } from "@/components/landing/FactSheet";
+import { ProofBars } from "@/components/proof/ProofBars";
+import { SearchBox } from "@/components/search/SearchBox";
+import { BuiltWith } from "@/components/shell/BuiltWith";
+import { STATS, fmt, pct } from "@/content/stats";
+import { factSheet, ruleVerdict } from "@/lib/facts";
+import { SAMPLE_EIN } from "@/lib/format";
+import { getOrg } from "@/lib/org";
+import { SAMPLE_ORG } from "@/content/sample";
 
-export default function Home() {
+export const revalidate = 3600;
+
+const RULE_FIELDS = [
+  { cls: "f-white", head: "Every year, one short form.", body: "Groups that take in $50,000 or less a year send the IRS an e-Postcard. A few questions, free to file.", info: "card.status" as const },
+  { cls: "f-canary", head: "Miss it once, and a letter goes out.", body: "It goes to the address on file, often a past treasurer's. Late filing carries no fine, so it is easy to put off.", info: "card.missing" as const },
+  { cls: "f-pink", head: "Miss it twice, and we can show you the date.", body: "Third Strike spots the second missing year and works out the day the third would count.", info: "card.file-by" as const },
+  { cls: "f-carbon", head: "File by the date, and you keep your status.", body: "One short form, once you can sign in to the IRS site, resets the count. We show you how, sign-in included.", info: "todo.overview" as const },
+];
+
+export default async function Home() {
+  const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
+  const facts = sample ? factSheet(sample) : [];
+  const rv = ruleVerdict(facts);
+  const [b24, b25] = STATS.backtest;
+  const recallLo = Math.min(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
+  const recallHi = Math.max(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
+  const precision = pct(b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB, b24.flaggedA + b24.flaggedB + b25.flaggedA + b25.flaggedB);
+  const neverLo = pct(STATS.neverFiled[0].never, STATS.neverFiled[0].n);
+  const neverHi = pct(STATS.neverFiled[1].never, STATS.neverFiled[1].n);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <>
+      {/* 1. Hero */}
+      <section className="wrap hero">
+        <div className="hero-copy">
+          <h1 className="t-display rise">Beat the date.</h1>
+          <p className="t-lead mt-8 measure rise d1">
+            Third Strike shows a nonprofit, such as a school PTA, booster club or youth league, the day to file its yearly
+            IRS form by, so it keeps its tax-exempt status. Free, and ready without sign-in.
+          </p>
+          <div className="mt-10 rise d2">
+            <SearchBox label="Check your group" />
+          </div>
+          <p className="mt-2 t-small hero-links">
+            <Link href="/org/sample?tour=1">Take the 60-second tour</Link>
+            <InfoButton id="landing.tour" />
+            <span className="muted"> or </span>
+            <Link href="/bring-your-list">check a whole list</Link>
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="hero-card">
+          {sample ? <CarbonCard org={sample} headingLevel={2} /> : null}
+          <p className="t-small muted mt-4">
+            Maple Ridge Band Boosters, a sample group.
+            <InfoButton id="hero.card" />
+          </p>
         </div>
-      </main>
-    </div>
+      </section>
+
+      {/* 2. The rule */}
+      <section className="section band-2" aria-labelledby="rule-h">
+        <div className="wrap">
+          <h2 id="rule-h" className="t-head">
+            Three misses. One date.
+            <InfoButton id="rule.overview" />
+          </h2>
+          <ol className="rule-strip mt-12" data-reveal>
+            {RULE_FIELDS.map((f) => (
+              <li key={f.head} className={`rule-field ${f.cls}`}>
+                <h3 className="text-2xl font-black leading-tight tracking-tight">{f.head}</h3>
+                <p className="mt-4">{f.body}<InfoButton id={f.info} /></p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* 3. Why it matters */}
+      <section className="section" aria-labelledby="why-h">
+        <div className="wrap">
+          <div data-reveal>
+            <p className="t-display stat-num tnum" aria-hidden="true">{fmt(STATS.revokedLastCompleteYear)}</p>
+            <h2 id="why-h" className="t-head why-h">
+              <span className="sr-only">{fmt(STATS.revokedLastCompleteYear)} </span>groups lost their status in {STATS.lastCompleteYear}.
+              <InfoButton id="stat.revoked-complete-year" />
+            </h2>
+          </div>
+          <div className="why-cols mt-16" data-reveal>
+            <p className="t-lead">
+              That is how many US nonprofits the IRS cancelled in {STATS.lastCompleteYear} for three yearly forms missing
+              in a row. They include school parent groups, booster clubs, youth teams and garden clubs, most of them run by
+              volunteers.
+            </p>
+            <div>
+              <p>
+                When it happens, gifts stop being tax-deductible and the group applies again from the start. The surprise in
+                our Georgia data: about half of the cancelled groups had never filed a single form ({neverLo}% and {neverHi}%
+                in our two tests, counted among must-file groups cancelled within a year). The biggest risk is a new group
+                that has yet to learn the form exists.
+                <InfoButton id="stat.never-filed-share" />
+              </p>
+              <p className="mt-6">
+                Across the country today, {fmt(STATS.national.twoMissing)} groups that must file have two years missing. At
+                schools that serve free meals to every student, parent groups are more often among them:{" "}
+                {STATS.schools.ptaShare}% against {STATS.schools.ptaAll}% for parent groups at all schools.
+                <InfoButton id="proof.school" />
+              </p>
+              <p className="t-small muted mt-6">
+                Sources: <Link href="/learn#sources">IRS revocation list</Link>; <Link href="/proof">our Georgia test</Link>;{" "}
+                <Link href="/learn#sources">Indiana Nonprofits Project</Link>; <Link href="/learn#sources">NCES school data</Link>.
+                An Indiana University study of the 2011 revocations found losses disproportionately high among small and
+                recently recognised nonprofits, which matches our Georgia data.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Proof */}
+      <section className="section band-canary" aria-labelledby="proof-h">
+        <div className="wrap">
+          <h2 id="proof-h" className="t-head" data-reveal><span>We tested it on two past years</span></h2>
+        </div>
+        <div className="wrap proof-grid mt-12" data-reveal>
+          <div>
+            <p className="t-lead measure">
+              We ran Third Strike on the IRS files exactly as they stood in November 2024 and November 2025, then checked
+              what really happened. It flagged {recallLo}% to {recallHi}% of the Georgia groups later cancelled.
+              <InfoButton id="proof.recall" /> Of all the groups it flagged, {precision}% were later cancelled; most of the
+              rest filed in time.
+              <InfoButton id="proof.precision" />
+            </p>
+            <p className="mt-6 measure">
+              Our pilot list was sealed with a public fingerprint before any note went out, so the results can be checked
+              rather than taken on trust.
+              <InfoButton id="proof.ledger" />
+            </p>
+            <p className="mt-6"><Link href="/proof">See the full track record</Link></p>
+          </div>
+          <ProofBars />
+        </div>
+      </section>
+
+      {/* 5. A second opinion */}
+      <section className="section" aria-labelledby="debate-h">
+        <div className="wrap">
+          <h2 id="debate-h" className="t-head">
+            Could this be wrong?
+            <InfoButton id="debate.overview" />
+          </h2>
+        </div>
+        <div className="wrap debate-grid mt-12" data-reveal>
+          <div>
+            <p className="t-lead measure">
+              IRS files run a few weeks behind, and names can mix up. Ask for a second opinion: one AI makes the case to
+              file now, another looks for signs the record is out of date. Every point cites a numbered IRS fact, and code
+              crosses out any point it cannot match. A referee answers File now or Check this first.
+            </p>
+            <p className="mt-6"><Link href="/org/sample#second-opinion">Open the second opinion for the sample group</Link></p>
+          </div>
+          <div className="fact-panel" data-ui="">
+            <h3 className="font-black text-xl">
+              Fact sheet for Maple Ridge Band Boosters
+              <InfoButton id="debate.facts" />
+            </h3>
+            <div className="mt-4"><FactSheet facts={facts} /></div>
+            <p className="mt-6">
+              <span className="font-medium">The rule check, with no AI: </span>
+              <span className={`verdict ${rv.verdict}`}>{rv.verdict === "file_now" ? "File now" : "Check this first"}</span>
+              <InfoButton id="debate.guard" />
+            </p>
+            <p className="t-small muted mt-2">{rv.reason}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Close */}
+      <section className="section band-carbon" aria-labelledby="close-h">
+        <div className="wrap close-grid" data-reveal>
+          <div className="reply-card" data-ui="">
+            <h2 id="close-h" className="text-4xl font-black tracking-tight">Check your group.</h2>
+            <p className="mt-2">It takes ten seconds, free and without sign-in.<InfoButton id="close.card" /></p>
+            <div className="mt-6"><SearchBox label="Group name, school, or EIN" /></div>
+          </div>
+          <div>
+            <p className="t-lead measure">
+              Know a treasurer? Send them this page. A short form today, once they can sign in, keeps their group&apos;s
+              status for another year.
+            </p>
+            <ul className="mt-8 grid gap-3">
+              <li><Link href="/bring-your-list">Check a whole list</Link></li>
+              <li><Link href="/developers">Build with the API</Link></li>
+              <li><Link href="/learn">Learn the rules</Link></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+      <BuiltWith />
+    </>
   );
 }

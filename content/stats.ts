@@ -1,0 +1,34 @@
+// Figures shown on the site, each traced to a script run recorded in validate-third-strike.md
+// and validate-third-strike-national.md. The pipeline will write these to stats.json; until then they live here.
+
+export const STATS = {
+  // IRS revocation list, all states, by revocation date. 2024 is the latest year with 12+ months of postings.
+  lastCompleteYear: 2024,
+  revokedLastCompleteYear: 63790,
+  revokedByYear: [
+    { year: 2021, n: 48390 },
+    { year: 2022, n: 55469 },
+    { year: 2023, n: 61865 },
+    { year: 2024, n: 63790 },
+    { year: 2025, n: 56127, partial: true },
+  ],
+  // neverfiled.py: Georgia must-file groups cancelled within a year of each snapshot with no yearly form on record.
+  neverFiled: [
+    { snapshot: "November 2024", n: 2307, never: 1143 },
+    { snapshot: "November 2025", n: 2071, never: 1159 },
+  ],
+  // backtest.py, Georgia, rules A and B together.
+  backtest: [
+    { snapshot: "November 2024", window: "to November 15, 2025", revoked: 2570, caught: 1926, flaggedA: 2000, revokedA: 1152, onDateA: 1146, filedA: 612, flaggedB: 1042, revokedB: 776, onDateB: 775 },
+    { snapshot: "November 2025", window: "to October 15, 2026", revoked: 2261, caught: 1662, flaggedA: 1628, revokedA: 897, onDateA: 896, filedA: 486, flaggedB: 980, revokedB: 765, onDateB: 765 },
+  ],
+  // national_today.py, IRS master files eo1 to eo4, December 2026.
+  national: { mustFile: 1680785, twoMissing: 48736, dueMay2027: 33903 },
+  // reach_title1.py (Community Eligibility Provision as the high-poverty measure; NCES has no Title I field).
+  schools: { twoMissingShare: 40.8, twoMissingN: 1310, allShare: 28.8, allN: 26904, ptaShare: 50.6, ptaAll: 32.9 },
+  // reach_income.py, Census ACS 2019-2023 median household income by ZIP.
+  income: { lowestFifthShare: 21.9 },
+};
+
+export const pct = (a: number, b: number) => Math.round((100 * a) / b);
+export const fmt = (n: number) => n.toLocaleString("en-US");
