@@ -112,7 +112,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               <p>Made for the Amplify Your Ideas hackathon. Runs on the free AWS Amplify plan.</p>
               <p>Data: IRS Exempt Organizations files and U.S. Census, public domain.</p>
               <p>Third Strike explains public IRS rules. For advice about your own group, ask a tax professional or the IRS.</p>
-              <p>Code under the MIT licence. Typeface Epilogue, SIL Open Font Licence. <a href="#main">Back to top</a></p>
+              <p>Code under the MIT licence. Typeface Epilogue, SIL Open Font Licence. Photographs from the Library of Congress and Wikimedia Commons, in the public domain (<a href="/about#credits">credits</a>). <a href="#main">Back to top</a></p>
             </div>
             <p className="footer-mark mt-16" aria-label="Third Strike">
               {"THIRD".split("").map((c, i) => (

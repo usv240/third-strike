@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { InfoButton } from "@/components/info/InfoButton";
@@ -114,6 +115,40 @@ export default async function Home() {
                 An Indiana University study of the 2011 revocations found losses disproportionately high among small and
                 recently recognised nonprofits, which matches our Georgia data.
               </p>
+            </div>
+          </div>
+          <div className="photo-row mt-24" data-reveal>
+            <figure className="photo-main">
+              <Image
+                src="/photos/pta-meeting.webp"
+                alt="Parents, teachers and children seated in rows of wooden chairs at a grade school meeting."
+                width={1024}
+                height={781}
+                sizes="(min-width: 1024px) 60vw, 100vw"
+              />
+              <figcaption>A parent-teacher association meeting at a grade school. Library of Congress.</figcaption>
+            </figure>
+            <div className="photo-side">
+              <figure>
+                <Image
+                  src="/photos/georgia-tech-band-1917.jpg"
+                  alt="A school band of about thirty players in cowboy hats and neckerchiefs, posed around a bass drum."
+                  width={1147}
+                  height={892}
+                  sizes="(min-width: 1024px) 30vw, 100vw"
+                />
+                <figcaption>The Georgia Tech band, 1917. Wikimedia Commons.</figcaption>
+              </figure>
+              <figure>
+                <Image
+                  src="/photos/student-council-1942.jpg"
+                  alt="A student council president holds a gavel as students raise their hands in a school gym."
+                  width={1024}
+                  height={1024}
+                  sizes="(min-width: 1024px) 30vw, 100vw"
+                />
+                <figcaption>A student council meeting at Banneker Junior High School, 1942. Library of Congress.</figcaption>
+              </figure>
             </div>
           </div>
         </div>

@@ -338,6 +338,19 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .why-h { margin-top: 12px; max-width: 18ch; }
 .why-cols { display: grid; gap: 32px; }
 @media (min-width: 1024px) { .why-cols { grid-template-columns: 1fr 1fr; gap: 80px; } }
+
+/* Archival photographs of the groups this is for */
+.photo-row { display: grid; gap: 24px; }
+.photo-row figure { margin: 0; min-width: 0; }
+.photo-row img { display: block; width: 100%; height: auto; object-fit: cover; filter: grayscale(1) contrast(1.04); }
+.photo-row figcaption { margin-top: 10px; font-size: 15px; line-height: 1.45; color: var(--ink-2); }
+.photo-side { display: grid; gap: 24px; }
+@media (min-width: 640px) and (max-width: 1023px) { .photo-side { grid-template-columns: 1fr 1fr; } .photo-side img { aspect-ratio: 1 / 1; } }
+@media (min-width: 1024px) {
+  .photo-row { grid-template-columns: 2fr 1fr; gap: 32px; align-items: start; }
+  .photo-main img { aspect-ratio: 1024 / 781; }
+  .photo-side img { aspect-ratio: 4 / 3; }
+}
 .fact-panel { background: var(--paper-2); padding: 28px; }
 .proof-grid, .debate-grid, .close-grid { display: grid; gap: 56px; }
 .proof-grid > *, .debate-grid > *, .close-grid > *, .hero > * { min-width: 0; }
