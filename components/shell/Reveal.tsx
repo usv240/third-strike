@@ -14,7 +14,14 @@ export function Reveal() {
       { rootMargin: "0px 0px -12% 0px" },
     );
     els.forEach((e) => io.observe(e));
-    return () => io.disconnect();
+    // Blocks near the foot of the page can sit below the trigger line even at full scroll: show them there.
+    const atEnd = () => {
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+        document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-shown])").forEach((e) => (e.dataset.shown = ""));
+      }
+    };
+    window.addEventListener("scroll", atEnd, { passive: true });
+    return () => { io.disconnect(); window.removeEventListener("scroll", atEnd); };
   }, [path]);
   return null;
 }

@@ -22,6 +22,20 @@ export const STATS = {
     { snapshot: "November 2024", window: "to November 15, 2025", revoked: 2570, caught: 1926, flaggedA: 2000, revokedA: 1152, onDateA: 1146, filedA: 612, flaggedB: 1042, revokedB: 776, onDateB: 775 },
     { snapshot: "November 2025", window: "to October 15, 2026", revoked: 2261, caught: 1662, flaggedA: 1628, revokedA: 897, onDateA: 896, filedA: 486, flaggedB: 980, revokedB: 765, onDateB: 765 },
   ],
+  // backtest.py "missed breakdown", after rules A and B: why the rest of the cancelled groups were not flagged.
+  misses: [
+    { snapshot: "November 2024", missed: 644, notInFile: 265, newGroupsUnflagged: 369, other: 10 },
+    { snapshot: "November 2025", missed: 599, notInFile: 191, newGroupsUnflagged: 396, other: 12 },
+  ],
+  // pilot pre-registration, release pilot-cohort-2026-12-13.
+  pilot: {
+    release: "https://github.com/usv240/third-strike/releases/tag/pilot-cohort-2026-12-13",
+    wayback: "https://web.archive.org/web/20261213221139/https://github.com/usv240/third-strike/releases/tag/pilot-cohort-2026-12-13",
+    sealed: "December 13, 2026",
+    hash: "fbfd6d22f1bb0108fad48b1ec0eb8e3325a649cef74e9257a24c9af89a39ec89",
+    jan: { n: 20, reached: 11 }, feb: { n: 27, reached: 16 }, dec: 22, newGroups: { n: 63, reached: 23 },
+    ePostcardN: 34, baseline: { filed: 7, n: 49 }, signal: 9, newBaseline: { filed: 35, n: 81 },
+  },
   // national_today.py, IRS master files eo1 to eo4, December 2026.
   national: { mustFile: 1680785, twoMissing: 48736, dueMay2027: 33903 },
   // reach_title1.py (Community Eligibility Provision as the high-poverty measure; NCES has no Title I field).

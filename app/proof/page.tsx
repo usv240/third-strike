@@ -1,0 +1,257 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { InfoButton } from "@/components/info/InfoButton";
+import { ProofBars } from "@/components/proof/ProofBars";
+import { TryIt } from "@/components/proof/TryIt";
+import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
+import EVAL from "@/content/debate-eval.json";
+import EVAL_V1 from "@/content/debate-eval-v1.json";
+import EVAL_V2 from "@/content/debate-eval-v2.json";
+import SAMPLES from "@/content/proof-samples.json";
+import { STATS, fmt, pct } from "@/content/stats";
+
+export const metadata: Metadata = {
+  title: "Track record",
+  description: "How Third Strike did on two past years of IRS files, the sealed pilot, who it reaches, and the test of its AI second opinion.",
+};
+
+const TOC = [
+  { id: "figures", label: "Headline figures" },
+  { id: "how", label: "How the test worked" },
+  { id: "try", label: "Try it yourself" },
+  { id: "missed", label: "What it missed" },
+  { id: "cases", label: "Two past cases" },
+  { id: "ledger", label: "Sealed predictions" },
+  { id: "who-it-reaches", label: "Who it reaches" },
+  { id: "pilot", label: "The pilot" },
+  { id: "debate-eval", label: "The second-opinion test" },
+  { id: "good-to-know", label: "Good to know" },
+];
+
+const share = (x: { n: number; filed: number }) => (x.n ? `${x.filed} of ${x.n} (${pct(x.filed, x.n)}%)` : "no groups");
+
+export default function ProofPage() {
+  const [b24, b25] = STATS.backtest;
+  const [m24, m25] = STATS.misses;
+  const flagged = b24.flaggedA + b24.flaggedB + b25.flaggedA + b25.flaggedB;
+  const revokedFlagged = b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB;
+  const onDate = b24.onDateA + b24.onDateB + b25.onDateA + b25.onDateB;
+  const P = STATS.pilot;
+  const keptRate = (v: typeof EVAL) => v.claims - v.claims_struck;
+
+  return (
+    <ReadLayout
+      title="Track record"
+      lead={<p>We ran Third Strike on two past years of IRS files and checked what really happened. Every number here comes from public IRS data and a script in the repository.</p>}
+      toc={TOC}
+      extra="figures computed by the pipeline scripts in the GitHub repository"
+    >
+      <ReadSection id="figures" title="Headline figures" wide>
+        <div className="figure-row">
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">{pct(b24.caught, b24.revoked)}%</p>
+            <p className="figure-label">of the Georgia groups later cancelled were flagged in advance: {fmt(b24.caught)} of {fmt(b24.revoked)} in the 2024 test, and {pct(b25.caught, b25.revoked)}% ({fmt(b25.caught)} of {fmt(b25.revoked)}) in 2025.<InfoButton id="proof.recall" /></p>
+          </div>
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">{pct(revokedFlagged, flagged)}%</p>
+            <p className="figure-label">of the groups it flagged were later cancelled ({fmt(revokedFlagged)} of {fmt(flagged)}, both years).<InfoButton id="proof.precision" /></p>
+          </div>
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">{pct(b24.filedA, b24.flaggedA)}%</p>
+            <p className="figure-label">of the groups with two missing years filed in time and kept their status in the 2024 test ({fmt(b24.filedA)} of {fmt(b24.flaggedA)}), and {pct(b25.filedA, b25.flaggedA)}% in 2025.<InfoButton id="proof.filed-in-time" /></p>
+          </div>
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">{((100 * onDate) / revokedFlagged).toFixed(1)}%</p>
+            <p className="figure-label">of the cancellations it flagged fell on the exact day Third Strike predicted ({fmt(onDate)} of {fmt(revokedFlagged)}).<InfoButton id="proof.exact-date" /></p>
+          </div>
+        </div>
+      </ReadSection>
+
+      <ReadSection id="how" title="How the test worked" wide>
+        <div className="proof-grid">
+          <div className="grid gap-4">
+            <p>
+              We took the Georgia IRS master file exactly as it was on November 25, 2024 and November 16, 2025, ran Third
+              Strike&apos;s rules on it, and then read the later revocation list and master file to see what really happened to each
+              group within the next year.
+            </p>
+            <p>
+              Rule A covers groups that have filed before (the three due dates after the latest form on file). Rule B covers
+              groups that have never filed (the first three due dates after IRS recognition). Only fields in each snapshot are used,
+              so nothing from the future leaks in.
+            </p>
+          </div>
+          <ProofBars />
+        </div>
+      </ReadSection>
+
+      <ReadSection id="try" title="Try it yourself" info={<InfoButton id="proof.try" />} wide>
+        <div data-ui="">
+          <TryIt tests={SAMPLES} />
+        </div>
+      </ReadSection>
+
+      <ReadSection id="missed" title="What it caught, and what it missed">
+        <p>
+          It caught about three in four of the cancelled groups in Georgia. Of the rest ({fmt(m24.missed)} and {fmt(m25.missed)}),
+          most were groups with no form on record that our count for new groups did not flag ({fmt(m24.newGroupsUnflagged)} and{" "}
+          {fmt(m25.newGroupsUnflagged)}), and groups that joined the IRS file after the snapshot ({fmt(m24.notInFile)} and{" "}
+          {fmt(m25.notInFile)}). The new-group strand of the pilot, and the welcome sheet, are aimed at the first of these.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="cases" title="Two past cases" info={<InfoButton id="proof.cases" />}>
+        <div className="note-panel">
+          <h3>Filed in time</h3>
+          <p className="t-small mt-1 tnum">EIN 58-1500919, Atlanta</p>
+          <p className="mt-2">
+            On the November 2024 file its latest form was for 2021, so two years were missing and Third Strike would have shown
+            May 15, 2025 as the last day. The November 2025 file shows a 2022 form, and today&apos;s shows 2024. Its status stands.
+            The same group had been cancelled once before, in 2016, and reinstated in 2017.
+          </p>
+        </div>
+        <div className="note-panel">
+          <h3>Cancelled on the predicted day</h3>
+          <p className="t-small mt-1 tnum">EIN 47-3866314, Suwanee</p>
+          <p className="mt-2">
+            Also last filed for 2021 on the November 2024 file, with May 15, 2025 as the predicted last day. The IRS revocation
+            list dates its cancellation May 15, 2025, posted August 12, 2025.
+          </p>
+        </div>
+        <p className="t-small muted">Name hidden, public IRS record.</p>
+      </ReadSection>
+
+      <ReadSection id="ledger" title="Sealed predictions" info={<InfoButton id="proof.ledger" />} wide>
+        <p className="measure">
+          A prediction is easy to make look good after the fact. So we seal lists with a SHA-256 fingerprint in a public GitHub
+          Release, with a Wayback Machine capture, before the outcome is known, and reveal the lines once it is.
+        </p>
+        <div className="table-scroll" data-ui="">
+          <table className="table stack-table">
+            <thead>
+              <tr><th scope="col">What was sealed</th><th scope="col">Sealed</th><th scope="col">Groups</th><th scope="col">Fingerprint</th><th scope="col">Resolves</th><th scope="col">Links</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="What was sealed">Pilot cohort and pre-registration</td>
+                <td data-label="Sealed">{P.sealed}</td>
+                <td data-label="Groups" className="tnum">{P.jan.n + P.feb.n + P.dec + P.newGroups.n}</td>
+                <td data-label="Fingerprint" className="tnum"><code title={P.hash}>{P.hash.slice(0, 12)}…</code></td>
+                <td data-label="Resolves">January to March 2027 last days; final counts about November 2027</td>
+                <td data-label="Links"><a href={P.release}>GitHub Release</a>, <a href={P.wayback}>Wayback capture</a></td>
+              </tr>
+              <tr>
+                <td data-label="What was sealed">Replay: every November 2024 prediction</td>
+                <td data-label="Sealed">Replayed on past files</td>
+                <td data-label="Groups" className="tnum">{fmt(b24.flaggedA + b24.flaggedB)}</td>
+                <td data-label="Fingerprint">Fully resolved</td>
+                <td data-label="Resolves">{fmt(b24.revokedA + b24.revokedB)} cancelled, {fmt(b24.filedA)} filed in time (rule A)</td>
+                <td data-label="Links"><a href="#try">Sample rows above</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="t-small muted measure">
+          Check it yourself: the fingerprint is the SHA-256 of the sorted lines <code>ein,cohort,reached</code> followed by a
+          private salt. Both are published once the IRS has posted every outcome. Monthly ledgers of every predicted date begin
+          with the next IRS master file.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="who-it-reaches" title="Who it reaches" info={<InfoButton id="proof.income" />}>
+        <p>
+          <strong>Schools.</strong> Across the country, school-linked groups with two missing years sit at high-poverty schools (those
+          serving free meals to every student) {STATS.schools.twoMissingShare}% of the time, against {STATS.schools.allShare}% for
+          all school-linked groups. For parent groups the gap is wider: {STATS.schools.ptaShare}% against {STATS.schools.ptaAll}%.
+          <InfoButton id="proof.school" />
+        </p>
+        <p>
+          <strong>Income.</strong> The lowest-income fifth of ZIP codes holds {STATS.income.lowestFifthShare}% of groups with two
+          missing years, close to the 20% an even spread would give. So the case rests less on income than on schools, volunteer
+          turnover and new groups.
+        </p>
+        <p className="t-small muted">Sources: IRS master files eo1 to eo4 (December 2026); NCES Common Core of Data; Census ACS 2019 to 2023.</p>
+      </ReadSection>
+
+      <ReadSection id="pilot" title="The outreach pilot" info={<InfoButton id="proof.pilot" />}>
+        <p>
+          In December we fixed a list of the Georgia groups with two missing years whose last day is January 15 or February 15,
+          2027, and sealed it in a <a href={P.release}>public GitHub Release</a> on {P.sealed}, before the first note.
+          {" "}{P.jan.reached + P.feb.reached} of {P.jan.n + P.feb.n} list a public contact and get one short, kind note with their
+          date. {P.dec} groups due December 15, too late to write to, are the comparison. A further {P.newGroups.n} new groups
+          whose first form is due January to March 2027 get a welcome sheet.
+        </p>
+        <p>
+          <strong>Decided in advance:</strong> the main measure is the share of all {P.ePostcardN} e-Postcard filers in the January
+          and February groups that file in time. In 2025 it was {P.baseline.filed} of {P.baseline.n} (
+          {pct(P.baseline.filed, P.baseline.n)}%). {P.signal} or more of {P.ePostcardN} would be a clear sign.{" "}
+          <a href="https://github.com/usv240/third-strike/blob/main/pilot/pilot-preregistration.md">Read the pre-registration</a>
+          <InfoButton id="proof.pilot-prereg" />
+        </p>
+        <p>Results arrive with the IRS monthly files after each last day, and are published whatever they show. Called a pilot, because the groups are few.</p>
+        <figure className="learn-photo proof-photo" data-reveal>
+          <Image src="/photos/pta-meeting.webp" alt="Parents, teachers and children seated in rows of wooden chairs at a grade school meeting." width={1024} height={781} sizes="(min-width: 1024px) 50vw, 100vw" />
+          <figcaption>The groups in the pilot are run by volunteers like these. A parent-teacher association meeting, Library of Congress.</figcaption>
+        </figure>
+      </ReadSection>
+
+      <ReadSection id="debate-eval" title="The second-opinion test" info={<InfoButton id="proof.debate-eval" />} wide>
+        <p className="measure">
+          We ran the AI second opinion on {EVAL.groups} past Georgia groups with two missing years on the November 2025 file,
+          whose outcome is now known. The fact sheets quote only the November 2024 test, so no fact gives the answer away.
+        </p>
+        <div className="figure-row">
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">{pct(keptRate(EVAL), EVAL.claims)}%</p>
+            <p className="figure-label">of {fmt(EVAL.claims)} AI points passed the code checks; {EVAL.claims_struck} were crossed out for a number the cited record did not hold.</p>
+          </div>
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">{EVAL.final.check_first.n}</p>
+            <p className="figure-label">groups were told to check first; {EVAL.final.check_first.filed} of them filed in time. The other {EVAL.final.file_now.n} were told to file now.</p>
+          </div>
+          <div className="figure" data-reveal>
+            <p className="figure-num tnum">${EVAL.cost_usd.toFixed(2)}</p>
+            <p className="figure-label">for all {EVAL.groups} debates on Amazon Bedrock, about {(EVAL.median_ms / 1000).toFixed(1)} seconds each.</p>
+          </div>
+        </div>
+        <div className="table-scroll">
+          <table className="table stack-table">
+            <thead>
+              <tr><th scope="col">Prompt version</th><th scope="col">Points crossed out</th><th scope="col">Referee said check first (filed in time)</th><th scope="col">Guard kept File now</th><th scope="col">Final check first (filed in time)</th></tr>
+            </thead>
+            <tbody>
+              {[EVAL_V1, EVAL_V2, EVAL].map((v) => (
+                <tr key={v.prompt_version}>
+                  <td data-label="Prompt version">{v.prompt_version}{v === EVAL ? " (live)" : ""}</td>
+                  <td data-label="Points crossed out" className="tnum">{v.claims_struck} of {fmt(v.claims)}</td>
+                  <td data-label="Referee said check first" className="tnum">{share(v.referee_raw.check_first)}</td>
+                  <td data-label="Guard kept File now" className="tnum">{v.guard_overrides}</td>
+                  <td data-label="Final check first" className="tnum">{share(v.final.check_first)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="measure">
+          <strong>What we learned:</strong> the AI referee does not predict who files better than the plain rule. The rule with no
+          AI, check first when a strong measured sign exists, picks {EVAL.rule_only.check_first.n} groups, of which{" "}
+          {share(EVAL.rule_only.check_first)} filed in time, against {share(EVAL.rule_only.file_now)} for the rest. So the code
+          guard has the last word, and the AI&apos;s job is the plain explanation and the one thing to check. In version 1 the
+          referee asked to check first for {EVAL_V1.referee_raw.check_first.n} of {EVAL_V1.groups} groups only because every IRS
+          file runs behind; the guard kept all of them on File now, and version 2 fixed the prompt.{" "}
+          <a href="https://github.com/usv240/third-strike/blob/main/docs/debate-eval.md">Full write-up</a>
+        </p>
+      </ReadSection>
+
+      <ReadSection id="good-to-know" title="Good to know">
+        <ul>
+          <li>IRS files run a few weeks behind, so a group can have filed after the file we read.</li>
+          <li>Some groups use an everyday name that differs from their IRS name; search by EIN to be sure.</li>
+          <li>The IRS makes every decision. Third Strike shows the dates the rules give.</li>
+        </ul>
+        <p><Link href="/learn#dates">How the dates are worked out</Link></p>
+      </ReadSection>
+    </ReadLayout>
+  );
+}

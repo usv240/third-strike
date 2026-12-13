@@ -1,0 +1,62 @@
+// Glossary, comparison and sources (04 sections 14 to 16). Shown on /learn and in the README.
+
+export const GLOSSARY: [string, string][] = [
+  ["Tax-exempt status", "The IRS's recognition that a group pays no federal income tax on what it raises."],
+  ["501(c)(3)", "The part of the tax law covering charities. Gifts to them can be tax-deductible."],
+  ["EIN", "Employer Identification Number: the group's IRS ID, nine digits like 00-1234567."],
+  ["Form 990-N (e-Postcard)", "The short online yearly form for groups that normally take in $50,000 or less."],
+  ["Form 990-EZ, Form 990", "The longer yearly forms for bigger groups."],
+  ["Gross receipts", "All the money a group takes in during the year, before costs."],
+  ["Tax year", "The 12 months a form covers. Most groups use January to December."],
+  ["Due date", "The 15th day of the 5th month after the tax year ends."],
+  ["File by", "The due date moved to the next business day when it falls on a weekend or holiday."],
+  ["Automatic revocation", "The IRS cancelling a group's status after three years in a row with its yearly form missing."],
+  ["Revocation list", "The IRS's public list of groups whose status was cancelled this way."],
+  ["Reinstatement", "Getting tax-exempt status back by applying again."],
+  ["Group exemption", "When a parent organisation (for example a state PTA) holds an exemption that covers its local units."],
+  ["TEOS", "Tax Exempt Organization Search, the IRS's public lookup."],
+  ["EO BMF", "The IRS's monthly file listing every exempt organisation."],
+  ["Login.gov, ID.me", "The two sign-in services the IRS uses to confirm who is filing."],
+  ["Strike", "Third Strike's word for one missing yearly form in a row."],
+  ["Backtest", "Testing a prediction on past data where the outcome is already known."],
+  ["Recall, precision", "Recall: of the groups later cancelled, the share we flagged. Precision: of the groups we flagged, the share later cancelled."],
+  ["Prediction ledger", "Every prediction, sealed with a fingerprint before the outcome is known and revealed as it resolves."],
+  ["SHA-256 fingerprint", "A short code computed from a file. Change one letter of the file and the code changes, so it proves the file was not edited later."],
+  ["Community Eligibility school", "A public school that serves free meals to every student because many of its families have low incomes. We use it as the measure of a high-poverty school."],
+  ["API, API key", "A way for apps to ask questions; a key identifies the app asking."],
+  ["MCP", "Model Context Protocol, a standard way for AI assistants to use tools."],
+];
+
+export const COMPARE = {
+  cols: ["Third Strike", "The IRS lookup (TEOS)", "Working it out by hand"],
+  rows: [
+    ["Shows what a group has filed", "Yes, by year", "Yes, by year", "Yes, with time and the IRS files"],
+    ["Shows the day to file by", "Yes, to the day", "Shows the status once it changes", "Yes, with the rules and a calendar"],
+    ["Reminds ahead of the date", "Calendar file tied to the EIN", "Status after the date", "When someone remembers"],
+    ["Checks a whole list at once", "Yes, up to 5,000", "One at a time", "One at a time"],
+    ["Explains the rules in plain words", "Yes, with every source", "Links to IRS guidance", "IRS publications"],
+    ["Works in other apps", "API and MCP", "Bulk files for download", "Your own spreadsheet"],
+    ["Cost", "Free", "Free", "Free"],
+  ],
+};
+
+export const SOURCES: { label: string; href?: string }[] = [
+  { label: "IRS, Annual electronic filing requirement for small exempt organizations (Form 990-N)", href: "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard" },
+  { label: "IRS, Automatic revocation: how to have your tax-exempt status reinstated", href: "https://www.irs.gov/charities-non-profits/charitable-organizations/automatic-revocation-how-to-have-your-tax-exempt-status-reinstated" },
+  { label: "IRS, Automatic revocation of exemption (overview and list)", href: "https://www.irs.gov/charities-non-profits/automatic-revocation-of-exemption" },
+  { label: "IRS, Tax Exempt Organization Search", href: "https://apps.irs.gov/app/eos/" },
+  { label: "IRS, Exempt Organizations Business Master File Extract", href: "https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf" },
+  { label: "IRS, Publication 4991 (automatic revocation)", href: "https://www.irs.gov/pub/irs-pdf/p4991.pdf" },
+  { label: "IRS, Publication 5248 (e-Postcard user guide)", href: "https://www.irs.gov/pub/irs-pdf/p5248.pdf" },
+  { label: "IRS, Revenue Procedure 2014-11 (reinstatement procedures)", href: "https://www.irs.gov/pub/irs-drop/rp-14-11.pdf" },
+  { label: "IRS, Instructions for Form 1023-EZ", href: "https://www.irs.gov/pub/irs-pdf/i1023ez.pdf" },
+  { label: "IRS, User fees for the Tax Exempt and Government Entities Division", href: "https://www.irs.gov/charities-non-profits/user-fees-for-tax-exempt-and-government-entities-division" },
+  { label: "IRS bulk data: the e-Postcard file", href: "https://apps.irs.gov/pub/epostcard/data-download-epostcard.zip" },
+  { label: "IRS bulk data: the automatic revocation list", href: "https://apps.irs.gov/pub/epostcard/data-download-revocation.zip" },
+  { label: "U.S. Census Bureau, Gazetteer files (ZCTA)", href: "https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.html" },
+  { label: "U.S. Census Bureau, American Community Survey 5-year, table B19013 (median household income)" },
+  { label: "Indiana Nonprofits Project (Indiana University), IRS exempt status initiative", href: "https://nonprofit.indiana.edu/doc/publications/ins.irsrevocation1.pdf" },
+  { label: "Urban Institute, Revoked: A Snapshot of Organizations that Lost their Tax-Exempt Status (2011)", href: "https://www.urban.org/research/publication/revoked-snapshot-organizations-lost-their-tax-exempt-status" },
+  { label: "National Center for Education Statistics, Common Core of Data (public schools)", href: "https://nces.ed.gov/ccd/" },
+  { label: "Library of Congress, Prints and Photographs, and Wikimedia Commons (archival photographs, each credited on the About page)" },
+];

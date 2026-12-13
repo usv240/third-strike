@@ -1,0 +1,258 @@
+[
+ {
+  "snapshot": "November 2024",
+  "as_of": "2024-11-25",
+  "window_end": "2025-11-15",
+  "flagged": 2000,
+  "rows": [
+   {
+    "ein": 473866314,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 581500919,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 474015572,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 863170982,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 812034511,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 863463602,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Left the IRS file"
+   },
+   {
+    "ein": 586072172,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 822204791,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 851283041,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 862686517,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Left the IRS file"
+   },
+   {
+    "ein": 863172836,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 822235687,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 861753273,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 274013087,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 581380826,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 874273941,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 461914244,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 561971660,
+    "latest": 202112,
+    "last_day": "2025-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 586038401,
+    "latest": 202204,
+    "last_day": "2025-09-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 200179156,
+    "latest": 202206,
+    "last_day": "2025-11-15",
+    "outcome": "Filed in time"
+   }
+  ]
+ },
+ {
+  "snapshot": "November 2025",
+  "as_of": "2025-11-16",
+  "window_end": "2026-10-15",
+  "flagged": 1628,
+  "rows": [
+   {
+    "ein": 581671903,
+    "latest": 202207,
+    "last_day": "2025-12-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 581648141,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 586076183,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 834245143,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 825129351,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 824548464,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 852142392,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 371426340,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 202644931,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 472206165,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 582271828,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Still listed, no new form"
+   },
+   {
+    "ein": 922352115,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Still listed, no new form"
+   },
+   {
+    "ein": 260345601,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 134211258,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 261671685,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 301315678,
+    "latest": 202212,
+    "last_day": "2026-05-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 922119694,
+    "latest": 202301,
+    "last_day": "2026-06-15",
+    "outcome": "Cancelled on the predicted day"
+   },
+   {
+    "ein": 582604382,
+    "latest": 202303,
+    "last_day": "2026-08-15",
+    "outcome": "Left the IRS file"
+   },
+   {
+    "ein": 852109121,
+    "latest": 202304,
+    "last_day": "2026-09-15",
+    "outcome": "Filed in time"
+   },
+   {
+    "ein": 352220026,
+    "latest": 202305,
+    "last_day": "2026-10-15",
+    "outcome": "Still listed, no new form"
+   }
+  ]
+ }
+]

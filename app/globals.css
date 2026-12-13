@@ -403,3 +403,85 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .link-btn:disabled { opacity: 0.6; cursor: progress; }
 @keyframes claim-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .claim { animation: claim-fade 200ms ease both; } @keyframes claim-fade { from { opacity: 0; } to { opacity: 1; } } }
+
+/* ------------------------------------------------------------------ reading pages */
+.read-head { padding-block: 64px 48px; }
+.read-title { font-size: clamp(44px, 2rem + 4vw, 104px); max-width: 16ch; }
+.read-grid { display: grid; gap: 40px; padding-bottom: 120px; }
+@media (min-width: 1024px) { .read-grid { grid-template-columns: 220px minmax(0, 1fr); gap: 72px; } }
+.read-rail { font-size: 16px; }
+.read-rail ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.read-rail a { color: var(--ink-2); text-decoration: none; }
+.read-rail a:hover, .read-rail a:focus-visible { color: var(--carbon); text-decoration: underline; }
+@media (min-width: 1024px) { .read-rail { position: sticky; top: 24px; align-self: start; } }
+@media (max-width: 1023px) { .read-rail ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+.read-body { min-width: 0; display: grid; gap: 96px; }
+.read-section { scroll-margin-top: 24px; }
+.read-h { font-size: clamp(30px, 1.2rem + 1.6vw, 44px); font-weight: 900; line-height: 1; letter-spacing: -0.03em; max-width: 22ch; text-wrap: balance; }
+.read-text { margin-top: 20px; display: grid; gap: 16px; font-size: 18px; line-height: 1.55; }
+.read-text > p, .read-text > ul, .read-text > ol, .read-text > h3, .read-text > dl, .learn-why p, .learn-why ul, .learn-why ol { max-width: 72ch; }
+.read-section.wide .read-text { max-width: none; }
+.read-text ul, .read-text ol { padding-left: 1.3em; display: grid; gap: 8px; }
+.read-text ul { list-style: disc; }
+.read-text ol { list-style: decimal; }
+.read-text h3 { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin-top: 8px; }
+.read-text a { overflow-wrap: anywhere; }
+.def-list { display: grid; gap: 0; margin: 0; }
+.def-list > div { display: grid; gap: 4px 24px; padding: 14px 0; background: transparent; }
+.def-list > div:nth-child(odd) { background: var(--paper-2); padding-inline: 12px; }
+.def-list > div:nth-child(even) { padding-inline: 12px; }
+@media (min-width: 720px) { .def-list > div { grid-template-columns: 220px 1fr; } }
+.def-list dt { font-weight: 900; }
+.def-list dd { margin: 0; }
+.figure-row { display: grid; gap: 16px; }
+@media (min-width: 720px) { .figure-row { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+.figure { background: var(--paper-2); padding: 20px 20px 24px; min-width: 0; }
+.figure-num { font-size: clamp(44px, 2rem + 2vw, 72px); font-weight: 900; line-height: 0.9; letter-spacing: -0.04em; color: var(--carbon); }
+.figure-label { margin-top: 10px; font-size: 16px; line-height: 1.4; }
+.note-panel { background: var(--paper-2); padding: 20px 24px; }
+
+/* Learn: the three-year diagram */
+.diagram { margin: 8px 0 0; }
+.diagram-card { color: var(--card-ink); padding: 24px; max-width: 520px; transition: background-color 200ms ease, box-shadow 200ms ease; }
+.diagram-card.s-good { background: var(--card-white); box-shadow: inset 0 0 0 2px var(--paper-3); }
+.diagram-card.s-one { background: var(--canary); }
+.diagram-card.s-two { background: var(--pink); }
+.diagram-card.s-cancelled { background: var(--card-white); box-shadow: inset 0 0 0 3px var(--stamp); }
+.diagram-status { font-size: 32px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; margin-top: 8px; }
+.diagram-card.s-cancelled .diagram-status { color: var(--stamp); }
+.diagram-track { margin-top: 24px; max-width: 720px; position: relative; padding-bottom: 56px; }
+.diagram-track input[type="range"] { display: block; width: 100%; margin-top: 10px; accent-color: var(--carbon); min-height: 32px; }
+.diagram-dues { list-style: none; padding: 0; margin: 0; position: absolute; left: 0; right: 0; bottom: 0; height: 48px; }
+.diagram-dues li { position: absolute; top: 0; transform: translateX(-50%); font-size: 14px; white-space: nowrap; padding-top: 10px; }
+.diagram-dues li::before { content: ""; position: absolute; top: 0; left: 50%; width: 3px; height: 8px; background: var(--ink); }
+@media (max-width: 520px) { .diagram-dues li span { display: inline-block; max-width: 7ch; white-space: normal; text-align: center; } }
+.learn-why { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 900px) { .learn-why { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; } }
+.learn-photo { margin: 0; }
+.learn-photo img { display: block; width: 100%; height: auto; filter: grayscale(1); }
+.learn-photo figcaption { margin-top: 8px; font-size: 15px; color: var(--ink-2); }
+.table th, .table td { text-align: left; vertical-align: top; }
+
+@media (max-width: 719px) {
+  .stack-table thead { display: none; }
+  .stack-table, .stack-table tbody, .stack-table tr, .stack-table th, .stack-table td { display: block; width: 100%; }
+  .stack-table tr { padding: 12px 0; }
+  .stack-table tr:nth-child(odd) { background: var(--paper-2); padding-inline: 12px; }
+  .stack-table td::before { content: attr(data-label) ": "; font-weight: 900; }
+}
+.read-text .diagram-dues { list-style: none; padding-left: 0; display: block; }
+.seg-control { display: inline-flex; flex-wrap: wrap; gap: 4px; background: var(--paper-2); padding: 4px; }
+.seg-control button { font: inherit; font-weight: 500; border: 0; background: transparent; color: var(--ink); min-height: 40px; padding: 0 14px; cursor: pointer; transition: background-color 160ms ease, transform 160ms var(--ease-out); }
+.seg-control button.on { background: var(--carbon); color: var(--on-carbon); }
+.seg-control button:active { transform: scale(0.97); }
+.proof-photo { max-width: 640px; }
+@media (max-width: 1023px) { .read-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 719px) {
+  .stack-table td, .stack-table th { border: 0; padding: 4px 0; }
+  .stack-table .tag { white-space: normal; }
+  .try-table { font-size: 15px; }
+  .try-table .hide-sm { display: none; }
+  .try-table td, .try-table th { padding: 8px 6px; }
+  .try-table .tag { white-space: normal; }
+}
+.read-body, .read-text { grid-template-columns: minmax(0, 1fr); }
