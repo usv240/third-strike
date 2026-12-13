@@ -1,0 +1,130 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { InfoButton } from "@/components/info/InfoButton";
+import { BuiltWith } from "@/components/shell/BuiltWith";
+import type { InfoId } from "@/content/info";
+import { query } from "@/lib/db";
+import { longDate } from "@/lib/format";
+import { latestRelease, statusCounts } from "@/lib/release";
+
+export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
+export const dynamic = "force-dynamic";
+
+const SITE_AI_PER_DAY = 400;
+
+type Live = {
+  dbMs: number | null;
+  debatesToday: number;
+  storedDebates: number;
+  aiMonthUsd: number;
+  apiCallsToday: number;
+  activeKeys: number;
+  correctionsMonth: number;
+};
+
+async function live(): Promise<Live> {
+  const t0 = performance.now();
+  try {
+    const [[a], [b], [c], [d], [e]] = await Promise.all([
+      query<{ n: number }>(`select coalesce(sum(count), 0)::int as n from public.visitor_usage where day = current_date and feature = 'debate'`),
+      query<{ n: number }>(`select count(*)::int as n from public.debate`),
+      query<{ usd: string }>(`select coalesce(sum(cost_usd), 0)::text as usd from public.ai_call where created_at >= date_trunc('month', now())`),
+      query<{ calls: number; keys: number }>(
+        `select (select coalesce(sum(count), 0)::int from public.api_usage where day = current_date) as calls,
+                (select count(*)::int from public.api_key where revoked_at is null and expires_at > now()) as keys`,
+      ),
+      query<{ n: number }>(`select count(*)::int as n from public.feedback where created_at >= date_trunc('month', now())`),
+    ]);
+    return {
+      dbMs: Math.round(performance.now() - t0),
+      debatesToday: a.n,
+      storedDebates: b.n,
+      aiMonthUsd: Number(c.usd),
+      apiCallsToday: d.calls,
+      activeKeys: d.keys,
+      correctionsMonth: e.n,
+    };
+  } catch {
+    return { dbMs: null, debatesToday: 0, storedDebates: 0, aiMonthUsd: 0, apiCallsToday: 0, activeKeys: 0, correctionsMonth: 0 };
+  }
+}
+
+function Row({ label, info, value, note }: { label: string; info?: InfoId; value: React.ReactNode; note?: React.ReactNode }) {
+  return (
+    <div className="status-row">
+      <dt>
+        {label}
+        {info && <InfoButton id={info} />}
+      </dt>
+      <dd>
+        <span className="status-value tnum">{value}</span>
+        {note && <span className="status-note">{note}</span>}
+      </dd>
+    </div>
+  );
+}
+
+export default async function StatusPage() {
+  const [rel, counts, l] = await Promise.all([latestRelease().catch(() => null), statusCounts().catch(() => null), live()]);
+  const up = l.dbMs !== null;
+  const left = Math.max(0, SITE_AI_PER_DAY - l.debatesToday);
+  return (
+    <>
+      <header className="wrap read-head">
+        <h1 className="t-head read-title">Status</h1>
+        <div className="t-lead measure mt-6">
+          <p>The IRS file dates behind every answer, and how the live parts of the site are doing as this page loads.</p>
+        </div>
+      </header>
+      <div className="wrap status-wrap">
+        <div className={`status-banner ${up ? "up" : "down"}`} role="status" data-ui>
+          <span className="status-dot" aria-hidden="true" />
+          {up ? `Live. This page read the database in ${l.dbMs} ms.` : "Showing a saved copy. Live answers return shortly."}
+          <InfoButton id="status.mode" />
+        </div>
+
+        <section aria-labelledby="data-h" className="status-group">
+          <h2 id="data-h" className="list-h">Data</h2>
+          <dl data-ui>
+            <Row label="IRS file date" info="status.data-date" value={rel ? longDate(rel.as_of) : "Loading"} note="Every page shows this date beside its answer." />
+            <Row label="Master file" value={rel ? longDate(rel.bmf_date) : ""} note="Names, addresses and the IRS approval month" />
+            <Row label="e-Postcard list" value={rel ? longDate(rel.epostcard_date) : ""} note="Every Form 990-N on record" />
+            <Row label="Revocation list" value={rel ? longDate(rel.revocation_date) : ""} note="Cancellations and reinstatements" />
+            <Row
+              label="Last data build"
+              info="status.pipeline"
+              value={rel ? longDate(rel.built_at.slice(0, 10)) : ""}
+              note="The monthly job reloads the files when the IRS posts new ones."
+            />
+            <Row label="Groups loaded" value={counts ? counts.total.toLocaleString() : ""} note="Georgia today; more states follow." />
+          </dl>
+        </section>
+
+        <section aria-labelledby="ai-h" className="status-group">
+          <h2 id="ai-h" className="list-h">Second opinion</h2>
+          <dl data-ui>
+            <Row
+              label="AI allowance today"
+              info="status.ai-allowance"
+              value={`${left.toLocaleString()} of ${SITE_AI_PER_DAY} new runs left`}
+              note="Stored second opinions always show, at no cost."
+            />
+            <Row label="Stored second opinions" value={l.storedDebates.toLocaleString()} />
+            <Row label="Amazon Bedrock this month" value={`$${l.aiMonthUsd.toFixed(2)}`} note="Billed per call: about $0.002 a run." />
+          </dl>
+        </section>
+
+        <section aria-labelledby="api-h" className="status-group">
+          <h2 id="api-h" className="list-h">API and feedback</h2>
+          <dl data-ui>
+            <Row label="API calls today" value={l.apiCallsToday.toLocaleString()} note={<Link href="/developers">Get a starter key</Link>} />
+            <Row label="Active starter keys" value={l.activeKeys.toLocaleString()} />
+            <Row label="Corrections this month" value={l.correctionsMonth.toLocaleString()} note={<Link href="/about#feedback">Send one</Link>} />
+            <Row label="Hosting" info="status.usage" value="Free AWS Amplify plan" note="Hosting and the managed Postgres database run on the free plan." />
+          </dl>
+        </section>
+      </div>
+      <BuiltWith extra="this page, which reads Postgres live on every visit" />
+    </>
+  );
+}

@@ -1,0 +1,18 @@
+import { apiError, apiJson, authenticate, parseEin, preflight, releaseId, toApiTimeline } from "@/lib/api";
+import { getOrg } from "@/lib/org";
+
+export const OPTIONS = preflight;
+
+export async function GET(req: Request, ctx: RouteContext<"/api/v1/orgs/[ein]/timeline">) {
+  const caller = await authenticate(req);
+  if (caller instanceof Response) return caller;
+  const ein = parseEin((await ctx.params).ein);
+  if (!ein) return apiError(400, "bad_request", "ein must be 9 digits, with or without the dash, or the word sample.");
+  try {
+    const o = await getOrg(ein);
+    if (!o) return apiError(404, "not_found", "No group with that EIN is in the IRS files for the states loaded so far.");
+    return apiJson(toApiTimeline(o), caller, releaseId(o.as_of));
+  } catch {
+    return apiError(503, "upstream_busy", "The database is busy for a moment.", "Try again in a few seconds.");
+  }
+}

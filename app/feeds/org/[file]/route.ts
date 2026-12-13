@@ -2,7 +2,7 @@ import { getOrg } from "@/lib/org";
 import { SAMPLE_EIN, nextDay } from "@/lib/format";
 
 function esc(s: string) {
-  return s.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
+  return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 const day = (d: string) => d.replaceAll("-", "");
 

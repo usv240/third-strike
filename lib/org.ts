@@ -53,7 +53,7 @@ export function statusClass(status: string): string {
   return "s-good";
 }
 
-const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.state, o.zip5, o.group_exemption, o.ntee, o.ruling_ym,
+export const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.state, o.zip5, o.group_exemption, o.ntee, o.ruling_ym,
   o.filing_req, o.pf_filing_req, o.acct_pd, o.latest_period, o.rule, o.missing, o.status, o.next_due::text, o.file_by::text,
   o.cancel_on::text, o.extended_last_day::text, o.revoked_on::text, o.reinstated_on::text, r.as_of::text`;
 

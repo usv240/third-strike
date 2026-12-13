@@ -1,0 +1,162 @@
+// OpenAPI 3.1 description of /api/v1. Served open at /api/v1/openapi.json and checked by the contract test.
+
+const err = { $ref: "#/components/responses/Error" };
+const keyed = { security: [{ bearer: [] }] };
+const limits = {
+  "X-RateLimit-Limit": { schema: { type: "integer" } },
+  "X-RateLimit-Remaining": { schema: { type: "integer" } },
+  "X-RateLimit-Reset": { schema: { type: "integer" }, description: "Unix seconds" },
+};
+const ok = (schema: object, description = "OK") => ({ description, headers: limits, content: { "application/json": { schema } } });
+const einParam = {
+  name: "ein", in: "path", required: true,
+  description: "9-digit EIN, with or without the dash, or the word sample for the made-up sample group",
+  schema: { type: "string", examples: ["sample", "58-1500919"] },
+};
+
+export function openapi(server: string) {
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Third Strike API",
+      version: "1.0.0",
+      summary: "Where a small nonprofit stands with its yearly IRS form, from public IRS files.",
+      description:
+        "Free starter keys on /developers: 200 calls a day for 30 days. Every response is private and never cached at the edge. Please use the data kindly and build no public lists of groups with missing years. Data: IRS via Third Strike.",
+      license: { name: "MIT", identifier: "MIT" },
+    },
+    servers: [{ url: server }],
+    components: {
+      securitySchemes: { bearer: { type: "http", scheme: "bearer", description: "ts_live_... starter key, or ts_demo_shared" } },
+      responses: {
+        Error: {
+          description: "Error",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object", required: ["error"],
+                properties: {
+                  error: {
+                    type: "object", required: ["code", "message", "request_id"],
+                    properties: {
+                      code: { enum: ["bad_request", "unauthorized", "not_found", "too_large", "rate_limited", "upstream_busy", "internal"] },
+                      message: { type: "string" }, next: { type: "string" }, request_id: { type: "string" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      schemas: {
+        Org: {
+          type: "object",
+          required: ["ein", "name", "status", "visible_status", "status_label", "missing_years", "filing", "links", "release"],
+          properties: {
+            ein: { type: "string", examples: ["00-1234567"] },
+            name: { type: "string" }, legal_name: { type: "string" },
+            city: { type: ["string", "null"] }, state: { type: ["string", "null"] }, zip: { type: ["string", "null"] },
+            status: { enum: ["not_required", "new", "clear", "reinstated", "one", "two", "two_recent", "three_pending", "revoked", "revoked_window"] },
+            visible_status: { enum: ["all_good", "one_year_missing", "two_years_missing", "cancelled", "no_form_needed"], description: "Show this one in apps" },
+            status_label: { type: "string" },
+            missing_years: { type: "integer", minimum: 0, maximum: 3 },
+            note: { type: ["string", "null"] },
+            filing: {
+              type: "object",
+              properties: {
+                required_form: { type: "string" }, rule: { enum: ["A", "B", null] }, latest_period: { type: ["string", "null"], examples: ["2023-12"] },
+                file_by: { type: ["string", "null"], format: "date", description: "The due date moved to the next business day" },
+                cancel_on: { type: ["string", "null"], format: "date", description: "The legal date of the third missing year" },
+                extended_last_day: { type: ["string", "null"], format: "date" },
+                days_left: { type: ["integer", "null"] },
+              },
+            },
+            revocation: { type: "object", properties: { revoked_on: { type: ["string", "null"], format: "date" }, reinstated_on: { type: ["string", "null"], format: "date" } } },
+            group_exemption: { type: ["string", "null"] }, ruling_year: { type: ["integer", "null"] },
+            links: {
+              type: "object",
+              properties: { page: { type: "string" }, calendar: { type: ["string", "null"] }, subscribe: { type: ["string", "null"] }, irs_teos: { type: ["string", "null"] } },
+            },
+            release: { type: "object", properties: { id: { type: "integer" }, as_of: { type: "string", format: "date" } } },
+          },
+        },
+      },
+    },
+    paths: {
+      "/api/v1/orgs/{ein}": {
+        get: { summary: "One group by EIN", ...keyed, parameters: [einParam], responses: { 200: ok({ $ref: "#/components/schemas/Org" }), 400: err, 401: err, 404: err, 429: err } },
+      },
+      "/api/v1/orgs/{ein}/timeline": {
+        get: {
+          summary: "Year-by-year history", ...keyed, parameters: [einParam],
+          responses: {
+            200: ok({
+              type: "object",
+              properties: {
+                ein: { type: "string" },
+                years: { type: "array", items: { type: "object", properties: { tax_year: { type: "integer" }, state: { enum: ["filed", "missing", "due", "last_day", "upcoming"] }, detail: { type: "string" } } } },
+              },
+            }),
+            401: err, 404: err, 429: err,
+          },
+        },
+      },
+      "/api/v1/search": {
+        get: {
+          summary: "Find groups by name, forgiving spelling", ...keyed,
+          parameters: [
+            { name: "q", in: "query", required: true, schema: { type: "string", minLength: 2, maxLength: 120 } },
+            { name: "state", in: "query", schema: { type: "string", pattern: "^[A-Za-z]{2}$" } },
+            { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 25, default: 10 } },
+          ],
+          responses: { 200: ok({ type: "object", properties: { query: { type: "string" }, results: { type: "array", items: { $ref: "#/components/schemas/Org" } } } }), 400: err, 401: err, 429: err },
+        },
+      },
+      "/api/v1/batch": {
+        post: {
+          summary: "Check up to 500 groups by EIN or name", ...keyed,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object", required: ["items"],
+                  properties: { items: { type: "array", maxItems: 500, items: { type: "object", properties: { ein: { type: "string" }, name: { type: "string" }, city: { type: "string" }, state: { type: "string" } } } } },
+                },
+              },
+            },
+          },
+          responses: {
+            200: ok({
+              type: "object",
+              properties: {
+                results: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      input_index: { type: "integer" }, confidence: { enum: ["exact", "high", "medium", "low", "none"] },
+                      match: { oneOf: [{ $ref: "#/components/schemas/Org" }, { type: "null" }] },
+                      candidates: { type: "array", items: { $ref: "#/components/schemas/Org" } },
+                    },
+                  },
+                },
+              },
+            }),
+            400: err, 401: err, 413: err, 429: err,
+          },
+        },
+      },
+      "/api/v1/stats": {
+        get: { summary: "Counts by status for the release", ...keyed, parameters: [{ name: "state", in: "query", schema: { type: "string", default: "GA" } }], responses: { 200: ok({ type: "object" }), 401: err, 404: err, 429: err } },
+      },
+      "/api/v1/releases/latest": {
+        get: { summary: "Which IRS files the data comes from, and the sealed ledger", ...keyed, responses: { 200: ok({ type: "object" }), 401: err, 429: err } },
+      },
+      "/api/v1/rules": {
+        get: { summary: "The rules, machine-readable", ...keyed, responses: { 200: ok({ type: "object" }), 401: err, 429: err } },
+      },
+    },
+  };
+}

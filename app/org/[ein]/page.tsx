@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import QRCode from "qrcode";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { Timeline } from "@/components/carbon/Timeline";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
@@ -47,6 +48,8 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
   const icsHref = org.file_by ? `/feeds/org/${slugFor(org.ein)}.ics` : null;
   const debatable = ["one", "two", "two_recent", "three_pending"].includes(org.status);
   const facts = debatable ? factSheet(org) : [];
+  const site = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const qr = icsHref ? await QRCode.toString(`${site}${icsHref}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => null) : null;
   const stored = debatable ? await getStoredDebate(org.ein, factsHash(org, facts)).catch(() => null) : null;
 
   return (
@@ -64,6 +67,16 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
         <div className="lg:sticky lg:top-8 self-start min-w-0">
           <CarbonCard org={org} />
           <OrgActions icsHref={icsHref} />
+          {qr && (
+            <div className="print-only print-qr">
+              <div className="print-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />
+              <p>
+                Scan to add this date to any calendar. Next year&apos;s treasurer can scan it too. File from a computer, signing in with
+                Login.gov or ID.me.
+              </p>
+              <p className="t-small">IRS file date {longDate(org.as_of)}. {site.replace(/^https?:\/\//, "")}/org/{slugFor(org.ein)}</p>
+            </div>
+          )}
         </div>
 
         <div className="min-w-0">
@@ -102,7 +115,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
               <Link href="/learn">How the dates are worked out</Link>
             </p>
             <p className="mt-4 measure">
-              Something look different from what you know? <Link href={`/about#feedback`}>Tell us</Link> and we check it
+              Something look different from what you know? <Link href={`/about?ein=${slugFor(org.ein)}#feedback`}>Tell us</Link> and we check it
               against the next IRS files.
               <InfoButton id="feedback.overview" />
             </p>

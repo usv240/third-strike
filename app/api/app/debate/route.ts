@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { factsHash, runDebate } from "@/lib/ai/debate";
 import { countUse, getStoredDebate, saveDebate } from "@/lib/debate-store";
 import { factSheet } from "@/lib/facts";
 import { getOrg } from "@/lib/org";
+import { visitorHash as visitor } from "@/lib/visitor";
 
 // "Could this be wrong?" for one group. A stored run for the same decision facts is returned
 // at no cost; a new run costs about a tenth of a cent and is limited per visitor and per day.
@@ -12,13 +12,6 @@ const PER_VISITOR_PER_DAY = 8;
 const SITE_PER_DAY = 400;
 
 export const maxDuration = 60;
-
-function visitor(req: Request): Buffer {
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
-  const day = new Date().toISOString().slice(0, 10);
-  // Hashed with the day, so no raw address is stored and no hash links across days.
-  return createHash("sha256").update(`${process.env.VISITOR_SALT ?? "third-strike"}|${day}|${ip}`).digest();
-}
 
 export async function POST(req: Request) {
   let body: { ein?: unknown; again?: unknown };
