@@ -141,14 +141,23 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                   <span className={`verdict ${d.verdict}`}>{VERDICT[d.verdict]}</span>
                 </p>
                 {d.check_first ? <p className="mt-3 font-medium">{d.check_first}</p> : null}
-                <p className="mt-3">{d.referee.summary}</p>
                 {d.guard_reason ? (
-                  <p className="guard mt-4 t-small">
-                    <strong>The referee said {VERDICT[d.referee.raw_verdict]}. </strong>
-                    {d.guard_reason}
-                    <InfoButton id="debate.guard" />
-                  </p>
-                ) : null}
+                  <>
+                    <p className="mt-3">Filing the yearly form now is the safe step. The date to file by is on the card above.</p>
+                    <div className="guard mt-4 t-small">
+                      <p>
+                        <strong>The referee said {VERDICT[d.referee.raw_verdict]}: </strong>
+                        &ldquo;{d.referee.summary}&rdquo;
+                      </p>
+                      <p className="mt-2">
+                        {d.guard_reason}
+                        <InfoButton id="debate.guard" />
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <p className="mt-3">{d.referee.summary}</p>
+                )}
               </div>
 
               <p className="t-small muted mt-4">

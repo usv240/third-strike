@@ -1,0 +1,23 @@
+Deploying to App "third-strike"
+-> Uploading files
+OK Files uploaded in 0.5s
+
+DeploymentID ab6gx9xvju created in Environment preview!
+  Visit:    URL Pending
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/preview/ab6gx9xvju
+The deployment URL will be shown once the deployment completes.
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 24s (1 applied)
+  OK Built in 22s
+  OK Deployed in 10s
+  OK Deployment succeeded! (59s)
+
+DeploymentID ab6gx9xvju created in Environment preview!
+  Visit:    https://preview-tdma--third-strike.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/preview/ab6gx9xvju
+A new URL can take up to a minute to reach every edge location, so the first visitors may see intermittent errors. No action is needed.
+OK Backend READY on branch source-upload: 1 migration applied (<account>20_core_schema); /health answers 200 after 1s
+OK https://preview-tdma--third-strike.amplify.app answers 200 after 2s
+Warning: warning function_search_path_mutable public.ts_unaccent: function does not set search_path, so a caller can redirect the names it resolves; add SET search_path = '' and schema-qualify the names it uses
+exit 0

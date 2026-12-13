@@ -485,3 +485,15 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
   .try-table .tag { white-space: normal; }
 }
 .read-body, .read-text { grid-template-columns: minmax(0, 1fr); }
+.arch { margin: 0; color: var(--ink); background: var(--paper-2); padding: 20px; }
+.arch-svg { display: block; width: 100%; height: auto; min-width: 0; }
+.svc { background: var(--paper-2); padding: 20px 24px; max-width: 72ch; }
+.svc h3 { margin-top: 0; }
+
+/* Stack page product shots */
+.shots { display: grid; gap: 24px; }
+@media (min-width: 720px) { .shots { grid-template-columns: 1fr 1fr; align-items: start; } .shot-wide { grid-column: 1 / -1; } }
+.shot { margin: 0; min-width: 0; }
+.shot img { display: block; width: 100%; height: auto; background: var(--paper-2); }
+.shot-tall img { aspect-ratio: 1 / 1.05; object-fit: cover; object-position: top; }
+.shot figcaption { margin-top: 10px; font-size: 1rem; max-width: 60ch; }

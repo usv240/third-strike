@@ -1,0 +1,15 @@
+Deploying to App "third-strike"
+-> Uploading files
+OK Files uploaded in 0.6s
+
+DeploymentID sxq0b4bxrc created in Environment preview!
+  Visit:    https://preview-tdma--third-strike.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/preview/sxq0b4bxrc
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 9.5s (1 applied, 1 skipped)
+  OK Built in 21s
+  OK Deployed in 8.7s
+  OK Deployment succeeded! (42s)
+OK Backend READY on branch source-upload: 1 migration applied (<account>38_pin_ts_unaccent_search_path), 1 already applied; /health answers 200
+OK https://preview-tdma--third-strike.amplify.app answers 200 after 3s

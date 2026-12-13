@@ -1,0 +1,143 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { InfoButton } from "@/components/info/InfoButton";
+import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
+import { ArchDiagram } from "@/components/stack/ArchDiagram";
+import EVAL from "@/content/debate-eval.json";
+
+export const metadata: Metadata = {
+  title: "How it is built",
+  description: "The AWS services behind Third Strike, what each does here, how the AWS Agent Toolkit built it, and what it costs to run.",
+};
+
+const REPO = "https://github.com/usv240/third-strike";
+
+const TOC = [
+  { id: "picture", label: "The picture" },
+  { id: "screens", label: "What it looks like" },
+  { id: "services", label: "Each piece" },
+  { id: "security", label: "Security" },
+  { id: "toolkit", label: "How it was built" },
+  { id: "open-source", label: "Open source" },
+  { id: "cost", label: "What it costs" },
+];
+
+const SERVICES = [
+  {
+    name: "AWS Amplify Hosting",
+    does: "Runs the Next.js 16 site: server-rendered group pages, the search API, the calendar feeds and the second-opinion API. Pages are cached per group with Next.js cache tags, so a new IRS file refreshes only what changed.",
+    why: "One command deploys the site and its backend together, with a preview copy for testing and a production copy for visitors.",
+    see: [{ href: "/org/sample", label: "A group page" }, { href: "/check", label: "Search" }],
+  },
+  {
+    name: "Amplify managed Postgres",
+    does: "Holds every Georgia group from the IRS files (63,316 rows) with full-text and trigram search, so a misspelled name still finds its group in milliseconds. Migrations live in the repository and run on every deploy.",
+    why: "Every table is closed to the browser. The site's server is the only door, through @aws-amplifygen3/db-js, and every query is parameterised.",
+    see: [{ href: "/check", label: "Search a name" }],
+  },
+  {
+    name: "Amazon Bedrock",
+    does: `Runs "Could this be wrong?": two Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee, through the Converse API with a forced tool call so every answer arrives as checked JSON. Each run costs about a fifth of a cent and is stored, so a repeat visit costs nothing.`,
+    why: `Code checks every claim against the numbered IRS facts and has the last word. On ${EVAL.groups} past cases, ${Math.round((100 * (EVAL.claims - EVAL.claims_struck)) / EVAL.claims)}% of AI points passed.`,
+    see: [{ href: "/org/sample#second-opinion", label: "The second opinion" }, { href: "/proof#debate-eval", label: "The test" }],
+  },
+  {
+    name: "Amplify integrations and variables",
+    does: "The Bedrock integration gives the site's server a least-privilege session for Bedrock only. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
+    why: "No AWS key is stored in the code or the browser.",
+    see: [{ href: REPO, label: "amplify.jsonc on GitHub" }],
+  },
+];
+
+export default function StackPage() {
+  return (
+    <ReadLayout
+      title="How Third Strike is built"
+      lead={<p>A Next.js site on AWS Amplify Gen 3, a managed Postgres database built from public IRS files, and Amazon Bedrock for the second opinion. Built with the AWS Agent Toolkit&apos;s Amplify skill.</p>}
+      toc={TOC}
+      extra="the stack itself"
+    >
+      <ReadSection id="picture" title="The picture" wide>
+        <ArchDiagram />
+      </ReadSection>
+
+      <ReadSection id="screens" title="What it looks like" wide>
+        <div className="shots">
+          <figure className="shot shot-wide" data-ui data-reveal>
+            <Image src="/shots/search.jpg" alt="The search page with results for a misspelled group name" width={2976} height={1582} sizes="(min-width: 1100px) 900px, 100vw" />
+            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 63,316 groups.</figcaption>
+          </figure>
+          <figure className="shot" data-ui data-reveal>
+            <Image src="/shots/carbon-card.jpg" alt="A group's result card in white, canary and pink copies" width={936} height={939} sizes="(min-width: 720px) 440px, 100vw" />
+            <figcaption>The result card, drawn as a three-part carbon form, with the date to file by.</figcaption>
+          </figure>
+          <figure className="shot shot-tall" data-ui data-reveal>
+            <Image src="/shots/second-opinion.jpg" alt="The second opinion panel with two AI sides, cited facts and a referee" width={1656} height={2896} sizes="(min-width: 720px) 440px, 100vw" />
+            <figcaption>The second opinion on Bedrock: two sides, cited IRS facts, a referee, and a code check.</figcaption>
+          </figure>
+          <figure className="shot shot-wide" data-ui data-reveal>
+            <Image src="/shots/timeline.jpg" alt="A timeline of a group's yearly filings" width={1656} height={340} sizes="(min-width: 1100px) 900px, 100vw" />
+            <figcaption>Each group&apos;s filing years, read from the IRS files.</figcaption>
+          </figure>
+        </div>
+      </ReadSection>
+
+      <ReadSection id="services" title="Each piece, and why" info={<InfoButton id="stack.service" />}>
+        {SERVICES.map((s) => (
+          <div key={s.name} className="svc" data-reveal>
+            <h3>{s.name}</h3>
+            <p className="mt-2">{s.does}</p>
+            <p className="mt-2">{s.why}</p>
+            <p className="t-small mt-2">
+              Where you see it: {s.see.map((l, i) => <span key={l.href}>{i ? ", " : ""}<Link href={l.href}>{l.label}</Link></span>)}
+            </p>
+          </div>
+        ))}
+        <div className="svc" data-reveal>
+          <h3>Two copies of the site<InfoButton id="stack.access" /></h3>
+          <p className="mt-2">Preview and production, each with its own database and its own Bedrock access. Changes go to preview first.</p>
+        </div>
+      </ReadSection>
+
+      <ReadSection id="security" title="Security and privacy">
+        <ul>
+          <li>Row level security is on for every table, with no grants to the browser roles.</li>
+          <li>Security headers on every response: a content security policy, HSTS, and framing turned off.</li>
+          <li>Ready to use without an account, and free of tracking. Visitor limits use a hash of the address and the day, so addresses stay unstored.</li>
+          <li>AI runs are limited per visitor and per day, and a stored run is reused for the same facts.</li>
+          <li>Pages for groups with missing years ask search engines to stay away (noindex).</li>
+        </ul>
+      </ReadSection>
+
+      <ReadSection id="toolkit" title="How it was built">
+        <p>
+          Made with the AWS Agent Toolkit&apos;s Amplify skill, used from a coding agent. The skill set up the local stack, wrote the
+          migrations, created the app with <code>aws amplifygen3 create</code>, connected Bedrock, deployed the preview copy, loaded
+          the IRS data with <code>backend seed</code>, and ran the security lint on every deploy.
+        </p>
+        <ul>
+          <li><a href={`${REPO}/blob/main/docs/agent-log.md`}>The build log, step by step</a></li>
+          <li><a href={`${REPO}/tree/main/docs/agent-toolkit-proof`}>Toolkit proof: CLI version, installed skills, deploy output</a></li>
+          <li><a href={`${REPO}/blob/main/docs/debate-eval.md`}>How the second opinion was tested and tuned</a></li>
+        </ul>
+      </ReadSection>
+
+      <ReadSection id="open-source" title="Open source">
+        <p>
+          The code is on <a href={REPO}>GitHub</a> under the MIT licence. To run it yourself you need Node 22, Docker and the AWS
+          CLI: <code>npm ci</code>, then <code>aws amplifygen3 local init --type fullstack</code> once, then{" "}
+          <code>aws amplifygen3 local run</code>. The README lists every step and the tests.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="cost" title="What it costs to run" info={<InfoButton id="stack.cost" />}>
+        <p>
+          Hosting and the database run on the free AWS Amplify plan. Bedrock is billed per call: a second opinion costs about
+          $0.002, and the full {EVAL.groups}-case test cost ${EVAL.cost_usd.toFixed(2)}. With the daily limits, the most the site can
+          spend on AI is under a dollar a day.
+        </p>
+      </ReadSection>
+    </ReadLayout>
+  );
+}
