@@ -2,7 +2,7 @@
 // claim, a referee decides, and a code guard has the last word. The status itself always comes
 // from the rule engine; this only helps a volunteer decide what to do first.
 import { createHash } from "node:crypto";
-import type { Fact } from "../facts";
+import { ruleVerdict, type Fact } from "../facts";
 import { converseJson, MODELS, type CallUsage } from "./bedrock";
 import {
   CHECK_FIRST_SYSTEM, CLAIMS_SCHEMA, FILE_NOW_SYSTEM, PROMPT_VERSION, REFEREE_SCHEMA, REFEREE_SYSTEM, factsBlock,
@@ -94,8 +94,12 @@ export function factsHash(o: { status: string; latest_period: number | null; mis
 export async function runDebate(facts: Fact[], status: string): Promise<DebateResult> {
   const t0 = Date.now();
   const sheet = `Fact sheet:\n${factsBlock(facts)}`;
+  const signIds = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
   const side = (role: Side, system: string) =>
-    converseJson<{ claims: { text: string; cites: string[] }[] }>({ role, model: MODELS.debate, system, user: sheet, schema: CLAIMS_SCHEMA });
+    converseJson<{ claims: { text: string; cites: string[] }[] }>({
+      role, model: MODELS.debate, system, schema: CLAIMS_SCHEMA,
+      user: role === "check_first" ? `${sheet}\n\nSigns that the record may be out of date: ${signIds.join(", ")}. Cite at least one in every claim.` : sheet,
+    });
   const hasSign = facts.some((f) => f.kind === "possible-mistake") || status === "two_recent";
   const [a, b] = await Promise.all([side("file_now", FILE_NOW_SYSTEM), hasSign ? side("check_first", CHECK_FIRST_SYSTEM) : null]);
 
@@ -123,15 +127,18 @@ export async function runDebate(facts: Fact[], status: string): Promise<DebateRe
   const raw: Verdict = r.data.verdict === "check_first" ? "check_first" : "file_now";
   const refCites = (r.data.cites ?? []).map((x) => String(x).trim().toUpperCase()).filter((x) => facts.some((f) => f.id === x));
 
-  // Verdict guard (code): "check first" stands only on a strong, measured sign of a delayed record.
-  const strong = new Set(facts.filter((f) => f.kind === "possible-mistake" && f.strong).map((f) => f.id));
-  let verdict: Verdict = raw;
+  // The measured rule decides; the referee explains. In the debate test the rule picked "check first" better than the
+  // referee did, so when they differ the page shows the referee's view and why the rule stands.
+  const rule = ruleVerdict(facts);
+  const verdict: Verdict = rule.verdict;
   let guard: string | null = null;
-  if (raw === "check_first" && !refCites.some((x) => strong.has(x)) && status !== "two_recent") {
-    verdict = "file_now";
-    guard = "The referee asked to check first but cited no strong sign of a delayed record. In our tests the evidence for a record delay was mixed, so filing now stays the safe step.";
+  if (raw !== verdict) {
+    guard = verdict === "file_now"
+      ? "The referee asked to check first, but the record shows no strong sign of a delay. In our tests the measured rule chose better than the AI, so filing now stays the safe step."
+      : "The referee said to file now, but the record shows a measured sign that a filing may not show yet. In our tests the measured rule chose better than the AI, so one quick check comes first.";
   }
-  const check = verdict === "check_first" ? scrub(String(r.data.check_first || "Look up the group's latest filing on the IRS site, then file.")) : "";
+  const fallback = "Look up the group's latest filing on the IRS Tax Exempt Organization Search, then file.";
+  const check = verdict === "check_first" ? scrub(String((raw === "check_first" && r.data.check_first) || fallback)) : "";
   const usage = [a.usage, ...(b ? [b.usage] : []), r.usage];
   return {
     prompt_version: PROMPT_VERSION,

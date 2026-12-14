@@ -240,8 +240,9 @@ export default function ProofPage() {
         <p className="measure">
           <strong>What we learned:</strong> the AI referee does not predict who files better than the plain rule. The rule with no
           AI, check first when a strong measured sign exists, picks {EVAL.rule_only.check_first.n} groups, of which{" "}
-          {share(EVAL.rule_only.check_first)} filed in time, against {share(EVAL.rule_only.file_now)} for the rest. So the code
-          guard has the last word, and the AI&apos;s job is the plain explanation and the one thing to check. In version 1 the
+          {share(EVAL.rule_only.check_first)} filed in time, against {share(EVAL.rule_only.file_now)} for the rest. So from prompt
+          version 4 the rule gives the answer on every group page, and the AI&apos;s job is the plain explanation and the one thing to
+          check; when the referee answers differently, the page shows both. In version 1 the
           referee asked to check first for {EVAL_V1.referee_raw.check_first.n} of {EVAL_V1.groups} groups only because every IRS
           file runs behind; the guard kept all of them on File now, and version 2 fixed the prompt.{" "}
           <a href="https://github.com/usv240/third-strike/blob/main/docs/debate-eval.md">Full write-up</a>

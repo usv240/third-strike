@@ -28,7 +28,7 @@ export const INFO = {
   "debate.overview": { title: "Could this be wrong?", what: "AI on Amazon Bedrock reads the record: one voice argues to file now, one looks for signs it is out of date, and a referee explains the answer. Code checks every point, and the measured rule decides.", why: "The IRS files can be out of date. A second opinion names the one thing worth checking before you act." },
   "debate.facts": { title: "Fact sheet", what: "The numbered records the AIs must cite. Written by code from IRS files." },
   "debate.strike": { title: "Crossed-out point", what: "A point without a matching record, crossed out by the checks. The panel names which checks ran." },
-  "debate.referee": { title: "Referee", what: "A third AI reads the points that stand and answers File now or Check this first, with the one thing to check.", why: "One clear answer is easier to act on than two long arguments." },
+  "debate.referee": { title: "Referee", what: "A third AI reads the points that stand and explains, in plain words, what to do first.", why: "One clear explanation is easier to act on than two long arguments." },
   "debate.cost": { title: "Cost", what: "What this debate cost to run on Amazon Bedrock." },
   "history.source": { title: "Where this comes from", what: "Filings from the IRS master file, e-Postcard file and e-file index; cancellations from the IRS revocation list." },
   "remind.ics": { title: "Calendar file", what: "Adds the date to Google, Outlook or Apple Calendar, with reminders 30, 7 and 1 days before.", why: "Treasurers change every year or two. A calendar entry carries the date forward." },
@@ -123,7 +123,7 @@ export const INFO = {
   "feedback.note": { title: "Your note", what: "Up to 280 characters. Please leave out names and contact details." },
   "card.extension": { title: "Extended last day", what: "Groups that file the longer Form 990 or 990-PF can ask for six more months with Form 8868. If the group asked in time, its last day moves to this date.", why: "In our Georgia check, most cancellations still landed on the original date, so file by the first date when you can." },
   "rule.extension": { title: "Extensions", what: "Form 8868 gives six more months to file the longer forms. The e-Postcard cannot be extended." },
-  "debate.guard": { title: "Checks on the referee", what: "Code checks the referee's answer. Check this first stands only when the referee cites a strong, measured sign that the record is out of date. Otherwise the answer becomes File now, and the panel shows both the referee's answer and the reason.", why: "A wrong Check this first could delay a filing, while filing early costs nothing. So the code keeps the safe answer unless the evidence is strong." },
+  "debate.guard": { title: "Checks on the referee", what: "The answer comes from the measured rule: Check this first only when the record shows a strong, measured sign of a delay, such as a group that files the longer Form 990. When the referee answers differently, the panel shows its answer and the reason the rule stands.", why: "In our test on 200 groups with known outcomes, the rule chose Check this first better than the AI did. So the AI explains, and the rule decides." },
   "card.legal-name": { title: "Name on file", what: "The legal name in the IRS master file. Groups under a parent organisation often share it, so we show the unit's own name above it." },
 } satisfies Record<string, InfoEntry>;
 

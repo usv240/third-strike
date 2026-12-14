@@ -142,7 +142,11 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                 {d.check_first ? <p className="mt-3 font-medium">{d.check_first}</p> : null}
                 {d.guard_reason ? (
                   <>
-                    <p className="mt-3">Filing the yearly form now is the safe step. The date to file by is on the card above.</p>
+                    <p className="mt-3">
+                      {d.verdict === "file_now"
+                        ? "Filing the yearly form now is the safe step. The date to file by is on the card above."
+                        : "Do the one check above, then file by the date on the card."}
+                    </p>
                     <div className="guard mt-4 t-small">
                       <p>
                         <strong>The referee said {VERDICT[d.referee.raw_verdict]}: </strong>
