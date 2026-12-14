@@ -50,6 +50,8 @@ function withoutForms(text: string, sheet: string): string {
 
 // The e-Postcard carries no late fine: three missed years in a row is what costs the status.
 const PENALTY = /\b(penalt\w*|fines?|late fees?|fees? for filing late)\b/i;
+const DENIED = /\b(no|not|never|without|free of|isn't|aren't)\b[^.]{0,40}\b(penalt|fine|fee)/i;
+const claimsFine = (t: string) => PENALTY.test(t) && !DENIED.test(t);
 
 /** Code checks on one claim. Returns the reason it is crossed out, or null when it stands. */
 export function checkClaim(c: { text: string; cites: string[]; side?: Side }, facts: Fact[]): string | null {
@@ -62,7 +64,7 @@ export function checkClaim(c: { text: string; cites: string[]; side?: Side }, fa
   const sheet = facts.map((f) => f.text).join(" ");
   const stray = numbersIn(withoutForms(c.text, sheet)).filter((n) => !cited.has(n));
   if (stray.length) return `Uses a number the cited record does not hold (${stray[0]})`;
-  if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && PENALTY.test(c.text))
+  if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && claimsFine(c.text))
     return "The e-Postcard has no late fine; three missed years is what cancels the status";
   const signs = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
   if (c.side === "check_first" && signs.length && !cites.some((x) => signs.includes(x)))

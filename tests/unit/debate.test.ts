@@ -36,6 +36,8 @@ describe("claim checks", () => {
   });
   it("strikes a late fine for an e-Postcard filer, which the IRS does not charge", () => {
     expect(checkClaim({ text: "File by May 17, 2027 to avoid late penalties.", cites: [due.id] }, facts)).toMatch(/no late fine/);
+    const form = facts.find((f) => f.text.includes("990-N"))!;
+    expect(checkClaim({ text: "The e-Postcard has no late fine, fee or penalty.", cites: [form.id] }, facts)).toBeNull();
   });
   it("strikes a could-be-a-mistake point that cites no sign of a delay", () => {
     const ge = factSheet({ ...SAMPLE, group_exemption: 1234 });

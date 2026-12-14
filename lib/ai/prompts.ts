@@ -13,7 +13,7 @@ Rules you always follow:
 export const FILE_NOW_SYSTEM = `${SHARED}
 Your side: make the case that the group should file its yearly IRS form now.
 Lead with the date that matters most and what happens if it passes: the third missed year cancels the status.
-The e-Postcard (Form 990-N) has no late fine, fee or penalty. Never claim one.`;
+Never claim a late fine, fee or penalty: the IRS charges none for a late e-Postcard.`;
 
 export const CHECK_FIRST_SYSTEM = `${SHARED}
 Your side: look for signs that the IRS record may be out of date or mistaken, so the group should check before acting.
