@@ -112,8 +112,8 @@ export default function StackPage() {
 
       <ReadSection id="toolkit" title="How it was built">
         <p>
-          Made with the AWS Agent Toolkit&apos;s Amplify skill, used from a coding agent. The skill set up the local stack, wrote the
-          migrations, created the app with <code>aws amplifygen3 create</code>, connected Bedrock, deployed the preview copy, loaded
+          Made with the AWS Agent Toolkit&apos;s Amplify skill, used from Claude Code as the coding agent. The skill set up the local stack, wrote the
+          migrations, created the app with <code>aws amplifygen3 create</code>, connected Bedrock, deployed the preview and production copies, loaded
           the IRS data with <code>backend seed</code>, and ran the security lint on every deploy.
         </p>
         <ul>

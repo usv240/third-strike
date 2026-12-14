@@ -1,5 +1,5 @@
 // Figures shown on the site. Each comment names the script in pipeline/analysis/ that computes it
-// (pipeline/analysis/README.md lists the input files). The pipeline will write these to stats.json; until then they live here.
+// (pipeline/analysis/README.md lists the input files). Each is copied here by hand from the script output.
 
 export const STATS = {
   // IRS revocation list, all states, by revocation date. 2024 is the latest year with 12+ months of postings.
@@ -17,7 +17,7 @@ export const STATS = {
     { snapshot: "November 2024", n: 2307, never: 1143 },
     { snapshot: "November 2025", n: 2071, never: 1159 },
   ],
-  // backtest.py, Georgia, rules A and B together.
+  // backtest_ab.py, Georgia, rules A and B together (prints every field here).
   backtest: [
     { snapshot: "November 2024", window: "to November 15, 2025", revoked: 2570, caught: 1926, flaggedA: 2000, revokedA: 1152, onDateA: 1146, filedA: 612, flaggedB: 1042, revokedB: 776, onDateB: 775 },
     { snapshot: "November 2025", window: "to October 15, 2026", revoked: 2261, caught: 1661, flaggedA: 1628, revokedA: 897, onDateA: 896, filedA: 486, flaggedB: 980, revokedB: 765, onDateB: 765 },
