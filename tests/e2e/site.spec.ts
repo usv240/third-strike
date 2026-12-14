@@ -82,3 +82,14 @@ test("the phone menu opens, changes the theme, and closes on a new page", async 
   await expect(sheet).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
+
+test("the landing tour explains the sample card and links onward", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Take the 60-second tour" }).click();
+  await expect(page).toHaveURL(/\/org\/sample\?tour=1$/);
+  const tour = page.getByRole("region", { name: "The 60-second tour" });
+  await expect(tour).toBeVisible();
+  await expect(tour.getByText("File by", { exact: true })).toBeVisible();
+  await tour.getByRole("link", { name: /second opinion/ }).click();
+  await expect(page).toHaveURL(/#second-opinion$/);
+});

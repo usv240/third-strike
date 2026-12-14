@@ -7,6 +7,7 @@ import { Timeline } from "@/components/carbon/Timeline";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { OrgActions } from "@/components/org/OrgActions";
 import { Steps } from "@/components/org/Steps";
+import { TourPanel } from "@/components/org/TourPanel";
 import { SecondOpinion } from "@/components/debate/SecondOpinion";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { PEERS, peerKey } from "@/content/peers";
@@ -36,8 +37,9 @@ export async function generateMetadata({ params }: PageProps<"/org/[ein]">): Pro
   };
 }
 
-export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
+export default async function OrgPage({ params, searchParams }: PageProps<"/org/[ein]">) {
   const raw = (await params).ein;
+  const tour = (await searchParams).tour === "1";
   const ein = parseEin(raw);
   if (!ein) notFound();
   const org = await getOrg(ein);
@@ -80,6 +82,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
         </div>
 
         <div className="min-w-0">
+          {tour && ein === SAMPLE_EIN ? <TourPanel /> : null}
           <section aria-labelledby="mean-h">
             <h2 id="mean-h" className="text-2xl font-black tracking-tight">
               What this means

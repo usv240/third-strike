@@ -618,3 +618,13 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .status-row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .status-value { font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
 .status-note { color: var(--ink-2); font-size: 16px; }
+
+/* 60-second tour on the sample group */
+.tour { background: var(--paper-2); color: var(--ink); padding: 24px; margin-bottom: 48px; box-shadow: inset 6px 0 0 var(--carbon); padding-left: 30px; }
+.tour-h { font-size: clamp(26px, 1rem + 1.6vw, 36px); font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; }
+.tour-parts { margin: 16px 0 0; display: grid; gap: 12px; }
+.tour-parts div { display: grid; gap: 2px; }
+@media (min-width: 720px) { .tour-parts div { grid-template-columns: 160px minmax(0, 1fr); gap: 16px; } }
+.tour-parts dt { font-weight: 900; }
+.tour-parts dd { margin: 0; max-width: 62ch; }
+.tour-next { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
