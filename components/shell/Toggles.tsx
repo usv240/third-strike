@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { announcePrefs, useBrowser } from "@/lib/use-browser";
 
 type Theme = "light" | "dark" | "system";
 const NEXT: Record<Theme, Theme> = { light: "dark", dark: "system", system: "light" };
@@ -13,23 +14,19 @@ function apply(theme: Theme) {
 }
 
 export function ThemeToggle() {
-  const [theme, setTheme] = useState<Theme>("light");
+  const theme = useBrowser(() => ((localStorage.getItem("theme") as Theme | null) ?? "light"), "light" as Theme);
   useEffect(() => {
-    const saved = (localStorage.getItem("theme") as Theme | null) ?? "light";
-    setTheme(saved);
     const mq = matchMedia("(prefers-color-scheme: dark)");
     const onChange = () => { if ((localStorage.getItem("theme") ?? "light") === "system") apply("system"); };
     mq.addEventListener("change", onChange);
-    const sync = () => setTheme((localStorage.getItem("theme") as Theme | null) ?? "light");
-    window.addEventListener("ts:prefs", sync);
-    return () => { mq.removeEventListener("change", onChange); window.removeEventListener("ts:prefs", sync); };
+    return () => mq.removeEventListener("change", onChange);
   }, []);
   return (
     <span className="inline-flex items-center">
       <button
         type="button"
         className="toggle"
-        onClick={() => { const t = NEXT[theme]; setTheme(t); localStorage.setItem("theme", t); apply(t); window.dispatchEvent(new Event("ts:prefs")); }}
+        onClick={() => { const t = NEXT[theme]; localStorage.setItem("theme", t); apply(t); announcePrefs(); }}
         aria-label={`Theme: ${LABEL[theme]}. Change theme`}
       >
         {LABEL[theme]}
@@ -40,13 +37,7 @@ export function ThemeToggle() {
 }
 
 export function ExplainToggle() {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    const sync = () => setOn(document.documentElement.dataset.explain === "on");
-    sync();
-    window.addEventListener("ts:prefs", sync);
-    return () => window.removeEventListener("ts:prefs", sync);
-  }, []);
+  const on = useBrowser(() => document.documentElement.dataset.explain === "on", false);
   return (
     <span className="inline-flex items-center">
       <button
@@ -55,10 +46,9 @@ export function ExplainToggle() {
         aria-pressed={on}
         onClick={() => {
           const next = !on;
-          setOn(next);
           document.documentElement.dataset.explain = next ? "on" : "off";
           sessionStorage.setItem("explain", next ? "on" : "off");
-          window.dispatchEvent(new Event("ts:prefs"));
+          announcePrefs();
         }}
       >
         Explain this page

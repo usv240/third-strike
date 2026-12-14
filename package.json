@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run tests/unit",
+    "test:api": "vitest run tests/api",
+    "test:e2e": "playwright test",
+    "test:rules": "python -m pytest pipeline/tests",
+    "check": "npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@aws-amplifygen3/auth-js": "^1.0.0",

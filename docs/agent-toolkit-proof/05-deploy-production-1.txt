@@ -1,0 +1,21 @@
+Deploying to App "third-strike"
+-> Uploading files
+OK Files uploaded in 0.8s
+
+DeploymentID d3pi4onw9b created in Environment production!
+  Visit:    URL Pending
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/production/d3pi4onw9b
+The deployment URL will be shown once the deployment completes.
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 26s (2 applied)
+  OK Built in 24s
+  OK Deployed in 10s
+  OK Deployment succeeded! (1m 04s)
+
+DeploymentID d3pi4onw9b created in Environment production!
+  Visit:    https://third-strike.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/production/d3pi4onw9b
+A new URL can take up to a minute to reach every edge location, so the first visitors may see intermittent errors. No action is needed.
+OK Backend READY on branch production: 2 migrations applied (newest 20261213223538_pin_ts_unaccent_search_path); /health answers 200 after 1s
+OK https://third-strike.amplify.app answers 200 after 3s

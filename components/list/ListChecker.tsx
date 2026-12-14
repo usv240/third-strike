@@ -110,7 +110,7 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
     setRunning(true);
     setError(null);
     const all: Row[] = s.rows.map((r) => ({ input: r, res: null, picked: null }));
-    setRows(all);
+    setRows([...all]);
     setDone(0);
     requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     for (let i = 0; i < all.length; i += CHUNK) {

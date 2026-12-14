@@ -16,17 +16,21 @@ const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart
 export function SearchBox({ autoFocus = false, label = "Your group's name, school or EIN" }: { autoFocus?: boolean; label?: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [hits, setHits] = useState<Hit[]>([]);
+  const [found, setHits] = useState<Hit[]>([]);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
-  const [msg, setMsg] = useState("");
+  const [foundMsg, setMsg] = useState("");
+  // Under two characters there is nothing to show, so the last results and message are hidden rather than cleared.
+  const short = q.trim().length < 2;
+  const hits = short ? [] : found;
+  const msg = short ? "" : foundMsg;
   const listId = useId();
   const inputId = useId();
   const ctrl = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) { setHits([]); setMsg(""); return; }
+    if (term.length < 2) return;
     const t = setTimeout(async () => {
       ctrl.current?.abort();
       const c = new AbortController();

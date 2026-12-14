@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { daysUntil } from "@/lib/format";
+import { useBrowser } from "@/lib/use-browser";
 
 /** Counted on the visitor's device so a cached page never shows a stale count. */
 export function DaysLeft({ date }: { date: string }) {
-  const [n, setN] = useState<number | null>(null);
-  useEffect(() => setN(daysUntil(date)), [date]);
+  const n = useBrowser(() => daysUntil(date), null);
   if (n === null) return <span className="tnum">&nbsp;</span>;
   if (n > 1) return <span className="tnum">{n.toLocaleString("en-US")} days left</span>;
   if (n === 1) return <span>1 day left</span>;

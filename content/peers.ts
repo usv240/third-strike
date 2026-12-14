@@ -1,4 +1,4 @@
-// Exact counts from third-strike-check/peers_counts.py (Dec 13, 2026). Two missing years, last day inside each test window.
+// Exact counts from pipeline/analysis/peers_counts.py (Dec 13, 2026). Two missing years, last day inside each test window.
 export type PeerKey = "long-old" | "long-new" | "card-old" | "card-new";
 export const PEERS: Record<PeerKey, { label: string; tests: { year: string; n: number; filed: number }[] }> = {
   "long-old": { label: "groups that file the 990 or 990-EZ and are over five years old", tests: [{ year: "2024", n: 246, filed: 145 }, { year: "2025", n: 217, filed: 119 }] },

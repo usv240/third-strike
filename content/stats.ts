@@ -1,5 +1,5 @@
-// Figures shown on the site, each traced to a script run recorded in validate-third-strike.md
-// and validate-third-strike-national.md. The pipeline will write these to stats.json; until then they live here.
+// Figures shown on the site. Each comment names the script in pipeline/analysis/ that computes it
+// (pipeline/analysis/README.md lists the input files). The pipeline will write these to stats.json; until then they live here.
 
 export const STATS = {
   // IRS revocation list, all states, by revocation date. 2024 is the latest year with 12+ months of postings.

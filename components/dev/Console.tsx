@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { announcePrefs, useBrowser } from "@/lib/use-browser";
 
 type Param = { name: string; label: string; value: string; where: "path" | "query" };
 type Endpoint = { id: string; method: "GET" | "POST"; path: string; label: string; params: Param[]; body?: string };
@@ -54,8 +55,10 @@ function snippets(ep: Endpoint, url: string, key: string, body: string) {
 }
 
 export function Console() {
-  const [origin, setOrigin] = useState("");
-  const [key, setKey] = useState("");
+  const origin = useBrowser(() => window.location.origin, "");
+  const savedKey = useBrowser(() => sessionStorage.getItem("ts-key") ?? "", "");
+  const [typedKey, setKey] = useState<string | null>(null);
+  const key = typedKey ?? savedKey;
   const [fresh, setFresh] = useState<{ key: string; expires_at: string } | null>(null);
   const [keyNote, setKeyNote] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
@@ -68,11 +71,6 @@ export function Console() {
   const [tab, setTab] = useState<"curl" | "JavaScript" | "Python">("curl");
   const [copied, setCopied] = useState<string | null>(null);
 
-  useEffect(() => {
-    setOrigin(window.location.origin);
-    const saved = sessionStorage.getItem("ts-key");
-    if (saved) setKey(saved);
-  }, []);
 
   const ep = ENDPOINTS.find((e) => e.id === epId)!;
   const url = buildUrl(ep, values, origin);
@@ -94,6 +92,7 @@ export function Console() {
         setKey(d.key);
         setFresh({ key: d.key, expires_at: d.expires_at });
         sessionStorage.setItem("ts-key", d.key);
+        announcePrefs();
       } else if (d.demo) {
         setKey(d.demo);
         setKeyNote(d.note);

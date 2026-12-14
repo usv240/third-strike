@@ -6,12 +6,14 @@ import { useEffect, useState } from "react";
 import { ExplainToggle, ThemeToggle } from "./Toggles";
 
 export function MobileMenu({ nav }: { nav: { href: string; label: string }[] }) {
-  const [open, setOpen] = useState(false);
+  // The menu belongs to the page it was opened on, so moving to another page closes it.
   const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((typeof v === "function" ? v(open) : v) ? path : null);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpenOn(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open]);

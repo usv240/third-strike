@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { useBrowser } from "@/lib/use-browser";
 
 const KINDS = [
   { id: "already_filed", label: "The group already filed" },
@@ -12,18 +13,18 @@ const KINDS = [
 ] as const;
 
 export function FeedbackForm() {
-  const [ein, setEin] = useState("");
-  const [kind, setKind] = useState<(typeof KINDS)[number]["id"]>("already_filed");
+  // A link from a group page carries ?ein=, and an opt-out link carries ?kind=opt_out.
+  const search = useBrowser(() => window.location.search, "");
+  const params = new URLSearchParams(search);
+  const fromLink = params.get("ein") ?? "";
+  const [typedEin, setEin] = useState<string | null>(null);
+  const ein = typedEin ?? (fromLink === "sample" ? "sample" : fromLink.replace(/^(\d{2})(\d{7})$/, "$1-$2"));
+  const [pickedKind, setKind] = useState<(typeof KINDS)[number]["id"] | null>(null);
+  const kind = pickedKind ?? (params.get("kind") === "opt_out" ? "opt_out" : "already_filed");
   const [message, setMessage] = useState("");
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const e = p.get("ein");
-    if (e) setEin(e === "sample" ? "sample" : e.replace(/^(\d{2})(\d{7})$/, "$1-$2"));
-    if (p.get("kind") === "opt_out") setKind("opt_out");
-  }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
