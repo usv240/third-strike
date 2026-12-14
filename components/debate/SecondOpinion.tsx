@@ -3,17 +3,14 @@
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import type { Fact } from "@/lib/facts";
+import { longDateTime } from "@/lib/format";
 import type { Claim, DebateResult } from "@/lib/ai/debate";
 
 type Shown = DebateResult & { created_at?: string; precomputed?: boolean };
 
 const VERDICT = { file_now: "File now", check_first: "Check this first" } as const;
 
-function dayOf(s?: string): string {
-  if (!s) return "";
-  const d = new Date(s.replace(" ", "T").replace(/\+00$/, "Z"));
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-}
+const dayOf = (s?: string) => longDateTime(s);
 
 function Cites({ ids, onHover }: { ids: string[]; onHover: (id: string | null) => void }) {
   return (
@@ -46,6 +43,7 @@ function ClaimList({ title, claims, onHover, info }: { title: string; claims: Cl
             <p className="claim-text">{c.text}</p>
             <p className="mt-2 t-small">
               <Cites ids={c.cites} onHover={onHover} />
+              {c.by === "code" ? <span className="muted"> Written by code: no sign of a delay to weigh.</span> : null}
               {c.struck ? (
                 <span className="strike-why">
                   {c.struck}
@@ -97,8 +95,9 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
         <InfoButton id="debate.overview" />
       </h2>
       <p className="mt-4 measure">
-        IRS files run a few weeks behind. Two AIs on Amazon Bedrock read the fact sheet for {name}: one makes the case to file
-        now, one looks for signs the record is out of date. Code checks every point, and a referee gives one answer.
+        IRS files run a few weeks behind. AI on Amazon Bedrock reads the fact sheet for {name}: one voice makes the case to file
+        now, one looks for signs the record is out of date, and a referee explains the answer in plain words. Code checks every
+        point, and the measured rule has the last word, because in our tests it chose better than the AI.
       </p>
 
       <div className="so-grid mt-8">
@@ -161,8 +160,9 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
               </div>
 
               <p className="t-small muted mt-4">
-                Checks that ran: every point must cite a fact on the sheet, and every number in it must appear in the facts it
-                cites. {struck ? `${struck} point${struck === 1 ? "" : "s"} crossed out.` : "Every point passed."}
+                Checks that ran: every point cites a fact on the sheet, every number in it appears in the facts it cites, no point
+                claims a late fine for the e-Postcard, and each &ldquo;could be a mistake&rdquo; point cites a sign of a delay.{" "}
+                {struck ? `${struck} point${struck === 1 ? "" : "s"} crossed out.` : "Every point passed."}
               </p>
 
               <details className="trace mt-4">

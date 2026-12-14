@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardCopy, meaning, timeline } from "@/lib/explain";
+import { cardCopy, meaning, taxYear, timeline } from "@/lib/explain";
 import { SAMPLE } from "./fixtures";
 
 describe("card copy", () => {
@@ -22,6 +22,16 @@ describe("card copy", () => {
 describe("timeline", () => {
   it("lists the filed year, two missing years and the last day", () => {
     expect(timeline(SAMPLE).map((c) => `${c.year}:${c.kind}`)).toEqual(["2023:filed", "2024:missing", "2025:missing", "2026:last"]);
+  });
+  it("names a fiscal tax year by the year it begins, as the e-Postcard does", () => {
+    expect(taxYear(2026, 6)).toEqual({ year: "2025", span: "July 2025 to June 2026" });
+    expect(taxYear(2026, 12).year).toBe("2026");
+    const fy = { ...SAMPLE, latest_period: 202406, cancel_on: "2027-11-15", file_by: "2027-11-15" };
+    expect(timeline(fy).map((c) => c.year)).toEqual(["2023", "2024", "2025", "2026"]);
+  });
+  it("explains a last day that moves off a weekend", () => {
+    const last = timeline(SAMPLE).at(-1)!;
+    expect(last.detail).toContain("May 15, 2027, a Saturday, so the last day to file is Monday, May 17, 2027");
   });
   it("is empty for a cancelled group", () => {
     expect(timeline({ ...SAMPLE, status: "revoked" })).toEqual([]);

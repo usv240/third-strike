@@ -72,7 +72,12 @@ export function getOrg(ein: number): Promise<Org | null> {
   )();
 }
 
-export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "state" | "status" | "file_by" | "ruling_ym">;
+export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "state" | "status" | "file_by" | "ruling_ym"> & {
+  /** How the hit matched: the EIN, every word typed, or a close spelling only. */
+  matched?: "ein" | "words" | "close";
+  /** Trigram similarity of the display name to what was typed, 0 to 1. */
+  sim?: number;
+};
 
 /** Forgiving search: full text first, then trigram similarity on the display name. */
 export async function searchOrgs(raw: string, limit = 12): Promise<SearchHit[]> {
@@ -81,7 +86,7 @@ export async function searchOrgs(raw: string, limit = 12): Promise<SearchHit[]> 
   const digits = q.replace(/[^0-9]/g, "");
   if (digits.length === 9 || (digits.length >= 7 && /^[\d\s-]+$/.test(q))) {
     return query<SearchHit>(
-      `select ein, display_name, name, city, state, status, file_by::text, ruling_ym from public.org where ein = $1`,
+      `select ein, display_name, name, city, state, status, file_by::text, ruling_ym, 'ein' as matched, 1 as sim from public.org where ein = $1`,
       [Number(digits)],
     );
   }
@@ -93,7 +98,9 @@ export async function searchOrgs(raw: string, limit = 12): Promise<SearchHit[]> 
   return query<SearchHit>(
     `with q as (select public.ts_unaccent(lower($1)) as t,
                        plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
-     select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym
+     select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym,
+            case when o.search @@ q.ts then 'words' else 'close' end as matched,
+            round(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t)::numeric, 2)::float8 as sim
      from public.org o, q
      where o.search @@ q.ts
         or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t

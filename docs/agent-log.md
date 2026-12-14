@@ -64,10 +64,48 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   and the resource `thirdstrike://release/latest`. Handshake calls check the key without counting.
 - `/bring-your-list`: CSV, tab-separated text and .xlsx are read in the browser (the .xlsx reader uses the built-in
   DecompressionStream); only names, cities and EINs are sent, 50 rows at a time, to trigram and full-text matching.
-  Five presets are drawn from the loaded release. On the messy preset, 30 of 30 rows matched, 1 asking for a pick.
+  Five presets are drawn from the loaded release. On the messy preset, 29 of 30 rows found a group and 1 asked for a pick.
   Results download as CSV, and reminder letters print one per page.
 - `/about` with a corrections and opt-out form (writes `feedback` and `opt_out`), `/status` reading Postgres live,
   and a printed QR code to each group's calendar file.
 - Fixed iCalendar escaping of semicolons in the calendar feed.
 - `npm run build`, then `aws amplifygen3 deploy --env preview`: no new migrations, built in 18 s, deployed in 8 s
   (`docs/agent-toolkit-proof/04-deploy-preview-3.txt`). Every new page and endpoint answered 200 on preview.
+
+## 2026-12-13, night: production
+
+- The owner approved the production deploy. Production started empty, as the skill's environment reference says
+  every new branch does, so the agent set it up by hand: `integration connect bedrock --name ai --env production`,
+  `var set NEXT_PUBLIC_REPO_URL`, `var set VISITOR_SALT --secret` (a fresh value, not preview's) and
+  `var set SITE_URL=https://third-strike.amplify.app`.
+- `npm run build`, then `aws amplifygen3 deploy -e production`: both migrations applied
+  (`docs/agent-toolkit-proof/05-deploy-production-1.txt`). The `no_api_grant` warnings are expected: row level security
+  is on and nothing is granted to the browser.
+- `aws amplifygen3 backend seed --env production --file pipeline/data/georgia-full.sql`, then a `db query` count:
+  63,316 groups, IRS files dated December 8, 2026.
+- One real second opinion on production: $0.0019. The managed firewall answered 403 to a request with no User-Agent,
+  so the test scripts and curl checks send one.
+- Tests added: 31 unit tests (Vitest), an API and MCP contract test that runs against any address (7 of 7 on
+  production), and 16 Playwright tests on desktop and a Pixel 7 profile (16 of 16 on production). Lint went from 8
+  errors to none by replacing state set inside effects with one `useSyncExternalStore` hook.
+- Every later change went to preview first, passed the browser tests there, then went to production
+  (`05-deploy-production-2.txt`).
+
+## 2026-12-13, late night: fixes from the sixth judge audit
+
+- The free plan pauses a backend after 7 days with no use (skill: `backend-environments.md`). `app get` showed
+  1.05 BCU-hours used this month, so a daily read costs little: `.github/workflows/keep-awake.yml` reads `/status`,
+  the sample group and `/api/v1/stats` every day. `.github/workflows/check.yml` runs types, lint, unit and rule tests
+  on every push.
+- The README's local seed step used the wrong syntax. The skill gives `local backend seed --file <path>`, and the agent
+  log above records HTTP 413 above about 900 KB, so `pipeline/split_seed.py` splits the slice into two parts under
+  800 KB. Part 2 was run with `--file` against the local stack to prove the command.
+- Search: Enter now opens a group only for an EIN or a clear name match, and otherwise keeps the list open. Proof:
+  `backtest_ab.py` prints every headline figure (rules A and B together); it found the 2025 "caught" count was 1,661,
+  not 1,662, and the site now says so. Dates are computed in Eastern time everywhere, which also removes a hydration
+  mismatch on group pages. Fiscal-year groups are labelled by the year the tax year begins, as the e-Postcard asks.
+- Second opinion, prompt debate-v4: code now crosses out any claim of a late fine for an e-Postcard filer (the IRS
+  charges none) and any "could be a mistake" point that cites no sign of a delay. With no sign on the sheet, code
+  writes that side's one line instead of asking the model to argue a side it has no facts for.
+- Branded not-found and error pages, a favicon from the carbon mark, a share image of the made-up sample card,
+  `robots.txt` and a sitemap.

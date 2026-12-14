@@ -4,12 +4,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { InfoButton } from "@/components/info/InfoButton";
 
-type Hit = { ein: number; display_name: string; name: string; city: string | null; state: string | null; status: string };
+type Hit = {
+  ein: number; display_name: string; name: string; city: string | null; state: string | null; status: string;
+  matched?: "ein" | "words" | "close"; sim?: number;
+};
 const TAG: Record<string, [string, string]> = {
   one: ["1 year missing", "s-one"], two: ["2 years missing", "s-two"], two_recent: ["2 years missing", "s-two"],
   three_pending: ["Cancelled", "s-cancelled"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
   not_required: ["No yearly form needed", "s-none"],
 };
+const NONE = "No match in the Georgia files yet. Try the EIN, or fewer words such as the school's name. Georgia is loaded today; more states follow.";
 const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart(9, "0"));
 
 /** Combobox search: type a name, school or EIN; arrow keys move, Enter opens. */
@@ -28,31 +32,61 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
   const inputId = useId();
   const ctrl = useRef<AbortController | null>(null);
 
+  const forTerm = useRef("");
+  const asked = useRef("");
+
+  async function load(term: string): Promise<Hit[] | null> {
+    asked.current = term;
+    ctrl.current?.abort();
+    const c = new AbortController();
+    ctrl.current = c;
+    try {
+      const r = await fetch(`/api/app/search?q=${encodeURIComponent(term)}`, { signal: c.signal });
+      const j = await r.json();
+      const res: Hit[] = j.results ?? [];
+      forTerm.current = term;
+      setHits(res);
+      setActive(-1);
+      setOpen(true);
+      setMsg(j.error ?? (res.length ? `${res.length} ${res.length === 1 ? "match" : "matches"}` : NONE));
+      return res;
+    } catch {
+      return null; // aborted by a newer search
+    }
+  }
+
   useEffect(() => {
     const term = q.trim();
     if (term.length < 2) return;
-    const t = setTimeout(async () => {
-      ctrl.current?.abort();
-      const c = new AbortController();
-      ctrl.current = c;
-      try {
-        const r = await fetch(`/api/app/search?q=${encodeURIComponent(term)}`, { signal: c.signal });
-        const j = await r.json();
-        setHits(j.results ?? []);
-        setActive(-1);
-        setOpen(true);
-        setMsg(j.error ?? (j.results?.length ? `${j.results.length} matches` : "Try the EIN, or fewer words such as the school's name"));
-      } catch { /* aborted */ }
-    }, 160);
+    // Skip when Enter already asked for this exact text, so its message is not replaced.
+    const t = setTimeout(() => { if (asked.current !== term) void load(term); }, 160);
     return () => clearTimeout(t);
   }, [q]);
 
   const go = (h: Hit) => router.push(`/org/${slug(h.ein)}`);
 
+  /** Enter or Check opens a group only when the match is clear; otherwise the list stays open to pick from. */
+  async function submit() {
+    if (active >= 0 && hits[active]) return go(hits[active]);
+    const term = q.trim();
+    if (term.length < 2) return setMsg("Type at least two letters, or the group's EIN.");
+    const res = forTerm.current === term ? hits : await load(term);
+    if (!res) return;
+    const top = res[0];
+    if (!top) return setMsg(NONE);
+    const clear =
+      top.matched === "ein" ||
+      (top.matched === "words" && (res.length === 1 || (top.sim ?? 0) >= 0.8 || res[1]?.matched !== "words")) ||
+      ((top.sim ?? 0) >= 0.75 && (top.sim ?? 0) - (res[1]?.sim ?? 0) >= 0.2);
+    if (clear) return go(top);
+    setOpen(true);
+    setMsg(`${res.length} groups come close. Pick yours from the list, or add the city or the EIN.`);
+  }
+
   return (
     <form
       role="search"
-      onSubmit={(e) => { e.preventDefault(); if (active >= 0 && hits[active]) go(hits[active]); else if (hits[0]) go(hits[0]); }}
+      onSubmit={(e) => { e.preventDefault(); void submit(); }}
     >
       <label htmlFor={inputId} className="search-label">
         {label}

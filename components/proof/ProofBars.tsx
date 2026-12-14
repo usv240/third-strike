@@ -12,7 +12,7 @@ export function ProofBars() {
   return (
     <figure className="proof-fig" data-ui="">
       <figcaption className="t-small muted mb-4">
-        Groups with two missing years and a last day inside each test window (rule A, Georgia).
+        Rule A only: groups that had filed before, with two missing years and a last day inside each test window (Georgia). The headline figures above add rule B, for groups that had never filed.
       </figcaption>
       <div className="grid gap-6">
         {rows.map((r) => (

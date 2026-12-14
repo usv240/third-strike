@@ -66,6 +66,11 @@ export default function ProofPage() {
             <p className="figure-label">of the cancellations it flagged fell on the exact day Third Strike predicted ({fmt(onDate)} of {fmt(revokedFlagged)}).<InfoButton id="proof.exact-date" /></p>
           </div>
         </div>
+        <p className="t-small muted measure mt-6">
+          Rules A and B together, from <code>pipeline/analysis/backtest_ab.py</code>, which prints every figure on this page. The
+          replay table below counts {fmt(b24.revokedA + b24.revokedB)} cancelled groups for 2024 against {fmt(b24.caught)} here:
+          two Georgia groups were cancelled under a revocation record that names another state.
+        </p>
       </ReadSection>
 
       <ReadSection id="how" title="How the test worked" wide>
@@ -104,22 +109,22 @@ export default function ProofPage() {
       <ReadSection id="cases" title="Two past cases" info={<InfoButton id="proof.cases" />}>
         <div className="note-panel">
           <h3>Filed in time</h3>
-          <p className="t-small mt-1 tnum">EIN 58-1500919, Atlanta</p>
+          <p className="t-small mt-1 tnum">EIN 90-0456006, a high school football booster club in Smyrna</p>
           <p className="mt-2">
             On the November 2024 file its latest form was for 2021, so two years were missing and Third Strike would have shown
-            May 15, 2025 as the last day. The November 2025 file shows a 2022 form, and today&apos;s shows 2024. Its status stands.
-            The same group had been cancelled once before, in 2016, and reinstated in 2017.
+            May 15, 2025 as the last day. The November 2025 file shows a form for 2024, and today&apos;s shows 2025. Its status
+            stands. The same club had lost its status twice before, in 2012 and 2017, and won it back each time.
           </p>
         </div>
         <div className="note-panel">
           <h3>Cancelled on the predicted day</h3>
-          <p className="t-small mt-1 tnum">EIN 47-3866314, Suwanee</p>
+          <p className="t-small mt-1 tnum">EIN 47-3866314, a group in Suwanee</p>
           <p className="mt-2">
             Also last filed for 2021 on the November 2024 file, with May 15, 2025 as the predicted last day. The IRS revocation
             list dates its cancellation May 15, 2025, posted August 12, 2025.
           </p>
         </div>
-        <p className="t-small muted">Name hidden, public IRS record.</p>
+        <p className="t-small muted">Names left out here; both are public IRS records.</p>
       </ReadSection>
 
       <ReadSection id="ledger" title="Sealed predictions" info={<InfoButton id="proof.ledger" />} wide>
@@ -146,7 +151,7 @@ export default function ProofPage() {
                 <td data-label="Sealed">Replayed on past files</td>
                 <td data-label="Groups" className="tnum">{fmt(b24.flaggedA + b24.flaggedB)}</td>
                 <td data-label="Fingerprint">Fully resolved</td>
-                <td data-label="Resolves">{fmt(b24.revokedA + b24.revokedB)} cancelled, {fmt(b24.filedA)} filed in time (rule A)</td>
+                <td data-label="Resolves">{fmt(b24.revokedA + b24.revokedB)} cancelled (rules A and B); {fmt(b24.filedA)} of rule A&apos;s {fmt(b24.flaggedA)} filed in time</td>
                 <td data-label="Links"><a href="#try">Sample rows above</a></td>
               </tr>
             </tbody>
@@ -154,8 +159,7 @@ export default function ProofPage() {
         </div>
         <p className="t-small muted measure">
           Check it yourself: the fingerprint is the SHA-256 of the sorted lines <code>ein,cohort,reached</code> followed by a
-          private salt. Both are published once the IRS has posted every outcome. Monthly ledgers of every predicted date begin
-          with the next IRS master file.
+          private salt. Both are published once the IRS has posted every outcome.
         </p>
       </ReadSection>
 

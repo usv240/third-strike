@@ -12,6 +12,25 @@ test("search finds a group from a misspelled name and opens its card", async ({ 
   await expect(page.getByText("File by").first()).toBeVisible();
 });
 
+test("Enter on a name with no clear match keeps the list open instead of opening another group", async ({ page }) => {
+  await page.goto("/check");
+  await page.waitForLoadState("networkidle");
+  const box = page.getByRole("combobox");
+  await box.fill("Seattle Youth Soccer Association");
+  await box.press("Enter");
+  await expect(page.getByText(/come close\. Pick yours/)).toBeVisible();
+  await expect(page).toHaveURL(/\/check$/);
+});
+
+test("Enter on a clear name opens that group", async ({ page }) => {
+  await page.goto("/check");
+  await page.waitForLoadState("networkidle");
+  const box = page.getByRole("combobox");
+  await box.fill("warner robins american");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/org\/581971535$/);
+});
+
 test("the sample card shows the date, the timeline and a calendar file", async ({ page }) => {
   await page.goto("/org/sample");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Maple Ridge Band Boosters");

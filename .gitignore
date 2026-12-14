@@ -53,3 +53,6 @@ __pycache__/
 /assets/
 /test-results/
 /playwright-report/
+
+# Written by next dev for coding agents; not part of the project
+/AGENTS.md

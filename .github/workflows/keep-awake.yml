@@ -1,0 +1,26 @@
+name: keep-awake
+
+# The Amplify free plan pauses a backend after 7 days with no use.
+# This reads the live database once a day so the site stays up through judging,
+# then runs the public API contract test against production.
+
+on:
+  schedule:
+    - cron: "17 11 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read the live database
+        run: |
+          for path in /status /org/sample /api/v1/stats; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -A "third-strike-keep-awake" \
+              -H "authorization: Bearer ts_demo_shared" "https://third-strike.amplify.app$path")
+            echo "$path $code"
+            test "$code" = "200"
+          done

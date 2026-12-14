@@ -9,7 +9,7 @@ import {
 } from "./prompts";
 
 export type Side = "file_now" | "check_first";
-export type Claim = { side: Side; text: string; cites: string[]; struck: string | null };
+export type Claim = { side: Side; text: string; cites: string[]; struck: string | null; by?: "code" };
 export type Verdict = "file_now" | "check_first";
 export type DebateResult = {
   prompt_version: string;
@@ -48,8 +48,11 @@ function withoutForms(text: string, sheet: string): string {
   return text.replace(FORM, (m, f: string) => (sheet.toUpperCase().includes(f.toUpperCase()) ? " " : m));
 }
 
+// The e-Postcard carries no late fine: three missed years in a row is what costs the status.
+const PENALTY = /\b(penalt\w*|fines?|late fees?|fees? for filing late)\b/i;
+
 /** Code checks on one claim. Returns the reason it is crossed out, or null when it stands. */
-export function checkClaim(c: { text: string; cites: string[] }, facts: Fact[]): string | null {
+export function checkClaim(c: { text: string; cites: string[]; side?: Side }, facts: Fact[]): string | null {
   const byId = new Map(facts.map((f) => [f.id, f]));
   const cites = c.cites.map((x) => x.trim().toUpperCase());
   if (cites.length === 0) return "Needs a cited record";
@@ -59,7 +62,25 @@ export function checkClaim(c: { text: string; cites: string[] }, facts: Fact[]):
   const sheet = facts.map((f) => f.text).join(" ");
   const stray = numbersIn(withoutForms(c.text, sheet)).filter((n) => !cited.has(n));
   if (stray.length) return `Uses a number the cited record does not hold (${stray[0]})`;
+  if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && PENALTY.test(c.text))
+    return "The e-Postcard has no late fine; three missed years is what cancels the status";
+  const signs = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
+  if (c.side === "check_first" && signs.length && !cites.some((x) => signs.includes(x)))
+    return "Argues the other side: cites no sign that the record is out of date";
   return null;
+}
+
+/** With no sign of a delayed record on the sheet there is nothing to argue, so code writes that side's one line. */
+export function noSignClaim(facts: Fact[]): Claim {
+  const rev = facts.find((f) => /revocation list/.test(f.text));
+  const date = facts.find((f) => /appear in a later file/.test(f.text));
+  return {
+    side: "check_first",
+    text: "Nothing on this record suggests it is out of date. Filings made after the IRS file date show in a later file.",
+    cites: [rev?.id, date?.id].filter(Boolean) as string[],
+    struck: null,
+    by: "code",
+  };
 }
 
 /** Decision facts only: file dates are shown but left out, so a new data release reuses unchanged results. */
@@ -73,12 +94,17 @@ export async function runDebate(facts: Fact[], status: string): Promise<DebateRe
   const sheet = `Fact sheet:\n${factsBlock(facts)}`;
   const side = (role: Side, system: string) =>
     converseJson<{ claims: { text: string; cites: string[] }[] }>({ role, model: MODELS.debate, system, user: sheet, schema: CLAIMS_SCHEMA });
-  const [a, b] = await Promise.all([side("file_now", FILE_NOW_SYSTEM), side("check_first", CHECK_FIRST_SYSTEM)]);
+  const hasSign = facts.some((f) => f.kind === "possible-mistake") || status === "two_recent";
+  const [a, b] = await Promise.all([side("file_now", FILE_NOW_SYSTEM), hasSign ? side("check_first", CHECK_FIRST_SYSTEM) : null]);
 
   const claims: Claim[] = [
     ...(a.data.claims ?? []).slice(0, 3).map((c) => ({ side: "file_now" as const, text: String(c.text ?? ""), cites: (c.cites ?? []).map(String) })),
-    ...(b.data.claims ?? []).slice(0, 3).map((c) => ({ side: "check_first" as const, text: String(c.text ?? ""), cites: (c.cites ?? []).map(String) })),
-  ].map((c) => ({ ...c, cites: c.cites.map((x) => x.trim().toUpperCase()), struck: checkClaim(c, facts) }));
+    ...(b?.data.claims ?? []).slice(0, 3).map((c) => ({ side: "check_first" as const, text: String(c.text ?? ""), cites: (c.cites ?? []).map(String) })),
+  ].map((c) => {
+    const cites = c.cites.map((x) => x.trim().toUpperCase());
+    return { ...c, cites, struck: checkClaim({ ...c, cites }, facts) };
+  });
+  if (!b) claims.push(noSignClaim(facts));
 
   const standing = claims.filter((c) => !c.struck);
   const struckN = claims.length - standing.length;
@@ -104,7 +130,7 @@ export async function runDebate(facts: Fact[], status: string): Promise<DebateRe
     guard = "The referee asked to check first but cited no strong sign of a delayed record. In our tests the evidence for a record delay was mixed, so filing now stays the safe step.";
   }
   const check = verdict === "check_first" ? scrub(String(r.data.check_first || "Look up the group's latest filing on the IRS site, then file.")) : "";
-  const usage = [a.usage, b.usage, r.usage];
+  const usage = [a.usage, ...(b ? [b.usage] : []), r.usage];
   return {
     prompt_version: PROMPT_VERSION,
     facts,

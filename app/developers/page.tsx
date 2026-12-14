@@ -77,7 +77,7 @@ export default async function DevelopersPage() {
     >
       <ReadSection id="try" title="Try it live" wide info={<InfoButton id="dev.starter-key" />}>
         <p className="measure">
-          A starter key gives 200 calls a day for 30 days. Leave the key empty to use the shared demo key, 50 calls a day.
+          A starter key gives 200 calls a day for 30 days. Leave the key empty to use the shared demo key, 300 calls a day.
         </p>
         <Console />
       </ReadSection>
@@ -142,7 +142,7 @@ export default async function DevelopersPage() {
       <ReadSection id="limits" title="Limits and kind use" info={<InfoButton id="dev.limits" />}>
         <ul>
           <li>Starter keys: 200 calls a day, 10 a second, for 30 days. Up to 3 new keys per visitor a day.</li>
-          <li>Shared demo key <code>ts_demo_shared</code>: 50 calls a day per visitor.</li>
+          <li>Shared demo key <code>ts_demo_shared</code>: 300 calls a day per visitor.</li>
           <li>Every answer is private and never cached at the edge, because the edge cache cannot carry your key.</li>
           <li>Over a limit, the API answers 429 with a Retry-After header and the time it resets.</li>
           <li>Please send a User-Agent header; the managed firewall turns away requests without one.</li>

@@ -11,8 +11,15 @@ const epilogue = Epilogue({ subsets: ["latin"], weight: ["400", "500", "900"], v
 export const metadata: Metadata = {
   title: { default: "Third Strike: keep your group's tax-exempt status", template: "%s | Third Strike" },
   description:
-    "Look up any US nonprofit and see whether the IRS is about to cancel its tax-exempt status for three missing yearly forms, the exact last day to file, and the steps.",
+    "Shows a Georgia PTA, booster club or youth league the day to file its yearly IRS form by, with the steps, so it keeps its tax-exempt status.",
   metadataBase: new URL(process.env.SITE_URL ?? "http://localhost:3000"),
+  openGraph: {
+    siteName: "Third Strike",
+    type: "website",
+    title: "Third Strike: beat the date",
+    description: "The day a Georgia PTA, booster club or youth league files its yearly IRS form by, and the ten-minute steps.",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

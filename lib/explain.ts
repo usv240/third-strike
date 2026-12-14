@@ -17,10 +17,20 @@ export type CardCopy = {
   note: string | null;
 };
 
+const monthYear = (y: number, m: number) =>
+  new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/** The IRS names a tax year by the year it begins: a year ending June 2026 is tax year 2025. */
+export function taxYear(endY: number, endM: number): { year: string; span: string } {
+  if (endM === 12) return { year: String(endY), span: `January to December ${endY}` };
+  return { year: String(endY - 1), span: `${monthYear(endY - 1, endM + 1)} to ${monthYear(endY, endM)}` };
+}
+
 function periodLabel(p: number | null): string {
   if (!p) return "";
   const y = Math.floor(p / 100), m = p % 100;
-  return m === 12 ? `tax year ${y}` : `the tax year ending ${new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" })}`;
+  const t = taxYear(y, m);
+  return m === 12 ? `tax year ${y}` : `tax year ${t.year} (${t.span})`;
 }
 
 export function formName(o: Pick<OrgLike, "filing_req" | "pf_filing_req">): string {
@@ -60,7 +70,7 @@ export function cardCopy(o: OrgLike): CardCopy {
     case "not_required":
       return { paper: "s-none", statusLine: "This kind of group is exempt from the yearly form.", dateLabel: null, date: null, stamp: null, note: null };
     default: {
-      const y = o.latest_period ? Math.floor(o.latest_period / 100) : null;
+      const y = o.latest_period ? taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year : null;
       return {
         paper: "s-good",
         statusLine: o.status === "new" ? "All good. A newer group." : y ? `All good. Filed for ${y}.` : "All good.",
@@ -80,11 +90,13 @@ export function timeline(o: OrgLike): Cell[] {
   const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12), o.cancel_on];
   const yearOf = (due: string) => {
     const end = parseDay(addMonthsDay(due, -5));
-    return String(end.getUTCFullYear());
+    return taxYear(end.getUTCFullYear(), end.getUTCMonth() + 1);
   };
+  const weekday = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long" });
   const cells: Cell[] = [];
   if (o.latest_period) {
-    cells.push({ label: "Filed", kind: "filed", year: String(Math.floor(o.latest_period / 100)), detail: `Filed for ${periodLabel(o.latest_period)}.` });
+    const t = taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100);
+    cells.push({ label: "Filed", kind: "filed", year: t.year, detail: `Filed for ${periodLabel(o.latest_period)}.` });
   }
   dues.forEach((d, i) => {
     let kind: Cell["kind"] = "upcoming";
@@ -92,7 +104,14 @@ export function timeline(o: OrgLike): Cell[] {
     if (i < o.missing) { kind = "missing"; label = "Missing"; }
     else if (i === o.missing) { kind = i === 2 ? "last" : "due"; label = i === 2 ? "Last day" : "Due"; }
     else if (i === 2) { kind = "upcoming"; label = "Upcoming"; }
-    cells.push({ label, kind, year: yearOf(d), detail: `${label === "Missing" ? "Was due" : "Due"} ${longDate(d)}.` });
+    const t = yearOf(d);
+    const span = t.span.startsWith("January") ? "" : ` For ${t.span}.`;
+    // A due date on a weekend or federal holiday moves to the next business day, which is the date the card shows.
+    const rolled = (kind === "due" || kind === "last") && o.file_by && o.file_by > d && parseDay(o.file_by).getTime() - parseDay(d).getTime() <= 4 * 86400000;
+    const detail = rolled
+      ? `Due ${longDate(d)}, a ${weekday(d)}, so the last day to file is ${weekday(o.file_by!)}, ${longDate(o.file_by)}.${span}`
+      : `${label === "Missing" ? "Was due" : "Due"} ${longDate(d)}.${span}`;
+    cells.push({ label, kind, year: t.year, detail });
   });
   return cells;
 }

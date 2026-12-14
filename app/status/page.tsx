@@ -4,7 +4,7 @@ import { InfoButton } from "@/components/info/InfoButton";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
-import { longDate } from "@/lib/format";
+import { longDate, longDateTime } from "@/lib/format";
 import { latestRelease, statusCounts } from "@/lib/release";
 
 export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
@@ -51,7 +51,7 @@ async function live(): Promise<Live> {
 
 function Row({ label, info, value, note }: { label: string; info?: InfoId; value: React.ReactNode; note?: React.ReactNode }) {
   return (
-    <div className="status-row">
+    <div className="health-row">
       <dt>
         {label}
         {info && <InfoButton id={info} />}
@@ -93,8 +93,8 @@ export default async function StatusPage() {
             <Row
               label="Last data build"
               info="status.pipeline"
-              value={rel ? longDate(rel.built_at.slice(0, 10)) : ""}
-              note="The monthly job reloads the files when the IRS posts new ones."
+              value={rel ? longDateTime(rel.built_at) : ""}
+              note="Rebuilt from the IRS files when the IRS posts new ones, about once a month."
             />
             <Row label="Groups loaded" value={counts ? counts.total.toLocaleString() : ""} note="Georgia today; more states follow." />
           </dl>

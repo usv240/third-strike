@@ -2,9 +2,11 @@
 
 **Live:** https://third-strike.amplify.app
 
+[![check](https://github.com/usv240/third-strike/actions/workflows/check.yml/badge.svg)](https://github.com/usv240/third-strike/actions/workflows/check.yml) [![keep-awake](https://github.com/usv240/third-strike/actions/workflows/keep-awake.yml/badge.svg)](https://github.com/usv240/third-strike/actions/workflows/keep-awake.yml)
+
 Small nonprofits such as PTAs, booster clubs and youth leagues keep their federal tax exemption by filing one short IRS form a year. If three years in a row go missing, the IRS cancels the exemption automatically ([IRS](https://www.irs.gov/charities-non-profits/automatic-revocation-of-exemption)). About 64,000 US groups lost their status this way in 2024 alone ([IRS revocation list](https://apps.irs.gov/pub/epostcard/data-download-revocation.zip)).
 
-Third Strike reads the public IRS files and tells a group three things: how many years are missing, the exact last day to file, and the steps to file. It is free and needs no account.
+Third Strike reads the public IRS files and tells a Georgia group three things: how many years are missing, the exact last day to file, and the steps to file. It is free and needs no account.
 
 Built for the AWS Builder Center hackathon "Amplify Your Ideas" (Social good), with AWS Amplify Gen 3, Amplify managed Postgres and Amazon Bedrock, using the AWS Agent Toolkit.
 
@@ -16,7 +18,7 @@ Built for the AWS Builder Center hackathon "Amplify Your Ideas" (Social good), w
 |---|---|
 | [Check a group](https://third-strike.amplify.app/check) | Search by name, school or EIN. Spelling mistakes are fine. |
 | [A group's page](https://third-strike.amplify.app/org/sample) | Status, the date to file by, the years on record, the steps, a calendar reminder, and a printable page with a QR code. |
-| [Could this be wrong?](https://third-strike.amplify.app/org/sample#second-opinion) | Two AI models argue each side from numbered IRS facts. Code checks every claim, and a referee decides. |
+| [Could this be wrong?](https://third-strike.amplify.app/org/sample#second-opinion) | AI on Amazon Bedrock argues each side from numbered IRS facts and a referee explains the answer. Code checks every claim, and the measured rule has the last word. |
 | [Check a whole list](https://third-strike.amplify.app/bring-your-list) | Upload a CSV or Excel file, or paste names. The file stays on your device. Download the results or print reminder letters. |
 | [Learn](https://third-strike.amplify.app/learn) | The rules in plain words, how to sign in to the IRS site, a glossary and sources. |
 | [Proof](https://third-strike.amplify.app/proof) | How well the rules predicted two past years, and a sealed list for a live pilot. |
@@ -27,7 +29,7 @@ Built for the AWS Builder Center hackathon "Amplify Your Ideas" (Social good), w
 
 We ran the rules on the Georgia IRS files as they stood in November 2024 and November 2025, then checked the revocation list for what really happened ([Proof page](https://third-strike.amplify.app/proof), scripts in [`pipeline/analysis/`](pipeline/analysis/README.md)).
 
-- **75%** of the Georgia groups later cancelled were flagged in advance (1,926 of 2,570, 2024 test).
+- **75%** of the Georgia groups later cancelled were flagged in advance (1,926 of 2,570, 2024 test; 73% in 2025). [`backtest_ab.py`](pipeline/analysis/backtest_ab.py) prints every figure here.
 - **99.8%** of the flagged cancellations fell on the exact day predicted (3,582 of 3,590, both tests).
 - **31%** of groups with two missing years filed in time and kept their status (612 of 2,000, 2024 test). The rest is the gap a reminder can close.
 
@@ -49,10 +51,11 @@ flowchart LR
 |---|---|
 | AWS Amplify Hosting (Gen 3) | Runs the Next.js site and every API route, with a preview copy for testing and a production copy for visitors. |
 | Amplify managed Postgres | Holds every Georgia group with full-text and trigram search. Every table has row level security and no browser grants; the server is the only way in. |
-| Amazon Bedrock | The second opinion: two Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee, each forced to answer as JSON through a tool call. About $0.002 a run, stored so repeat visits cost nothing. |
+| Amazon Bedrock | The second opinion: Amazon Nova 2 Lite argues each side and Claude Haiku 5.5 referees, each forced to answer as JSON through a tool call. Code crosses out any claim that cites a missing fact, uses a number its fact lacks, or claims a late fine the IRS does not charge. About $0.002 a run, stored so repeat visits cost nothing. |
+| GitHub Actions | `check` runs types, lint and every unit and rule test on each push. `keep-awake` reads the live database once a day, because the Amplify free plan pauses a backend after 7 quiet days. |
 | Amplify integrations and secrets | The Bedrock integration gives the server a session limited to Bedrock. The visitor-hash salt is an Amplify secret. No AWS key is stored in code. |
 
-**Built with the AWS Agent Toolkit.** A coding agent used the Toolkit's Amplify skill to set up the local stack, write the migrations, create the app, connect Bedrock, load the data and deploy both copies. The step-by-step log is in [`docs/agent-log.md`](docs/agent-log.md), with command output in [`docs/agent-toolkit-proof/`](docs/agent-toolkit-proof/).
+**Built with the AWS Agent Toolkit.** Claude Code, as the coding agent, used the Toolkit's Amplify skill to set up the local stack, write the migrations, create the app, connect Bedrock, load the data and deploy both copies. The step-by-step log is in [`docs/agent-log.md`](docs/agent-log.md), with command output in [`docs/agent-toolkit-proof/`](docs/agent-toolkit-proof/).
 
 **Security.** Content security policy, HSTS and framing protection on every response ([`next.config.ts`](next.config.ts)). Daily limits use a salted hash of the address and the day, so no address is stored. API keys are stored as SHA-256 hashes. Pages for groups with missing years carry `noindex`.
 
@@ -64,29 +67,29 @@ You need Node 22, Docker and the AWS CLI with `aws amplifygen3`.
 npm ci
 aws amplifygen3 local init --type fullstack     # once
 aws amplifygen3 local run                        # backend on :3001, site on :3000
-aws amplifygen3 local backend seed seed/georgia.sql
+for f in seed/georgia-*.sql; do aws amplifygen3 local backend seed --file "$f"; done
 ```
 
-Then open http://localhost:3000/org/sample. `seed/georgia.sql` is a 4,654-group slice of the public IRS files. [`pipeline/build_seed.py`](pipeline/build_seed.py) rebuilds the full Georgia seed from the IRS files it names. The second opinion needs Bedrock access in your AWS account; everything else runs locally.
+Then open http://localhost:3000/org/sample. `seed/georgia-1.sql` and `-2.sql` are a 4,654-group slice of the public IRS files, split in two because the local backend accepts a seed file of up to about 900 KB ([`pipeline/split_seed.py`](pipeline/split_seed.py)). [`pipeline/build_seed.py`](pipeline/build_seed.py) rebuilds the full Georgia seed from the IRS files it names. The second opinion needs Bedrock access in your AWS account; everything else runs locally.
 
-To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy` (preview), then `aws amplifygen3 backend seed --env preview --file <seed>`.
+To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy` (preview), then `aws amplifygen3 backend seed --env preview --file <seed>` (the cloud seed takes a whole file in one transaction).
 
 ## Testing
 
 | Command | What it checks |
 |---|---|
 | `npm run check` | Types, lint, and the unit tests below, in one go |
-| `npm test` | 31 unit tests: dates and business days, card wording, the timeline, the AI claim checks, the CSV reader and column guessing |
+| `npm test` | 36 unit tests: dates and business days, card wording, fiscal tax years, the timeline, the AI claim checks, the CSV reader and column guessing |
 | `npm run test:rules` | The Python date rules (`pipeline/rules.py`) |
 | `API_BASE=https://third-strike.amplify.app npm run test:api` | The public API and MCP server against a running site: every endpoint, headers, error shapes and all three MCP tools |
-| `BASE_URL=https://third-strike.amplify.app npm run test:e2e` | Browser tests on desktop and a phone (installed Chrome): search, the group card, keyboard info notes, the theme, the phone menu, a whole list, the developer console, and no sideways scroll on any main page |
+| `BASE_URL=https://third-strike.amplify.app npm run test:e2e` | Browser tests on desktop and a phone (installed Chrome): search (including Enter on a name with no clear match), the group card, keyboard info notes, the theme, the phone menu, a whole list, the developer console, and no sideways scroll on any main page |
 
 Leave out `API_BASE` or `BASE_URL` to test the local copy at http://localhost:3000.
 
 **Try it by hand in two minutes:**
 
 1. Open https://third-strike.amplify.app/org/sample. The made-up group shows 2 years missing and a date to file by.
-2. Scroll to "Could this be wrong?" to see the two AI sides, the checked claims and the referee. If no run is stored yet, press **Get a second opinion**.
+2. Scroll to "Could this be wrong?" to see the two sides, the checked claims and the referee. If no run is stored yet, press **Get a second opinion**.
 3. Open https://third-strike.amplify.app/bring-your-list and press **Run it** on "A messy real-world list".
 4. Open https://third-strike.amplify.app/developers and press **Send request**.
 
@@ -106,6 +109,6 @@ The full list, with every figure's method, is on the [Learn](https://third-strik
 
 ## Licence and credits
 
-Code under the [MIT licence](LICENSE). The Epilogue typeface is under the SIL Open Font License. Photographs are public domain, from the Library of Congress and Wikimedia Commons ([credits](https://third-strike.amplify.app/about#credits)). Data: IRS via Third Strike.
+Code under the [MIT licence](LICENSE). The Epilogue typeface is under the SIL Open Font License. Photographs are public domain, from the Library of Congress and Wikimedia Commons ([credits](https://third-strike.amplify.app/about#credits)). Data: the public IRS files listed under Sources.
 
 Third Strike explains public IRS rules. The IRS makes every decision. For advice about your own group, ask a tax professional or the IRS.

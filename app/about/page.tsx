@@ -104,7 +104,8 @@ export default async function AboutPage() {
             <figure key={p.ref} className="credit" data-reveal>
               <Image src={PHOTOS[i]} alt={p.title.replace(/^\[|:$/g, "")} width={p.width ?? 800} height={p.height ?? 600} sizes="(min-width: 900px) 300px, 50vw" />
               <figcaption className="t-small mt-2">
-                {p.credit.replace(/^"\[Untitled photo, possibly related to:"/, "Untitled photo")}. <a href={p.page}>Source</a>
+                {p.credit}.{" "}
+                {"original" in p && p.original ? <><a href={p.original}>Library of Congress record</a>, <a href={p.page}>copy used</a></> : <a href={p.page}>Source</a>}
               </figcaption>
             </figure>
           ))}

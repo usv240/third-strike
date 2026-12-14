@@ -25,10 +25,11 @@ The national scripts (`national_today.py`, `national_recall.py`, `reach_income.p
 
 | Figure on the site | Script |
 |---|---|
-| Caught in advance, later cancelled, exact-date share, filed in time (Proof) | `backtest.py <data>` |
+| Headline figures on Proof: caught in advance (1,926 of 2,570 and 1,661 of 2,261), later cancelled (3,590 of 5,650), exact-date share, filed in time; every field of `STATS.backtest` in `content/stats.ts` | `backtest_ab.py <data>` (rules A and B together) |
+| The rule A chart on Proof (groups that had filed before) | `backtest.py <data>` |
 | What it missed: groups absent from the file, new groups unflagged | `backtest.py <data>` (the missed breakdown at the end) |
 | Cancelled groups with no yearly form ever on record | `neverfiled.py <data>` |
-| New groups filing a first form within the year (pilot baseline) | `newbase.py`, `newgroups.py <data>` |
+| New groups filing a first form within the year (pilot baseline) | `newbase.py`, `newgroups.py <data>` (rule B on the site is the `back=0` line) |
 | Same-window baseline for the pilot | `baseline.py <data>` |
 | Group exemption and Form 990 filers filing in time (second-opinion facts) | `groupexempt.py <data>`, `factlift.py <data>` |
 | "Groups like yours" peer rates on the group page | `peers.py <data>`, `peers_counts.py <data>` |

@@ -232,7 +232,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .stamp {
   position: relative; flex: none; margin-top: 20px; color: var(--stamp); border: 3px solid var(--stamp); border-radius: 6px;
   padding: 4px 10px 2px; font-weight: 900; font-size: 15px; letter-spacing: 0; text-transform: none; opacity: 0.85;
-  transform: rotate(-4deg); white-space: nowrap; pointer-events: none;
+  transform: rotate(-4deg); white-space: nowrap; pointer-events: none; width: max-content; align-self: flex-start;
 }
 .stamp.filed { color: #0034eb; border-color: #0034eb; }
 .card .note { margin-top: 14px; font-size: 15px; }
@@ -435,7 +435,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .def-list dt { font-weight: 900; }
 .def-list dd { margin: 0; }
 .figure-row { display: grid; gap: 16px; }
-@media (min-width: 720px) { .figure-row { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
+@media (min-width: 720px) { .figure-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .figure { background: var(--paper-2); padding: 20px 20px 24px; min-width: 0; }
 .figure-num { font-size: clamp(44px, 2rem + 2vw, 72px); font-weight: 900; line-height: 0.9; letter-spacing: -0.04em; color: var(--carbon); }
 .figure-label { margin-top: 10px; font-size: 16px; line-height: 1.4; }
@@ -612,11 +612,11 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .status-banner.down { background: var(--canary); color: var(--card-ink); }
 .status-dot { width: 12px; height: 12px; border-radius: 50%; background: currentColor; flex: none; }
 .status-group dl { margin: 0; background: var(--paper-2); }
-.status-row { display: grid; gap: 4px 24px; padding: 16px 20px; border-top: 1px solid var(--rule); }
-.status-row:first-child { border-top: 0; }
-@media (min-width: 720px) { .status-row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: baseline; } }
-.status-row dt { font-weight: 500; display: flex; align-items: center; gap: 4px; }
-.status-row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
+.health-row { display: grid; gap: 4px 24px; padding: 16px 20px; border-top: 1px solid var(--rule); }
+.health-row:first-child { border-top: 0; }
+@media (min-width: 720px) { .health-row { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); align-items: baseline; } }
+.health-row dt { font-weight: 500; display: flex; align-items: center; gap: 4px; }
+.health-row dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; }
 .status-value { font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
 .status-note { color: var(--ink-2); font-size: 16px; }
 

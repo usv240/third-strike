@@ -13,7 +13,7 @@ import { visitorHash } from "./visitor";
 export const STARTER_DAILY = 200;
 export const STARTER_DAYS = 30;
 export const DEMO_KEY = "ts_demo_shared";
-export const DEMO_DAILY = 50;
+export const DEMO_DAILY = 300;
 export const KEYS_PER_VISITOR = 3;
 
 const BURST_PER_SECOND = 10;
@@ -117,7 +117,10 @@ export async function authenticate(req: Request, opts: { count?: boolean } = {})
   }
 
   if (caller.remaining < 0) {
-    return apiError(429, "rate_limited", `This key has used its ${caller.limit} calls for today.`, "Try again after 00:00 UTC.", {
+    const next = caller.kind === "demo"
+      ? `Get your own free starter key, 200 calls a day, at ${siteOrigin(req)}/developers. Or try again after 00:00 UTC.`
+      : "Try again after 00:00 UTC.";
+    return apiError(429, "rate_limited", `This key has used its ${caller.limit} calls for today.`, next, {
       "retry-after": String(Math.max(1, reset - Math.floor(Date.now() / 1000))),
     });
   }

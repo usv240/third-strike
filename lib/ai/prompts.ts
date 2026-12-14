@@ -1,6 +1,6 @@
 // Prompts for "Could this be wrong?". Bump PROMPT_VERSION whenever a prompt changes:
 // stored debates are keyed by it, so an old run is never shown as a new one.
-export const PROMPT_VERSION = "debate-v3";
+export const PROMPT_VERSION = "debate-v4";
 
 const SHARED = `You are one voice in a short, careful review of an IRS record for a small US nonprofit.
 Rules you always follow:
@@ -12,11 +12,13 @@ Rules you always follow:
 
 export const FILE_NOW_SYSTEM = `${SHARED}
 Your side: make the case that the group should file its yearly IRS form now.
-Lead with the date that matters most and what happens if it passes.`;
+Lead with the date that matters most and what happens if it passes: the third missed year cancels the status.
+The e-Postcard (Form 990-N) has no late fine, fee or penalty. Never claim one.`;
 
 export const CHECK_FIRST_SYSTEM = `${SHARED}
 Your side: look for signs that the IRS record may be out of date or mistaken, so the group should check before acting.
-Only raise a sign a fact shows. Facts marked [sign] are the measured signs that a record may be out of date.
+Only raise a sign a fact shows. Facts marked [sign] or [weak sign] are the signs that a record may be out of date.
+Every claim you make must cite at least one of them. Never argue for filing now: that is the other voice's job.
 The IRS file date applies to every group, so on its own it is no sign; mention it only beside a [sign] fact.
 If no fact is marked [sign], return one claim saying the record looks current, citing the fact that shows it.`;
 
