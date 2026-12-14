@@ -271,6 +271,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .section { padding-block: clamp(72px, 9vw, 160px); }
 .band-canary { background: var(--canary); color: var(--card-ink); }
 .band-canary a { color: #0034eb; }
+.band-canary .muted { color: rgb(17 21 43 / 0.75); }
 .band-carbon { background: #0034eb; color: #ffffff; }
 .band-carbon a { color: #ffffff; }
 .band-2 { background: var(--paper-2); }
