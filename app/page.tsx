@@ -203,7 +203,7 @@ export default async function Home() {
             </h3>
             <div className="mt-4"><FactSheet facts={facts} /></div>
             <p className="mt-6">
-              <span className="font-medium">The rule check, with no AI: </span>
+              <span className="font-medium">The rule check, with no AI, which gives the answer: </span>
               <span className={`verdict ${rv.verdict}`}>{rv.verdict === "file_now" ? "File now" : "Check this first"}</span>
               <InfoButton id="debate.guard" />
             </p>

@@ -1,6 +1,6 @@
 # Testing the second opinion
 
-"Could this be wrong?" asks two AI sides on Amazon Bedrock (Amazon Nova 2 Lite) to argue from a numbered fact sheet, checks every claim in code, and asks a referee (Claude Haiku 5.5) for one answer: File now or Check this first. A code guard lets Check this first stand only when the referee cites a strong, measured sign that the record is out of date. This page reports how it did on past groups whose outcome is known.
+"Could this be wrong?" asks two AI sides on Amazon Bedrock (Amazon Nova 2 Lite) to argue from a numbered fact sheet, checks every claim in code, and asks a referee (Claude Haiku 5.5) for one answer: File now or Check this first. In v1 to v3, a code guard let Check this first stand only when the referee cited a strong, measured sign that the record is out of date; from v4 the measured rule gives the answer and the referee explains it. This page reports how it did on past groups whose outcome is known.
 
 ## The test
 
@@ -29,12 +29,13 @@ The rule check with no AI (Check this first when a strong possible-mistake fact 
 
 - **v1 to v2.** Most crossed-out claims in v1 were false alarms: the number check read "990" in "Form 990-N" as a fact. Form names now pass when the sheet names the same form. The v1 referee also said Check this first for 176 of 200 groups because every IRS file runs a few weeks behind; groups it flagged filed in time no more often than the rest. v2 tags the measured signs on the fact sheet and tells the referee the file date alone is no reason to check first.
 - **v2 to v3.** A few v2 summaries showed the internal tags to the reader. v3 asks the models to keep them out, and code now strips any tag or fact ID that slips through.
+- **v3 to v4 (live on the site, after this test).** A judge review found a stored v3 run where the File now side told an e-Postcard filer to "avoid late penalties"; the IRS charges none. Code now crosses out any claim of a late fine, and any Could be a mistake point that cites no sign of a delay. When the sheet has no sign at all, code writes that side's one line instead of asking a model to argue a case it has no facts for. Because of the result below, the measured rule now gives the answer on every page, in both directions, and the referee explains it; when the two differ, the page shows the referee's answer and why the rule stands. v4 has not been through the 200-group test; the rule-only rows above are what it now follows.
 
 ## What this shows
 
 - The code checks work as a filter: in v3, 98% of claims passed, and every crossed-out claim used a number its cited facts did not hold.
 - The AI referee does not predict who files better than the plain rule. Its value is the explanation and the one thing to check, written for a volunteer.
-- The guard does its job: when the referee asked to check first on a weak basis, the answer stayed File now, the safe step. No group was told to wait on a weak basis.
+- The guard did its job in v1 to v3: when the referee asked to check first on a weak basis, the answer stayed File now, the safe step. From v4 the rule decides outright, which also turns the rule's better Check this first picks into the answer shown.
 - The groups are few, so every rate above is shown with its count.
 
 Raw runs: `pipeline/eval/debate-eval-runs-v1.jsonl`, `-v2.jsonl`, and `debate-eval-runs.jsonl` (v3). Summaries: `content/debate-eval-v1.json`, `-v2.json`, `debate-eval.json`.
