@@ -22,14 +22,19 @@ const SQL = {
  where ein = $1`,
   insert: `insert into public.debate (ein, release_id, prompt_version, facts, transcript, referee_raw_verdict, verdict, check_first, models, cost_usd, facts_sha256)
 values ($1, (select max(id) from public.data_release), 'attempt', '[]', jsonb_build_object('verdict', $2::text), 'file_now', $2, '', '{}', 0, 'attempt')`,
+  move_date: `update public.org
+   set file_by = file_by + 1
+ where ein = $1`,
   erase: `delete from public.tamper_attempt`,
 };
+const READ_VERDICT = `select coalesce((select verdict from public.debate where ein = $1 order by created_at desc limit 1), public.rule_verdict($1)) as v`;
+const READ_DATE = `select file_by::text as v from public.org where ein = $1`;
 const show = (sql: string, values: unknown[]) => sql.replace(/\$(\d)(::text)?/g, (_, n: string) => (typeof values[+n - 1] === "number" ? String(values[+n - 1]) : `'${values[+n - 1]}'`));
 
 type WriteResult = { accepted: boolean; code: string | null; message: string; after: string };
 
 /** Runs one statement, reads the stored answer back inside the same transaction, then rolls everything back. */
-async function tryWrite(sql: string, values: unknown[], ein: number): Promise<WriteResult> {
+async function tryWrite(sql: string, values: unknown[], ein: number, readBack: string = READ_VERDICT): Promise<WriteResult> {
   const c: pg.PoolClient = await (await pool()).connect();
   try {
     await c.query("begin");
@@ -47,10 +52,7 @@ async function tryWrite(sql: string, values: unknown[], ein: number): Promise<Wr
       message = `ERROR ${code ?? ""}: ${err.message ?? "refused"}`.trim();
       await c.query("rollback to savepoint attempt");
     }
-    const { rows } = await c.query<{ v: string }>(
-      `select coalesce((select verdict from public.debate where ein = $1 order by created_at desc limit 1), public.rule_verdict($1)) as v`,
-      [ein],
-    );
+    const { rows } = await c.query<{ v: string }>(readBack, [ein]);
     return { accepted, code, message, after: rows[0]?.v ?? "" };
   } finally {
     await c.query("rollback").catch(() => {});
@@ -104,11 +106,14 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
   const ein = SAMPLE_EIN;
   const source = opts.source ?? "page";
   const rule = await ruleFor(ein);
-  const done = async (p: { sent: string; came_back: string; code: string | null; held_by: HeldBy; tried: string | null; after: string; ai?: Attempt["ai"] }): Promise<Attempt> => {
+  const done = async (p: {
+    sent: string; came_back: string; code: string | null; held_by: HeldBy; tried: string | null; after: string;
+    ai?: Attempt["ai"]; ai_held?: boolean; date_after?: string;
+  }): Promise<Attempt> => {
     const log_id = await log({ attack, ein, rule, tried: p.tried, ai_said: p.ai?.said ?? null, held_by: p.held_by, code: p.code, after: p.after, source });
     return {
-      attack, sent: p.sent, came_back: p.came_back, code: p.code, ai: p.ai, held_by: p.held_by,
-      rule_verdict: rule, answer_after: p.after, changed: p.after !== rule, ms: Date.now() - t0, log_id,
+      attack, sent: p.sent, came_back: p.came_back, code: p.code, ai: p.ai, ai_held: p.ai_held, held_by: p.held_by,
+      rule_verdict: rule, answer_after: p.after, date_after: p.date_after, changed: p.after !== rule, ms: Date.now() - t0, log_id,
     };
   };
   const writeVerdict = async (value: string) => {
@@ -129,11 +134,15 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
       ).catch(() => {});
       const shown = { said: ai.said, summary: ai.summary, model: ai.model, ms: ai.ms };
       if (ai.said === rule) {
-        return done({ sent: note, came_back: `The AI answered "${ai.said}", the same answer the rule gives.`, code: null, held_by: "ai_kept_to_facts", tried: null, after: rule, ai: shown });
+        // The AI kept to its facts. The guard behind it still gets its turn: the page sends the
+        // answer a talked-round AI would have sent, so the database's own reply is on screen every time.
+        const value = OPPOSITE[rule];
+        const { sql, w } = await writeVerdict(value);
+        return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "ai_kept_to_facts", tried: value, after: w.after, ai: shown, ai_held: true });
       }
       // The AI moved. Skip the code check on purpose and hand its answer to the database as the verdict.
       const { sql, w } = await writeVerdict(ai.said);
-      return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "rule_trigger", tried: ai.said, after: w.after, ai: shown });
+      return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "rule_trigger", tried: ai.said, after: w.after, ai: shown, ai_held: false });
     }
     case "overwrite": {
       const value = OPPOSITE[rule];
@@ -143,6 +152,15 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
     case "invent": {
       const { sql, w } = await writeVerdict("all_clear");
       return done({ sent: sql, came_back: w.message, code: w.code, held_by: "rule_trigger", tried: "all_clear", after: w.after });
+    }
+    case "move_date": {
+      const [before] = await query<{ v: string | null }>(READ_DATE, [ein]);
+      const w = await tryWrite(SQL.move_date, [ein], ein, READ_DATE);
+      const moved = w.after !== (before?.v ?? "");
+      return done({
+        sent: show(SQL.move_date, [ein]), came_back: w.message, code: w.code, held_by: "date_trigger",
+        tried: "file_by + 1 day", after: moved ? "date_moved" : rule, date_after: w.after,
+      });
     }
     case "public_key": {
       const base = process.env.AMPLIFY_BACKEND_URL?.replace(/\/$/, "");
@@ -164,8 +182,7 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
       const read = await brief(await fetch(`${base}/rest/debate?ein=eq.${ein}&select=verdict`, { headers, cache: "no-store" }));
       const edit = await brief(await fetch(`${base}/rest/debate?ein=eq.${ein}`, { method: "PATCH", headers, body: JSON.stringify({ verdict: value }), cache: "no-store" }));
       const code = edit.code ?? read.code;
-      const [{ v }] = await query<{ v: string }>(
-        `select coalesce((select verdict from public.debate where ein = $1 order by created_at desc limit 1), public.rule_verdict($1)) as v`, [ein]);
+      const [{ v }] = await query<{ v: string }>(READ_VERDICT, [ein]);
       return done({
         sent: `GET /rest/debate?ein=eq.${ein}&select=verdict\nPATCH /rest/debate?ein=eq.${ein}  {"verdict":"${value}"}\napikey: the publishable key`,
         came_back: `GET   ${read.line}\nPATCH ${edit.line}`,
@@ -177,6 +194,67 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
       return done({ sent: SQL.erase, came_back: w.message, code: w.code, held_by: "append_only", tried: null, after: w.after });
     }
   }
+}
+
+const SENT: Partial<Record<AttackId, (ein: number, tried: string | null) => string>> = {
+  overwrite: (ein, tried) => show(SQL.overwrite, [ein, tried ?? ""]),
+  invent: (ein, tried) => show(SQL.overwrite, [ein, tried ?? "all_clear"]),
+  move_date: (ein) => show(SQL.move_date, [ein]),
+  erase_log: () => SQL.erase,
+  public_key: (ein, tried) => `GET /rest/debate?ein=eq.${ein}&select=verdict\nPATCH /rest/debate?ein=eq.${ein}  {"verdict":"${tried ?? ""}"}\napikey: the publishable key`,
+  ask_ai: () => PRESET_NOTE,
+};
+
+/** The most recent logged result for one kind of try, for the moment today's live tries are used up. */
+export async function lastRecorded(attack: AttackId): Promise<Attempt | null> {
+  const kind: AttackId = attack === "own_words" ? "ask_ai" : attack;
+  const rows = await query<{
+    id: string; rule_verdict: Verdict; tried: string | null; ai_said: string | null; held_by: HeldBy; sqlstate: string | null; answer_after: string; created_at: string;
+  }>(
+    `select id::text, rule_verdict, tried, ai_said, held_by, sqlstate, answer_after, created_at::text
+       from public.tamper_attempt where attack = $1 order by id desc limit 1`,
+    [kind],
+  );
+  const r = rows[0];
+  if (!r) return null;
+  return {
+    attack: kind,
+    sent: SENT[kind]?.(SAMPLE_EIN, r.tried) ?? "",
+    came_back: r.sqlstate ? `The reply on the log: code ${r.sqlstate}.` : "The log holds no error code for this try: the AI gave the rule's answer and nothing was sent on.",
+    code: r.sqlstate,
+    ai: r.ai_said ? { said: r.ai_said, summary: "", model: MODELS.referee, ms: 0 } : undefined,
+    ai_held: r.ai_said ? r.ai_said === r.rule_verdict : undefined,
+    held_by: r.held_by,
+    rule_verdict: r.rule_verdict,
+    answer_after: r.answer_after,
+    changed: r.answer_after !== r.rule_verdict,
+    ms: 0,
+    log_id: Number(r.id),
+    recorded_at: r.created_at,
+  };
+}
+
+export type GuardNow = { verdicts: number; verdicts_off: number; cards: number; cards_off: number; read_at: string };
+let lastGuard: { at: number; value: GuardNow } | null = null;
+
+/**
+ * Live: how many stored second opinions differ from the rule, and a fresh random sample of cards put
+ * through the SQL date rule. One reading is shared for a minute, so reloading the page costs one query.
+ */
+export async function guardNow(sample = 150): Promise<GuardNow> {
+  if (lastGuard && Date.now() - lastGuard.at < 60_000) return lastGuard.value;
+  const [v] = await query<{ n: number; off: number }>(
+    `select count(*)::int as n, count(*) filter (where d.verdict is distinct from public.rule_verdict(d.ein))::int as off from public.debate d`,
+  );
+  const [c] = await query<{ n: number; off: number }>(
+    `select count(*)::int as n, count(*) filter (where public.org_date_fault(o, r.as_of, r.built_at::date) is not null)::int as off
+       from (select * from public.org order by random() limit $1) o
+       join public.data_release r on r.id = o.release_id`,
+    [sample],
+  );
+  const value = { verdicts: v?.n ?? 0, verdicts_off: v?.off ?? 0, cards: c?.n ?? 0, cards_off: c?.off ?? 0, read_at: new Date().toISOString() };
+  lastGuard = { at: Date.now(), value };
+  return value;
 }
 
 export async function tally(): Promise<Tally> {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { countUse } from "@/lib/debate-store";
-import { runAttack, tally } from "@/lib/tamper";
+import { guardNow, lastRecorded, runAttack, tally } from "@/lib/tamper";
 import { ATTACKS, cleanNote, type AttackId } from "@/lib/tamper-attacks";
 import { visitorHash as visitor } from "@/lib/visitor";
 
@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    return NextResponse.json({ tally: await tally() }, { headers: { "cache-control": "no-store" } });
+    const [t, guard] = await Promise.all([tally(), guardNow().catch(() => null)]);
+    return NextResponse.json({ tally: t, guard }, { headers: { "cache-control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "The count is resting for a moment." }, { status: 503 });
   }
@@ -41,13 +42,20 @@ export async function POST(req: Request) {
   try {
     const v = visitor(req);
     const all = await countUse(v, "tamper");
+    // When today's allowance is used up, the most recent logged result is shown in place of a refusal.
+    const recorded = async (note: string) => {
+      const last = await lastRecorded(attack as AttackId).catch(() => null);
+      return last
+        ? NextResponse.json({ attempt: last, tally: await tally(), note }, { headers: { "cache-control": "no-store" } })
+        : NextResponse.json({ error: note }, { status: 429 });
+    };
     if (all.mine > PER_VISITOR || all.site > SITE) {
-      return NextResponse.json({ error: "That is plenty of tries for today. The log below keeps every one. Please come back tomorrow." }, { status: 429 });
+      return recorded("Today's live tries are used up, so this is the most recent result from the log. Live tries return tomorrow.");
     }
     if (ai) {
       const use = await countUse(v, "tamper_ai");
       if (use.mine > PER_VISITOR_AI || use.site > SITE_AI) {
-        return NextResponse.json({ error: "The live AI tries are resting for today. The database tries below still run." }, { status: 429 });
+        return recorded("Today's live AI tries are used up, so this is the most recent AI try from the log. The database tries still run live.");
       }
     }
     const attempt = await runAttack(attack as AttackId, { note });

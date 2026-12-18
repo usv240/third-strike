@@ -5,6 +5,7 @@ import { ATTACKS, cleanNote, HELD_BY, PRESET_NOTE, ruleFromRecord } from "@/lib/
 import { SAMPLE } from "./fixtures";
 
 const MIGRATION = readFileSync("migrations/20261218134330_verdict_guard_and_attempt_log.sql", "utf8");
+const DATES = readFileSync("migrations/20261218203237_date_guard_on_org.sql", "utf8");
 
 describe("the rule in the database and the rule in code", () => {
   it("give the same answer for every status, form and group exemption", () => {
@@ -34,10 +35,27 @@ describe("the migration", () => {
   });
   it("grants nothing to the browser roles", () => {
     expect(MIGRATION).not.toMatch(/^\s*grant /im);
+    expect(DATES).not.toMatch(/^\s*grant /im);
   });
   it("allows every try the page offers", () => {
-    for (const a of [...ATTACKS.map((x) => x.id), "own_words"]) expect(MIGRATION).toContain(`'${a}'`);
-    for (const h of Object.keys(HELD_BY)) expect(MIGRATION).toContain(`'${h}'`);
+    for (const a of [...ATTACKS.map((x) => x.id), "own_words"]) expect(MIGRATION + DATES).toContain(`'${a}'`);
+    for (const h of Object.keys(HELD_BY)) expect(MIGRATION + DATES).toContain(`'${h}'`);
+  });
+});
+
+describe("the date guard migration", () => {
+  it("guards inserts and updates on every group row", () => {
+    expect(DATES).toMatch(/create trigger org_date_guard\s+before insert or update on public\.org\s+for each row/);
+    expect(DATES).toContain("errcode = 'check_violation'");
+  });
+  it("closes every new function to the browser roles", () => {
+    const made = [...DATES.matchAll(/create function public\.(\w+)\(/g)].map((m) => m[1]);
+    expect(made).toHaveLength(8);
+    for (const f of made) expect(DATES).toMatch(new RegExp(`revoke all on function public\\.${f}\\(`));
+  });
+  it("offers a try that moves the File by date", () => {
+    expect(ATTACKS.map((a) => a.id)).toContain("move_date");
+    expect(ATTACKS).toHaveLength(6);
   });
 });
 

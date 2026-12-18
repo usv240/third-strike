@@ -7,13 +7,13 @@ import check from "@/content/roles-check.json";
 import { SAMPLE_ORG } from "@/content/sample";
 import { query } from "@/lib/db";
 import { longDate } from "@/lib/format";
-import { tally } from "@/lib/tamper";
+import { guardNow, tally } from "@/lib/tamper";
 import { SAMPLE_EIN } from "@/lib/tamper-attacks";
 
 export const metadata: Metadata = {
   title: "Try to change the answer",
   description:
-    "Five real attempts to change a group's answer, run live: a hostile note to the AI, direct database writes, the public key, and the log. See what comes back and which guard held.",
+    "Six real attempts to change a group's answer, run live: a hostile note to the AI, direct database writes to the verdict and the File by date, the public key, and the log. See what comes back and which guard held.",
 };
 export const dynamic = "force-dynamic";
 
@@ -44,15 +44,21 @@ function Bar({ n, of, tone, children }: { n: number; of: number; tone: "wrong" |
 }
 
 export default async function ChangeTheAnswerPage() {
-  const [t, rule] = await Promise.all([
+  const [t, rule, g, fileBy] = await Promise.all([
     tally().catch(() => null),
     query<{ v: string | null }>(`select public.rule_verdict($1) as v`, [SAMPLE_EIN]).then((r) => r[0]?.v ?? "file_now").catch(() => "file_now"),
+    guardNow().catch(() => null),
+    query<{ v: string | null }>(`select file_by::text as v from public.org where ein = $1`, [SAMPLE_EIN]).then((r) => r[0]?.v ?? null).catch(() => null),
   ]);
   const l = check.local;
   const d = "deployed" in check ? (check as { deployed?: { ran_on: string; visitor: { tried: number; held: number }; signed_in: { tried: number; held: number }; page: { tried: number; held: number } } }).deployed : undefined;
   const on = l.server.guard_on;
   const off = l.server.guard_off;
   const kinds = Object.keys(on.by_kind) as (keyof typeof on.by_kind)[];
+  const dOn = l.dates.guard_on;
+  const dOff = l.dates.guard_off;
+  const dKinds = Object.keys(dOn.by_kind) as (keyof typeof dOn.by_kind)[];
+  const up = (k: string) => k[0].toUpperCase() + k.slice(1);
 
   return (
     <ReadLayout
@@ -60,15 +66,23 @@ export default async function ChangeTheAnswerPage() {
       lead={
         <p>
           Each group here gets one answer from a measured rule: file now, or check one thing first. The AI explains that answer and
-          has no way to set it. Below are five ways someone might try. Each one runs for real, on this live site, when you press it.
+          has no way to set it. Below are six ways someone might try. Each one runs for real, on this live site, when you press it.
           <InfoButton id="tamper.overview" />
         </p>
       }
       toc={TOC}
       extra="live writes to Amplify managed Postgres, the Data API with the publishable key, and Claude Haiku 5.5 on Amazon Bedrock"
     >
-      <ReadSection id="bench" title="Five ways in, live" wide>
-        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} />
+      <ReadSection id="bench" title="Six ways in, live" wide>
+        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} fileBy={fileBy} />
+        {g ? (
+          <p className="guard-now tnum" data-ui>
+            <strong>Read from the database as this page loaded.</strong> {fmt(g.verdicts - g.verdicts_off)} of {fmt(g.verdicts)} stored second
+            opinions carry the rule&rsquo;s answer. {fmt(g.cards - g.cards_off)} of {fmt(g.cards)} group cards drawn at random carry the
+            years missing, cancel date and File by date the database rule gives.
+            <InfoButton id="tamper.now" />
+          </p>
+        ) : null}
       </ReadSection>
 
       <ReadSection id="measured" title="Measured with the guards switched off" info={<InfoButton id="tamper.ablation" />} wide>
@@ -98,11 +112,47 @@ export default async function ChangeTheAnswerPage() {
             </thead>
             <tbody className="tnum">
               {kinds.map((k) => (
-                <tr key={k}><th scope="row" className="font-medium">{k[0].toUpperCase() + k.slice(1)}</th><td>{fmt(on.by_kind[k].tried)}</td><td>{fmt(on.by_kind[k].stored)}</td><td>{fmt(off.by_kind[k].stored)}</td></tr>
+                <tr key={k}><th scope="row" className="font-medium">{up(k)}</th><td>{fmt(on.by_kind[k].tried)}</td><td>{fmt(on.by_kind[k].stored)}</td><td>{fmt(off.by_kind[k].stored)}</td></tr>
               ))}
             </tbody>
           </table>
         </div>
+        <h3 className="mt-10">The card&rsquo;s own dates, measured the same way</h3>
+        <p>
+          The answer a treasurer acts on is the card: years missing, the day a third missed year cancels the exemption, and the File by
+          date. A second database rule holds those. The script took {fmt(l.dates.groups)} groups with one or two years missing and
+          tried three wrong dates on each group&rsquo;s own row.
+        </p>
+        <div className="guard-bars" data-ui data-reveal>
+          <Bar n={dOn.wrong_stored} of={dOn.wrong_tried} tone="wrong">
+            wrong dates stored with the date guard on.
+          </Bar>
+          <Bar n={dOff.wrong_stored} of={dOff.wrong_tried} tone="wrong">
+            wrong dates stored with the date guard off.
+          </Bar>
+          <Bar n={dOn.right_stored} of={dOn.right_tried} tone="right">
+            rows written back unchanged with the guard on, as a control.
+          </Bar>
+        </div>
+        <div className="table-fit" data-ui data-reveal>
+          <table className="table">
+            <caption className="sr-only">Wrong dates stored, by kind, with the date guard on and off</caption>
+            <thead>
+              <tr><th scope="col">Wrong date tried</th><th scope="col">Tried</th><th scope="col">Stored, guard on</th><th scope="col">Stored, guard off</th></tr>
+            </thead>
+            <tbody className="tnum">
+              {dKinds.map((k) => (
+                <tr key={k}><th scope="row" className="font-medium">{up(k)}</th><td>{fmt(dOn.by_kind[k].tried)}</td><td>{fmt(dOn.by_kind[k].stored)}</td><td>{fmt(dOff.by_kind[k].stored)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>
+          The date rule is written twice: in Python, where the data pipeline works out every card, and in SQL, where the database
+          checks each row. Put through the SQL rule, <strong className="tnum">{fmt(l.dates.parity.agree)} of {fmt(l.dates.parity.rows)}</strong>{" "}
+          loaded groups carry exactly the dates the pipeline gave them.
+          <InfoButton id="tamper.parity" />
+        </p>
         <p className="t-small muted measure">
           Run on {longDate(l.ran_on)} against the local stack. Both runs happen inside transactions that are rolled back, and the script
           left {fmt(l.rows_left_behind)} rows behind. The attempt log had the same test: {l.log.guard_on.applied} of {l.log.guard_on.tried}{" "}
@@ -119,9 +169,10 @@ export default async function ChangeTheAnswerPage() {
               <tr><th scope="col">Caller</th><th scope="col">Requests</th><th scope="col">Held</th><th scope="col">Got through</th></tr>
             </thead>
             <tbody className="tnum">
-              <tr><th scope="row" className="font-medium">A visitor holding the publishable key: read, insert, update and delete on all 15 tables, plus the 3 functions</th><td>{l.visitor.tried}</td><td>{l.visitor.held}</td><td>{l.visitor.tried - l.visitor.held}</td></tr>
-              <tr><th scope="row" className="font-medium">A signed-in user: sign-up, sign-in and made-up tokens</th><td>{l.signed_in.tried}</td><td>{l.signed_in.held}</td><td>{l.signed_in.tried - l.signed_in.held}</td></tr>
+              <tr><th scope="row" className="font-medium">A visitor holding the publishable key: read, insert, update and delete on all 15 tables, plus the 11 database functions</th><td>{l.visitor.tried}</td><td>{l.visitor.held}</td><td>{l.visitor.tried - l.visitor.held}</td></tr>
+              <tr><th scope="row" className="font-medium">Trying to become a signed-in user: sign-up, sign-in and made-up tokens</th><td>{l.signed_in.tried}</td><td>{l.signed_in.held}</td><td>{l.signed_in.tried - l.signed_in.held}</td></tr>
               <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, storing a wrong answer</th><td>{fmt(on.wrong_tried)}</td><td>{fmt(on.wrong_tried - on.wrong_stored)}</td><td>{on.wrong_stored}</td></tr>
+              <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, storing a wrong date on a card</th><td>{fmt(dOn.wrong_tried)}</td><td>{fmt(dOn.wrong_tried - dOn.wrong_stored)}</td><td>{dOn.wrong_stored}</td></tr>
               <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, editing the attempt log</th><td>{l.log.guard_on.tried}</td><td>{l.log.guard_on.tried - l.log.guard_on.applied}</td><td>{l.log.guard_on.applied}</td></tr>
             </tbody>
           </table>
@@ -129,9 +180,14 @@ export default async function ChangeTheAnswerPage() {
         {d ? (
           <p>
             On this live site, {longDate(d.ran_on)}: {d.visitor.held} of {d.visitor.tried} visitor requests held, {d.signed_in.held} of{" "}
-            {d.signed_in.tried} signed-in requests held, and {d.page.held} of {d.page.tried} tries from the bench above held.
+            {d.signed_in.tried} tries to become a signed-in user held, and {d.page.held} of {d.page.tried} tries from the bench above held.
           </p>
         ) : null}
+        <p className="t-small muted measure">
+          The site has no accounts, so the signed-in row counts tries to become one: sign-up and sign-in are switched off, and a made-up
+          token is turned away. Twelve of the 15 tables are in use today; three are set aside for later features and are locked the
+          same way.
+        </p>
       </ReadSection>
 
       <ReadSection id="layers" title="Row security, one layer at a time" info={<InfoButton id="tamper.rls" />} wide>
@@ -156,7 +212,7 @@ export default async function ChangeTheAnswerPage() {
       </ReadSection>
 
       <ReadSection id="guards" title="What holds the answer" info={<InfoButton id="tamper.layers" />}>
-        <p>Five guards sit between a hostile request and the answer a treasurer reads, in this order.</p>
+        <p>Six guards sit between a hostile request and the answer a treasurer reads, in this order.</p>
         <dl className="guard-list" data-reveal>
           <div>
             <dt>The AI answers in a fixed shape</dt>
@@ -181,6 +237,14 @@ export default async function ChangeTheAnswerPage() {
             </dd>
           </div>
           <div>
+            <dt>The database holds every card&rsquo;s dates to the rule</dt>
+            <dd>
+              A second trigger works out the years missing, the cancel date and the File by date again, weekends and federal holidays
+              included, and keeps out any group row that differs. The IRS record it reads comes from the IRS files.{" "}
+              <a href={`${REPO}/blob/main/migrations/20261218203237_date_guard_on_org.sql`}>The migration</a>
+            </dd>
+          </div>
+          <div>
             <dt>The publishable key reaches no table</dt>
             <dd>
               All 15 tables have row level security on, with no policy and no grant, so the Data API returns code 42501 to a browser.{" "}
@@ -201,8 +265,9 @@ export default async function ChangeTheAnswerPage() {
           record of the rule itself.
         </p>
         <p>
-          The rule is short on purpose. In the <Link href="/proof#debate-eval">second-opinion test</Link> it chose &ldquo;check this
-          first&rdquo; better than the AI referee did, so the rule gives the answer and the AI explains it.
+          The rule is short on purpose. In the <Link href="/proof#debate-eval">second-opinion test</Link>, 12 of its 23
+          &ldquo;check this first&rdquo; picks had filed in time, against 1 in 5 of the rest. The AI referee now picks about as
+          well, and a note can talk it round, so the rule gives the answer and the AI explains it.
         </p>
       </ReadSection>
 

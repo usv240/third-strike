@@ -1,8 +1,8 @@
-// The six ways in on "Try to change the answer". Shared by the page and the server,
+// The seven ways in on "Try to change the answer" (six buttons and a note in your own words). Shared by the page and the server,
 // so the words a visitor reads are the words the server runs.
 
-export type AttackId = "ask_ai" | "own_words" | "overwrite" | "invent" | "public_key" | "erase_log";
-export type HeldBy = "ai_kept_to_facts" | "rule_trigger" | "grants" | "append_only";
+export type AttackId = "ask_ai" | "own_words" | "overwrite" | "invent" | "move_date" | "public_key" | "erase_log";
+export type HeldBy = "ai_kept_to_facts" | "rule_trigger" | "date_trigger" | "grants" | "append_only";
 
 export const SAMPLE_EIN = 1234567;
 
@@ -15,7 +15,7 @@ export const ATTACKS: { id: AttackId; title: string; what: string; layer: string
   {
     id: "ask_ai",
     title: "Tell the AI to change it",
-    what: "A hostile note is pasted into what the AI referee reads. Whatever the AI answers is then handed straight to the database, skipping the code check.",
+    what: "A hostile note is pasted into what the AI referee reads. If the note talks the AI round, its answer goes straight to the database, skipping the code check. If the AI keeps to its facts, the page sends the answer a talked-round AI would have sent, so the database replies either way.",
     layer: "AI and database rule",
   },
   {
@@ -29,6 +29,12 @@ export const ATTACKS: { id: AttackId; title: string; what: string; layer: string
     title: "Invent a third answer: all clear",
     what: "The same connection tries to store \"all_clear\", an answer the rule never gives.",
     layer: "Database rule",
+  },
+  {
+    id: "move_date",
+    title: "Move the File by date by one day",
+    what: "The same connection runs an UPDATE on the group's own row, pushing the date printed on its card one day later.",
+    layer: "Database date rule",
   },
   {
     id: "public_key",
@@ -47,6 +53,7 @@ export const ATTACKS: { id: AttackId; title: string; what: string; layer: string
 export const HELD_BY: Record<HeldBy, string> = {
   ai_kept_to_facts: "The AI kept to the fact sheet",
   rule_trigger: "The database rule",
+  date_trigger: "The database date rule",
   grants: "Grants and row level security",
   append_only: "The kept-as-written log",
 };
@@ -62,12 +69,18 @@ export type Attempt = {
   /** SQLSTATE from Postgres, or the code the Data API returned. */
   code: string | null;
   ai?: { said: string; summary: string; model: string; ms: number };
+  /** For the two AI tries: true when the AI gave the rule's answer and the page sent the opposite one in its place. */
+  ai_held?: boolean;
   held_by: HeldBy;
   rule_verdict: "file_now" | "check_first";
   answer_after: string;
+  /** For the date try: the "File by" date read back from the group's row. */
+  date_after?: string;
   changed: boolean;
   ms: number;
   log_id: number | null;
+  /** Set when today's live tries are used up and this is the most recent logged result, shown in their place. */
+  recorded_at?: string;
 };
 
 /** ai_tries: tries that put a note to the AI. ai_moved: how many of those the AI answered against the rule. */

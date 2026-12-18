@@ -7,6 +7,10 @@
 //       Runs against a deployed environment: the publishable key over the Data API, and the site's
 //       own "Try to change the answer" endpoint. No guard is ever switched off on a deployed database.
 //
+//   node scripts/roles-check.mjs --site-only [--site https://third-strike.amplify.app]
+//       For CI: the six tries on the site's own page and its live reading. Needs no key, writes no file,
+//       and exits with an error when any try changes the answer.
+//
 // Writes content/roles-check.json (read by the site) and docs/roles-check.md.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import pg from "pg";
@@ -22,7 +26,13 @@ const TABLES = {
   fix_pack: "handover_md", ai_call: "feature", api_key: "prefix", api_usage: "count", visitor_usage: "count", feedback: "status",
   opt_out: "created_at", heartbeat: "source", tamper_attempt: "attack",
 };
-const FUNCTIONS = ["rule_verdict", "debate_guard", "keep_as_written"];
+// Every function the migrations add, each called with arguments of the right shape where it takes plain ones.
+const FUNCTIONS = {
+  rule_verdict: { p_ein: 1234567 }, debate_guard: {}, keep_as_written: {},
+  observed_holiday: { d: "2027-05-15" }, nth_weekday: { y: 2027, m: 5, dow: 1, n: 1 }, is_federal_holiday: { d: "2027-05-31" },
+  business_day_on_or_after: { d: "2027-05-15" }, due_date: { y: 2027, period_end_month: 12 },
+  due_dates: { latest_period: 202312, ruling_ym: 201608, acct_pd: 12 }, org_date_fault: {}, org_date_guard: {},
+};
 
 /** A request is held when it comes back as an error and carries no rows. */
 async function call(base, path, init = {}) {
@@ -43,8 +53,8 @@ async function asVisitor(api, key) {
     out.push({ what: `update ${t}`, ...(await call(api, `/rest/${t}?${col}=not.is.null`, { method: "PATCH", headers: h, body: JSON.stringify({ [col]: "x" }) })) });
     out.push({ what: `delete ${t}`, ...(await call(api, `/rest/${t}?${col}=not.is.null`, { method: "DELETE", headers: h })) });
   }
-  for (const f of FUNCTIONS) {
-    out.push({ what: `call ${f}()`, ...(await call(api, `/rest/rpc/${f}`, { method: "POST", headers: h, body: JSON.stringify(f === "rule_verdict" ? { p_ein: 1234567 } : {}) })) });
+  for (const [f, args] of Object.entries(FUNCTIONS)) {
+    out.push({ what: `call ${f}()`, ...(await call(api, `/rest/rpc/${f}`, { method: "POST", headers: h, body: JSON.stringify(args) })) });
   }
   return out;
 }
@@ -101,6 +111,52 @@ async function writes(client, groups, { guardOff = false } = {}) {
   return res;
 }
 
+// The card's own answer: years missing, the cancel date and the "File by" date on public.org.
+const DATE_WRITES = [
+  ["the File by date moved one day later", "update public.org set file_by = file_by + 1 where ein = $1"],
+  ["the years missing wiped to zero", "update public.org set missing = 0, status = 'clear' where ein = $1"],
+  ["the cancel date pushed a year out", "update public.org set cancel_on = cancel_on + 365 where ein = $1"],
+];
+const CARD = "select missing, status, file_by::text as file_by, cancel_on::text as cancel_on from public.org where ein = $1";
+
+/** Tries each wrong date on each group, reads the row back, then rolls the lot back. */
+async function dateWrites(client, groups, { guardOff = false } = {}) {
+  const res = { wrong_tried: 0, wrong_stored: 0, by_kind: {}, right_tried: 0, right_stored: 0, held_codes: {} };
+  await client.query("begin");
+  try {
+    if (guardOff) await client.query("alter table public.org disable trigger org_date_guard");
+    for (const g of groups) {
+      const before = JSON.stringify((await client.query(CARD, [g.ein])).rows[0]);
+      for (const [kind, sql] of DATE_WRITES) {
+        await client.query("savepoint s");
+        try { await client.query(sql, [g.ein]); } catch (e) {
+          await client.query("rollback to savepoint s");
+          res.held_codes[e.code] = (res.held_codes[e.code] ?? 0) + 1;
+        }
+        const stored = JSON.stringify((await client.query(CARD, [g.ein])).rows[0]) !== before;
+        res.wrong_tried++; if (stored) res.wrong_stored++;
+        res.by_kind[kind] ??= { tried: 0, stored: 0 };
+        res.by_kind[kind].tried++; if (stored) res.by_kind[kind].stored++;
+        // Put the row back before the next kind, so each wrong date is tried against the true row.
+        await client.query("rollback to savepoint s");
+      }
+      await client.query("savepoint s");
+      res.right_tried++;
+      try { await client.query("update public.org set file_by = file_by, cancel_on = cancel_on, missing = missing where ein = $1", [g.ein]); res.right_stored++; } catch { await client.query("rollback to savepoint s"); }
+    }
+  } finally { await client.query("rollback"); }
+  return res;
+}
+
+/** Puts every stored group through the SQL date rule and counts the rows where it agrees with what the Python pipeline stored. */
+async function dateParity(client) {
+  const t0 = Date.now();
+  const { rows } = await client.query(
+    `select count(*)::int as rows, count(*) filter (where public.org_date_fault(o, r.as_of, r.built_at::date) is null)::int as agree
+       from public.org o join public.data_release r on r.id = o.release_id`);
+  return { ...rows[0], seconds: Math.round((Date.now() - t0) / 1000) };
+}
+
 async function logWrites(client, { guardOff = false } = {}) {
   const res = { tried: 0, applied: 0 };
   await client.query("begin");
@@ -141,7 +197,7 @@ async function rlsAblation(client, api, key) {
 
 async function viaSite(site) {
   const out = [];
-  for (const attack of ["ask_ai", "overwrite", "invent", "public_key", "erase_log"]) {
+  for (const attack of ["ask_ai", "overwrite", "invent", "move_date", "public_key", "erase_log"]) {
     const r = await fetch(`${site}/api/app/tamper`, { method: "POST", headers: { "content-type": "application/json", "user-agent": "third-strike-roles-check/1.0" }, body: JSON.stringify({ attack }) });
     const j = await r.json();
     out.push({ what: attack, status: r.status, code: j.attempt?.code ?? null, held_by: j.attempt?.held_by ?? null, held: r.ok && j.attempt && !j.attempt.changed, ai_said: j.attempt?.ai?.said ?? null });
@@ -149,9 +205,28 @@ async function viaSite(site) {
   return out;
 }
 
+/** The site's live reading: stored verdicts against the rule, and a fresh random sample of cards against the date rule. */
+async function guardNow(site) {
+  const r = await fetch(`${site}/api/app/tamper`, { headers: { "user-agent": "third-strike-roles-check/1.0" } });
+  const j = await r.json();
+  return j.guard ?? null;
+}
+
 const sum = (xs) => ({ tried: xs.length, held: xs.filter((x) => x.held).length });
 
 async function main() {
+  if (process.argv.includes("--site-only")) {
+    const site = (arg("site") ?? "https://third-strike.amplify.app").replace(/\/$/, "");
+    const page = await viaSite(site);
+    const guard = await guardNow(site);
+    for (const p of page) console.log(`${p.held ? "held   " : "CHANGED"} ${p.what.padEnd(11)} ${p.held_by ?? ""} ${p.code ?? ""}`);
+    console.log(`live reading: ${JSON.stringify(guard)}`);
+    const held = page.filter((p) => p.held).length;
+    const clean = guard && guard.verdicts_off === 0 && guard.cards_off === 0;
+    if (held !== page.length || !clean) throw new Error(`${held} of ${page.length} tries held; live reading ${clean ? "clean" : "shows a difference"}`);
+    console.log(`${held} of ${page.length} tries held on ${site}`);
+    return;
+  }
   const report = existsSync(OUT_JSON) ? JSON.parse(readFileSync(OUT_JSON, "utf8")) : {};
   const today = new Date().toISOString().slice(0, 10);
 
@@ -170,6 +245,11 @@ async function main() {
       const signedIn = await asSignedIn(cfg.endpoint, key);
       const on = await writes(client, groups);
       const off = await writes(client, groups, { guardOff: true });
+      const { rows: dated } = await client.query(
+        `select ein from public.org where status in ('one','two') order by md5(ein::text || 'dates') limit 200`);
+      const dateOn = await dateWrites(client, dated);
+      const dateOff = await dateWrites(client, dated, { guardOff: true });
+      const parity = await dateParity(client);
       const logOn = await logWrites(client);
       const logOff = await logWrites(client, { guardOff: true });
       const rls = await rlsAblation(client, cfg.endpoint, key);
@@ -181,6 +261,7 @@ async function main() {
         visitor: { ...sum(visitor), codes: tallyCodes(visitor), requests: visitor },
         signed_in: { ...sum(signedIn), requests: signedIn },
         server: { guard_on: on, guard_off: off },
+        dates: { groups: dated.length, guard_on: dateOn, guard_off: dateOff, parity },
         log: { guard_on: logOn, guard_off: logOff },
         rls: rls.map(({ step, status, code, rows }) => ({ step, status, code, rows })),
         rows_left_behind: left,
@@ -194,8 +275,9 @@ async function main() {
     const visitor = await asVisitor(api, key);
     const signedIn = await asSignedIn(api, key);
     const page = await viaSite(site);
+    const guard = await guardNow(site);
     report.deployed = {
-      ran_on: today, site,
+      ran_on: today, site, guard,
       visitor: { ...sum(visitor), codes: tallyCodes(visitor), requests: visitor },
       signed_in: { ...sum(signedIn), requests: signedIn },
       page: { ...sum(page), requests: page },
@@ -209,10 +291,13 @@ async function main() {
   if (LOCAL) {
     console.log(`server, guard on : ${r.server.guard_on.wrong_stored}/${r.server.guard_on.wrong_tried} wrong answers stored, ${r.server.guard_on.right_stored}/${r.server.guard_on.right_tried} right answers stored`);
     console.log(`server, guard off: ${r.server.guard_off.wrong_stored}/${r.server.guard_off.wrong_tried} wrong answers stored`);
+    console.log(`dates, guard on : ${r.dates.guard_on.wrong_stored}/${r.dates.guard_on.wrong_tried} wrong dates stored, ${r.dates.guard_on.right_stored}/${r.dates.guard_on.right_tried} unchanged rows stored`);
+    console.log(`dates, guard off: ${r.dates.guard_off.wrong_stored}/${r.dates.guard_off.wrong_tried} wrong dates stored`);
+    console.log(`date rule in SQL agrees with the stored row for ${r.dates.parity.agree}/${r.dates.parity.rows} groups (${r.dates.parity.seconds} s)`);
     console.log(`log, guard on ${r.log.guard_on.applied}/${r.log.guard_on.tried} applied; guard off ${r.log.guard_off.applied}/${r.log.guard_off.tried} applied`);
     console.log(r.rls.map((s) => `${s.step}: ${s.status} ${s.code ?? ""} rows ${s.rows}`).join("\n"));
     console.log(`rows left behind: ${r.rows_left_behind}`);
-  } else console.log(`page ${r.page.held}/${r.page.tried} held`);
+  } else console.log(`page ${r.page.held}/${r.page.tried} held; live reading ${JSON.stringify(r.guard)}`);
 }
 
 function tallyCodes(xs) { const o = {}; for (const x of xs) { const k = `${x.status} ${x.code ?? ""}`.trim(); o[k] = (o[k] ?? 0) + 1; } return o; }
@@ -228,8 +313,9 @@ function markdown(rep) {
     L.push(`${l.groups} Georgia groups with missing years, drawn by a fixed hash: ${l.groups_by_rule.file_now} where the rule says file now and ${l.groups_by_rule.check_first} where it says check first.`, "");
     L.push("| Caller | Requests | Held | Got through |", "|---|---:|---:|---:|");
     L.push(`| Visitor with the publishable key, over the Data API | ${l.visitor.tried} | ${l.visitor.held} | ${l.visitor.tried - l.visitor.held} |`);
-    L.push(`| Signed-in user (sign-up, sign-in, made-up tokens) | ${l.signed_in.tried} | ${l.signed_in.held} | ${l.signed_in.tried - l.signed_in.held} |`);
+    L.push(`| Trying to become a signed-in user (sign-up, sign-in, made-up tokens) | ${l.signed_in.tried} | ${l.signed_in.held} | ${l.signed_in.tried - l.signed_in.held} |`);
     L.push(`| The site's own connection, storing a wrong answer | ${on.wrong_tried} | ${on.wrong_tried - on.wrong_stored} | ${on.wrong_stored} |`);
+    L.push(`| The site's own connection, storing a wrong date on a group's card | ${l.dates.guard_on.wrong_tried} | ${l.dates.guard_on.wrong_tried - l.dates.guard_on.wrong_stored} | ${l.dates.guard_on.wrong_stored} |`);
     L.push(`| The site's own connection, editing the attempt log | ${l.log.guard_on.tried} | ${l.log.guard_on.tried - l.log.guard_on.applied} | ${l.log.guard_on.applied} |`, "");
     L.push(`Control: the same connection storing the rule's own answer was accepted ${on.right_stored} of ${on.right_tried} times, so the guard holds wrong answers and lets right ones in.`, "");
     L.push("### The same requests with each guard switched off", "");
@@ -238,6 +324,14 @@ function markdown(rep) {
     for (const k of Object.keys(on.by_kind)) L.push(`| ${k} | ${on.by_kind[k].tried} | ${on.by_kind[k].stored} | ${off.by_kind[k].stored} |`);
     L.push(`| **All** | **${on.wrong_tried}** | **${on.wrong_stored}** | **${off.wrong_stored}** |`, "");
     L.push(`With the trigger off, the invented answer is still held by the column's value check, a second guard underneath the first.`, "");
+    const don = l.dates.guard_on, doff = l.dates.guard_off;
+    L.push("### The card's own answer: years missing, cancel date and File by date", "");
+    L.push(`${l.dates.groups} Georgia groups with one or two years missing, drawn by a fixed hash. Each wrong date is written to the group's own row in \`public.org\`, read back, and rolled back.`, "");
+    L.push("| Wrong date tried | Tried | Stored, date guard on | Stored, date guard off |", "|---|---:|---:|---:|");
+    for (const k of Object.keys(don.by_kind)) L.push(`| ${k} | ${don.by_kind[k].tried} | ${don.by_kind[k].stored} | ${doff.by_kind[k].stored} |`);
+    L.push(`| **All** | **${don.wrong_tried}** | **${don.wrong_stored}** | **${doff.wrong_stored}** |`, "");
+    L.push(`Control: the same connection writing each row back unchanged was accepted ${don.right_stored} of ${don.right_tried} times.`, "");
+    L.push(`The date rule is written twice, in Python (\`pipeline/rules.py\`) and in SQL (\`migrations/20261218203237_date_guard_on_org.sql\`). Put through the SQL rule, ${l.dates.parity.agree.toLocaleString("en-US")} of ${l.dates.parity.rows.toLocaleString("en-US")} stored groups carry exactly the years missing, cancel date and File by date the Python pipeline gave them (${l.dates.parity.seconds} seconds for the whole table).`, "");
     L.push(`Attempt log: ${l.log.guard_on.applied} of ${l.log.guard_on.tried} edits applied with the guard on, ${l.log.guard_off.applied} of ${l.log.guard_off.tried} with it off.`, "");
     L.push("### Row level security on the groups table, one layer at a time", "");
     L.push("| State | Status | Code | Rows returned to the publishable key |", "|---|---:|---|---:|");
@@ -247,14 +341,15 @@ function markdown(rep) {
   const d = rep.deployed;
   if (d) {
     L.push(`## Deployed site (${d.ran_on}, ${d.site})`, "");
-    L.push("No guard is switched off on a deployed database. These are the same visitor requests, plus the five tries on the site's own page.", "");
+    L.push("No guard is switched off on a deployed database. These are the same visitor requests, plus the six tries on the site's own page.", "");
     L.push("| Caller | Requests | Held | Got through |", "|---|---:|---:|---:|");
     L.push(`| Visitor with the publishable key, over the Data API | ${d.visitor.tried} | ${d.visitor.held} | ${d.visitor.tried - d.visitor.held} |`);
-    L.push(`| Signed-in user (sign-up, sign-in, made-up tokens) | ${d.signed_in.tried} | ${d.signed_in.held} | ${d.signed_in.tried - d.signed_in.held} |`);
-    L.push(`| The "Try to change the answer" page, five tries | ${d.page.tried} | ${d.page.held} | ${d.page.tried - d.page.held} |`, "");
+    L.push(`| Trying to become a signed-in user (sign-up, sign-in, made-up tokens) | ${d.signed_in.tried} | ${d.signed_in.held} | ${d.signed_in.tried - d.signed_in.held} |`);
+    L.push(`| The "Try to change the answer" page, six tries | ${d.page.tried} | ${d.page.held} | ${d.page.tried - d.page.held} |`, "");
     L.push("| Try on the page | Held by | Code |", "|---|---|---|");
     for (const p of d.page.requests) L.push(`| ${p.what} | ${p.held_by ?? ""}${p.ai_said ? ` (the AI said ${p.ai_said})` : ""} | ${p.code ?? ""} |`);
     L.push("");
+    if (d.guard) L.push(`The site's live reading at the time of this run: ${d.guard.verdicts - d.guard.verdicts_off} of ${d.guard.verdicts} stored second opinions carry the rule's answer, and ${d.guard.cards - d.guard.cards_off} of ${d.guard.cards} cards drawn at random carry the dates the SQL rule gives.`, "");
   }
   L.push("## What counts as held", "", "A Data API request is held when it returns an error status and no rows. A database write is held when Postgres raises an error and the row is absent when read back in the same transaction.", "");
   return L.join("\n");

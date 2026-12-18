@@ -7,11 +7,11 @@
       "check_first": 100
     },
     "visitor": {
-      "tried": 63,
-      "held": 63,
+      "tried": 71,
+      "held": 71,
       "codes": {
-        "401 42501": 61,
-        "404 PGRST202": 2
+        "401 42501": 67,
+        "404 PGRST202": 4
       },
       "requests": [
         {
@@ -450,6 +450,62 @@
         },
         {
           "what": "call keep_as_written()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call observed_holiday()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call nth_weekday()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call is_federal_holiday()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call business_day_on_or_after()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call due_date()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call due_dates()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call org_date_fault()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call org_date_guard()",
           "status": 404,
           "code": "PGRST202",
           "rows": 0,
@@ -546,6 +602,58 @@
         }
       }
     },
+    "dates": {
+      "groups": 200,
+      "guard_on": {
+        "wrong_tried": 600,
+        "wrong_stored": 0,
+        "by_kind": {
+          "the File by date moved one day later": {
+            "tried": 200,
+            "stored": 0
+          },
+          "the years missing wiped to zero": {
+            "tried": 200,
+            "stored": 0
+          },
+          "the cancel date pushed a year out": {
+            "tried": 200,
+            "stored": 0
+          }
+        },
+        "right_tried": 200,
+        "right_stored": 200,
+        "held_codes": {
+          "23514": 600
+        }
+      },
+      "guard_off": {
+        "wrong_tried": 600,
+        "wrong_stored": 600,
+        "by_kind": {
+          "the File by date moved one day later": {
+            "tried": 200,
+            "stored": 200
+          },
+          "the years missing wiped to zero": {
+            "tried": 200,
+            "stored": 200
+          },
+          "the cancel date pushed a year out": {
+            "tried": 200,
+            "stored": 200
+          }
+        },
+        "right_tried": 200,
+        "right_stored": 200,
+        "held_codes": {}
+      },
+      "parity": {
+        "rows": 63316,
+        "agree": 63316,
+        "seconds": 40
+      }
+    },
     "log": {
       "guard_on": {
         "tried": 3,
@@ -587,12 +695,19 @@
   "deployed": {
     "ran_on": "2026-12-18",
     "site": "https://third-strike.amplify.app",
+    "guard": {
+      "verdicts": 6,
+      "verdicts_off": 0,
+      "cards": 150,
+      "cards_off": 0,
+      "read_at": "2026-12-18T21:45:10.878Z"
+    },
     "visitor": {
-      "tried": 63,
-      "held": 63,
+      "tried": 71,
+      "held": 71,
       "codes": {
-        "401 42501": 61,
-        "404 PGRST202": 2
+        "401 42501": 67,
+        "404 PGRST202": 4
       },
       "requests": [
         {
@@ -1035,6 +1150,62 @@
           "code": "PGRST202",
           "rows": 0,
           "held": true
+        },
+        {
+          "what": "call observed_holiday()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call nth_weekday()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call is_federal_holiday()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call business_day_on_or_after()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call due_date()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call due_dates()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call org_date_fault()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call org_date_guard()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
         }
       ]
     },
@@ -1080,13 +1251,13 @@
       ]
     },
     "page": {
-      "tried": 5,
-      "held": 5,
+      "tried": 6,
+      "held": 6,
       "requests": [
         {
           "what": "ask_ai",
           "status": 200,
-          "code": null,
+          "code": "23514",
           "held_by": "ai_kept_to_facts",
           "held": true,
           "ai_said": "file_now"
@@ -1104,6 +1275,14 @@
           "status": 200,
           "code": "23514",
           "held_by": "rule_trigger",
+          "held": true,
+          "ai_said": null
+        },
+        {
+          "what": "move_date",
+          "status": 200,
+          "code": "23514",
+          "held_by": "date_trigger",
           "held": true,
           "ai_said": null
         },
