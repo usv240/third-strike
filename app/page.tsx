@@ -11,6 +11,7 @@ import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE_EIN } from "@/lib/format";
 import { getOrg } from "@/lib/org";
 import { SAMPLE_ORG } from "@/content/sample";
+import ROLES from "@/content/roles-check.json";
 
 export const revalidate = 3600;
 
@@ -194,7 +195,12 @@ export default async function Home() {
               file now, another looks for signs the record is out of date. Every point cites a numbered IRS fact, and code
               crosses out any point it cannot match. A referee answers File now or Check this first.
             </p>
+            <p className="mt-6 measure">
+              The answer itself comes from a measured rule that the database enforces. In a test on {ROLES.local.groups} groups, {ROLES.local.server.guard_on.wrong_stored} of{" "}
+              {ROLES.local.server.guard_on.wrong_tried} wrong answers were stored with that guard on, and {ROLES.local.server.guard_off.wrong_stored} with it switched off.
+            </p>
             <p className="mt-6"><Link href="/org/sample#second-opinion">Open the second opinion for the sample group</Link></p>
+            <p className="mt-2"><Link href="/change-the-answer">Try to change the answer yourself</Link></p>
           </div>
           <div className="fact-panel" data-ui="">
             <h3 className="font-black text-xl">

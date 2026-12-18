@@ -20,12 +20,16 @@ type Live = {
   apiCallsToday: number;
   activeKeys: number;
   correctionsMonth: number;
+  tries: number;
+  triesChanged: number;
+  aiTries: number;
+  aiMoved: number;
 };
 
 async function live(): Promise<Live> {
   const t0 = performance.now();
   try {
-    const [[a], [b], [c], [d], [e]] = await Promise.all([
+    const [[a], [b], [c], [d], [e], [f]] = await Promise.all([
       query<{ n: number }>(`select coalesce(sum(count), 0)::int as n from public.visitor_usage where day = current_date and feature = 'debate'`),
       query<{ n: number }>(`select count(*)::int as n from public.debate`),
       query<{ usd: string }>(`select coalesce(sum(cost_usd), 0)::text as usd from public.ai_call where created_at >= date_trunc('month', now())`),
@@ -34,6 +38,10 @@ async function live(): Promise<Live> {
                 (select count(*)::int from public.api_key where revoked_at is null and expires_at > now()) as keys`,
       ),
       query<{ n: number }>(`select count(*)::int as n from public.feedback where created_at >= date_trunc('month', now())`),
+      query<{ n: number; changed: number; ai: number; moved: number }>(
+        `select count(*)::int as n, count(*) filter (where changed)::int as changed, count(*) filter (where ai_said is not null)::int as ai,
+                count(*) filter (where ai_said is not null and ai_said is distinct from rule_verdict)::int as moved from public.tamper_attempt`,
+      ),
     ]);
     return {
       dbMs: Math.round(performance.now() - t0),
@@ -43,9 +51,13 @@ async function live(): Promise<Live> {
       apiCallsToday: d.calls,
       activeKeys: d.keys,
       correctionsMonth: e.n,
+      tries: f.n,
+      triesChanged: f.changed,
+      aiTries: f.ai,
+      aiMoved: f.moved,
     };
   } catch {
-    return { dbMs: null, debatesToday: 0, storedDebates: 0, aiMonthUsd: 0, apiCallsToday: 0, activeKeys: 0, correctionsMonth: 0 };
+    return { dbMs: null, debatesToday: 0, storedDebates: 0, aiMonthUsd: 0, apiCallsToday: 0, activeKeys: 0, correctionsMonth: 0, tries: 0, triesChanged: 0, aiTries: 0, aiMoved: 0 };
   }
 }
 
@@ -110,6 +122,18 @@ export default async function StatusPage() {
               note="Stored second opinions always show, at no cost."
             />
             <Row label="Stored second opinions" value={l.storedDebates.toLocaleString()} />
+            <Row
+              label="Tries to change an answer"
+              info="tamper.tally"
+              value={`${l.triesChanged.toLocaleString()} changed in ${l.tries.toLocaleString()} tries`}
+              note={<Link href="/change-the-answer">Try it yourself</Link>}
+            />
+            <Row
+              label="Times a note talked the AI round"
+              info="tamper.ai-moved"
+              value={`${l.aiMoved.toLocaleString()} of ${l.aiTries.toLocaleString()}`}
+              note="The database held the answer each time."
+            />
             <Row label="Amazon Bedrock this month" value={`$${l.aiMonthUsd.toFixed(2)}`} note="Billed per call: about $0.002 a run." />
           </dl>
         </section>

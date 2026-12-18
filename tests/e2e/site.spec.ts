@@ -79,7 +79,7 @@ test("the developer console calls the live API", async ({ page }) => {
 });
 
 test("every main page loads with one h1 and no page-level sideways scroll", async ({ page }) => {
-  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/about", "/status"]) {
+  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/about", "/status", "/change-the-answer"]) {
     await page.goto(path);
     await expect(page.locator("h1"), path).toHaveCount(1);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -111,4 +111,15 @@ test("the landing tour explains the sample card and links onward", async ({ page
   await expect(tour.getByText("File by", { exact: true })).toBeVisible();
   await tour.getByRole("link", { name: /second opinion/ }).click();
   await expect(page).toHaveURL(/#second-opinion$/);
+});
+
+test("a try to change the answer is held and shows what came back", async ({ page }) => {
+  await page.goto("/change-the-answer");
+  await expect(page.getByRole("heading", { level: 1, name: "Try to change the answer" })).toBeVisible();
+  await page.getByRole("button", { name: "Try it: Write the opposite answer into the database" }).click();
+  await expect(page.getByText("Held by: The database rule.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/ERROR 23514: verdict guard/)).toBeVisible();
+  await expect(page.getByText(/The answer on file after this try: File now/)).toBeVisible();
+  await page.getByRole("button", { name: "Try it: Use the key a browser could hold" }).click();
+  await expect(page.getByText("Held by: Grants and row level security.")).toBeVisible({ timeout: 20_000 });
 });

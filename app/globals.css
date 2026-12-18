@@ -629,3 +629,54 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .tour-parts dt { font-weight: 900; }
 .tour-parts dd { margin: 0; max-width: 62ch; }
 .tour-next { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+
+/* ------------------------------------------------------------------ try to change the answer (real interface, data-ui) */
+.bench { display: grid; gap: 24px; }
+.bench > * { min-width: 0; }
+@media (min-width: 1100px) { .bench { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; } }
+.on-file { background: var(--pink); color: var(--card-ink); padding: 28px; }
+@media (min-width: 1100px) { .on-file { position: sticky; top: 24px; } }
+.on-file a { color: #0034eb; }
+.on-file .console-pre { background: rgb(255 255 255 / 0.6); color: var(--card-ink); }
+.on-file .verdict.file_now { background: #0034eb; color: #fff; }
+.tally { display: flex; align-items: center; gap: 14px; }
+.tally-num { font-size: clamp(44px, 2rem + 2vw, 72px); font-weight: 900; line-height: 0.85; letter-spacing: -0.04em; flex: none; }
+.bench-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.tries, .read-text .tries { display: grid; gap: 12px; list-style: none; padding: 0; margin-inline: 0; max-width: none; }
+.try { background: var(--paper-2); padding: 20px; transition: background-color 200ms ease; }
+.try[aria-busy="true"] { background: var(--paper-3); }
+.try-head { display: grid; gap: 12px 24px; }
+@media (min-width: 640px) { .try-head { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
+.try h3 { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+.try .what { font-size: 16px; line-height: 1.45; margin-top: 6px; max-width: 62ch; }
+.try textarea { resize: vertical; min-height: 96px; }
+.btn-ink { background: var(--ink); color: var(--paper); min-height: 44px; white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { .btn-ink:hover { background: var(--carbon); color: var(--on-carbon); } }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.try-result { margin-top: 18px; display: grid; gap: 14px; animation: claim-in 320ms var(--ease-out) both; }
+.try-result dl { display: grid; gap: 12px; margin: 0; }
+.try-result dt { font-weight: 900; font-size: 16px; display: flex; align-items: center; gap: 4px; margin-bottom: 4px; }
+.try-result dd { margin: 0; min-width: 0; }
+.try-result .console-pre { max-height: 220px; }
+.held-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.held-row .stamp { margin-top: 0; font-size: 16px; align-self: center; }
+.stamp.held { color: var(--carbon); border-color: var(--carbon); }
+@media (prefers-reduced-motion: no-preference) { .try-result .stamp { animation: stamp-land 180ms var(--ease-out) 140ms both; } }
+@media (prefers-reduced-motion: reduce) { .try-result { animation: claim-fade 200ms ease both; } }
+
+.guard-bars { display: grid; gap: 28px; margin-block: 12px; }
+.guard-line { font-size: 18px; line-height: 1.45; max-width: 72ch; }
+.guard-num { font-size: 22px; font-weight: 900; letter-spacing: -0.02em; margin-right: 4px; }
+.guard-bar .track { height: 40px; background: var(--paper-3); margin-top: 10px; }
+.guard-bar .fill { height: 100%; }
+.guard-bar .fill.wrong { background: var(--stamp-on-ground); }
+.guard-bar .fill.right { background: var(--carbon); }
+.guard-list { display: grid; gap: 12px; margin: 0; }
+.guard-list > div { background: var(--paper-2); padding: 16px 20px; }
+.guard-list dt { font-weight: 900; }
+.guard-list dd { margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
+.table tbody th { text-align: left; font-size: 16px; font-weight: 500; color: var(--ink); padding: 14px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.table tbody tr:nth-child(even) th { background: var(--paper-2); }
+.table-fit .table th, .table-fit .table td { overflow-wrap: anywhere; }
+.table-fit .table td { white-space: nowrap; }
+@media (max-width: 639px) { .table-fit .table th, .table-fit .table td { padding: 10px 6px; font-size: 15px; } .table-fit .table thead th { font-size: 13px; } }

@@ -46,6 +46,7 @@ const NAV = [
   { href: "/check", label: "Check a group" },
   { href: "/learn", label: "Learn" },
   { href: "/proof", label: "Proof" },
+  { href: "/change-the-answer", label: "Test it" },
   { href: "/developers", label: "Developers" },
 ];
 
@@ -90,6 +91,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                   <li><Link href="/learn">Learn</Link></li>
                   <li><Link href="/learn#sign-in">Sign-in guide</Link></li>
                   <li><Link href="/proof">Proof</Link></li>
+                  <li><Link href="/change-the-answer">Try to change the answer</Link></li>
                   <li><Link href="/learn#glossary">Glossary</Link></li>
                   <li><Link href="/learn#sources">Sources</Link></li>
                 </ul>

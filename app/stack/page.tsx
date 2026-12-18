@@ -5,6 +5,9 @@ import { InfoButton } from "@/components/info/InfoButton";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { ArchDiagram } from "@/components/stack/ArchDiagram";
 import EVAL from "@/content/debate-eval.json";
+import ROLES from "@/content/roles-check.json";
+import { longDate } from "@/lib/format";
+import { COST } from "@/content/cost";
 
 export const metadata: Metadata = {
   title: "How it is built",
@@ -103,6 +106,11 @@ export default function StackPage() {
       <ReadSection id="security" title="Security and privacy">
         <ul>
           <li>Row level security is on for every table, with no grants to the browser roles.</li>
+          <li>
+            A Postgres trigger holds every stored second-opinion verdict to the measured rule, for every caller including the site itself.
+            In a test on {ROLES.local.groups} groups, {ROLES.local.server.guard_on.wrong_stored} of {ROLES.local.server.guard_on.wrong_tried} wrong answers were
+            stored with the guard on and {ROLES.local.server.guard_off.wrong_stored} with it off. <Link href="/change-the-answer">Try to change an answer yourself</Link>.
+          </li>
           <li>Security headers on every response: a content security policy, HSTS, and framing turned off.</li>
           <li>Ready to use without an account, and free of tracking. Visitor limits use a hash of the address and the day, so addresses stay unstored.</li>
           <li>AI runs are limited per visitor and per day, and a stored run is reused for the same facts.</li>
@@ -117,6 +125,7 @@ export default function StackPage() {
           the IRS data with <code>backend seed</code>, and ran the security lint on every deploy.
         </p>
         <ul>
+          <li><a href={`${REPO}/blob/main/docs/AMPLIFY-SKILL.md`}>The skill call from the session log, and each skill rule mapped to the file it shaped</a></li>
           <li><a href={`${REPO}/blob/main/docs/agent-log.md`}>The build log, step by step</a></li>
           <li><a href={`${REPO}/tree/main/docs/agent-toolkit-proof`}>Toolkit proof: CLI version, installed skills, deploy output</a></li>
           <li><a href={`${REPO}/blob/main/docs/debate-eval.md`}>How the second opinion was tested and tuned</a></li>
@@ -137,6 +146,22 @@ export default function StackPage() {
           $0.002, and the full {EVAL.groups}-case test cost ${EVAL.cost_usd.toFixed(2)}. With the daily limits, the most the site can
           spend on AI is under a dollar a day.
         </p>
+        <div className="table-fit" data-ui>
+          <table className="table">
+            <caption className="sr-only">Cost by item for the stated dates</caption>
+            <thead>
+              <tr><th scope="col">{longDate(COST.from)} to {longDate(COST.to)}</th><th scope="col">Cost</th></tr>
+            </thead>
+            <tbody className="tnum">
+              <tr><th scope="row">AWS Amplify hosting, compute and managed Postgres, on the free plan</th><td>${COST.amplify_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Amazon Bedrock: three full {EVAL.groups}-case test runs</th><td>${COST.bedrock_tests_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Amazon Bedrock: {COST.bedrock_live_calls} live calls on production and preview</th><td>${COST.bedrock_live_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">GitHub Actions, public repository</th><td>${COST.github_actions_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Total</th><td>${(COST.amplify_usd + COST.bedrock_tests_usd + COST.bedrock_live_usd + COST.github_actions_usd).toFixed(2)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p className="t-small muted">Bedrock figures are summed from the tokens the site logs for every call.</p>
       </ReadSection>
     </ReadLayout>
   );

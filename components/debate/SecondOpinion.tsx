@@ -168,6 +168,9 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                 claims a late fine for the e-Postcard, and each &ldquo;could be a mistake&rdquo; point cites a sign of a delay.{" "}
                 {struck ? `${struck} point${struck === 1 ? "" : "s"} crossed out.` : "Every point passed."}
               </p>
+              <p className="t-small mt-2">
+                The database holds this answer to the measured rule. <a href="/change-the-answer">Try to change it yourself</a>.
+              </p>
 
               <details className="trace mt-4">
                 <summary>How this answer was made</summary>
@@ -180,7 +183,7 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                   ))}
                   <li className="tnum">
                     Cost about ${d.cost_usd.toFixed(4)}
-                    <InfoButton id="debate.cost" /> · Prompt {d.prompt_version}
+                    <InfoButton id="debate.cost" />, prompt {d.prompt_version}
                   </li>
                 </ul>
               </details>

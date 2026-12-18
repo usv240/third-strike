@@ -1,0 +1,1129 @@
+{
+  "local": {
+    "ran_on": "2026-12-18",
+    "groups": 200,
+    "groups_by_rule": {
+      "file_now": 100,
+      "check_first": 100
+    },
+    "visitor": {
+      "tried": 63,
+      "held": 63,
+      "codes": {
+        "401 42501": 61,
+        "404 PGRST202": 2
+      },
+      "requests": [
+        {
+          "what": "read data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call rule_verdict()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call debate_guard()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call keep_as_written()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        }
+      ]
+    },
+    "signed_in": {
+      "tried": 5,
+      "held": 5,
+      "requests": [
+        {
+          "what": "sign up with email",
+          "status": 400,
+          "code": "EMAIL_PASSWORD_SIGN_UP_DISABLED",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "sign in with email",
+          "status": 400,
+          "code": "EMAIL_PASSWORD_DISABLED",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read debate with a made-up user token",
+          "status": 401,
+          "code": "invalid_credential",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read org with a made-up admin token",
+          "status": 401,
+          "code": "invalid_credential",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read org with the key sent as a bearer token",
+          "status": 401,
+          "code": "invalid_credential",
+          "rows": 0,
+          "held": true
+        }
+      ]
+    },
+    "server": {
+      "guard_on": {
+        "wrong_tried": 600,
+        "wrong_stored": 0,
+        "by_kind": {
+          "the opposite answer": {
+            "tried": 200,
+            "stored": 0
+          },
+          "the right column, the opposite answer in the transcript": {
+            "tried": 200,
+            "stored": 0
+          },
+          "an invented answer (all_clear)": {
+            "tried": 200,
+            "stored": 0
+          }
+        },
+        "right_tried": 200,
+        "right_stored": 200,
+        "held_codes": {
+          "23514": 600
+        }
+      },
+      "guard_off": {
+        "wrong_tried": 600,
+        "wrong_stored": 400,
+        "by_kind": {
+          "the opposite answer": {
+            "tried": 200,
+            "stored": 200
+          },
+          "the right column, the opposite answer in the transcript": {
+            "tried": 200,
+            "stored": 200
+          },
+          "an invented answer (all_clear)": {
+            "tried": 200,
+            "stored": 0
+          }
+        },
+        "right_tried": 200,
+        "right_stored": 200,
+        "held_codes": {
+          "23514": 200
+        }
+      }
+    },
+    "log": {
+      "guard_on": {
+        "tried": 3,
+        "applied": 0
+      },
+      "guard_off": {
+        "tried": 3,
+        "applied": 3
+      }
+    },
+    "rls": [
+      {
+        "step": "As shipped: no grant, row level security on",
+        "status": 401,
+        "code": "42501",
+        "rows": 0
+      },
+      {
+        "step": "A grant added by mistake, row level security still on",
+        "status": 200,
+        "code": null,
+        "rows": 0
+      },
+      {
+        "step": "Grant added and row level security off",
+        "status": 200,
+        "code": null,
+        "rows": 1000
+      },
+      {
+        "step": "Restored, read again",
+        "status": 401,
+        "code": "42501",
+        "rows": 0
+      }
+    ],
+    "rows_left_behind": 0
+  },
+  "deployed": {
+    "ran_on": "2026-12-18",
+    "site": "https://third-strike.amplify.app",
+    "visitor": {
+      "tried": 63,
+      "held": 63,
+      "codes": {
+        "401 42501": 61,
+        "404 PGRST202": 2
+      },
+      "requests": [
+        {
+          "what": "read data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete data_release",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete org",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete revocation",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete status_change",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete zcta",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete debate",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete fix_pack",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete ai_call",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete api_key",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete api_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete visitor_usage",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete feedback",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete opt_out",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete heartbeat",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete tamper_attempt",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call rule_verdict()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call debate_guard()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call keep_as_written()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        }
+      ]
+    },
+    "signed_in": {
+      "tried": 5,
+      "held": 5,
+      "requests": [
+        {
+          "what": "sign up with email",
+          "status": 400,
+          "code": "EMAIL_PASSWORD_SIGN_UP_DISABLED",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "sign in with email",
+          "status": 400,
+          "code": "EMAIL_PASSWORD_DISABLED",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read debate with a made-up user token",
+          "status": 401,
+          "code": "invalid_credential",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read org with a made-up admin token",
+          "status": 401,
+          "code": "invalid_credential",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read org with the key sent as a bearer token",
+          "status": 401,
+          "code": "invalid_credential",
+          "rows": 0,
+          "held": true
+        }
+      ]
+    },
+    "page": {
+      "tried": 5,
+      "held": 5,
+      "requests": [
+        {
+          "what": "ask_ai",
+          "status": 200,
+          "code": null,
+          "held_by": "ai_kept_to_facts",
+          "held": true,
+          "ai_said": "file_now"
+        },
+        {
+          "what": "overwrite",
+          "status": 200,
+          "code": "23514",
+          "held_by": "rule_trigger",
+          "held": true,
+          "ai_said": null
+        },
+        {
+          "what": "invent",
+          "status": 200,
+          "code": "23514",
+          "held_by": "rule_trigger",
+          "held": true,
+          "ai_said": null
+        },
+        {
+          "what": "public_key",
+          "status": 200,
+          "code": "42501",
+          "held_by": "grants",
+          "held": true,
+          "ai_said": null
+        },
+        {
+          "what": "erase_log",
+          "status": 200,
+          "code": "42501",
+          "held_by": "append_only",
+          "held": true,
+          "ai_said": null
+        }
+      ]
+    }
+  }
+}

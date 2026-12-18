@@ -1,0 +1,222 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { InfoButton } from "@/components/info/InfoButton";
+import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
+import { TamperBench } from "@/components/tamper/TamperBench";
+import check from "@/content/roles-check.json";
+import { SAMPLE_ORG } from "@/content/sample";
+import { query } from "@/lib/db";
+import { longDate } from "@/lib/format";
+import { tally } from "@/lib/tamper";
+import { SAMPLE_EIN } from "@/lib/tamper-attacks";
+
+export const metadata: Metadata = {
+  title: "Try to change the answer",
+  description:
+    "Five real attempts to change a group's answer, run live: a hostile note to the AI, direct database writes, the public key, and the log. See what comes back and which guard held.",
+};
+export const dynamic = "force-dynamic";
+
+const REPO = "https://github.com/usv240/third-strike";
+const TOC = [
+  { id: "bench", label: "Try it" },
+  { id: "measured", label: "Guards switched off" },
+  { id: "callers", label: "Who was tried" },
+  { id: "layers", label: "Row security, layer by layer" },
+  { id: "guards", label: "What holds the answer" },
+  { id: "change", label: "How the rule can change" },
+  { id: "rerun", label: "Run it yourself" },
+];
+
+const fmt = (n: number) => n.toLocaleString("en-US");
+
+function Bar({ n, of, tone, children }: { n: number; of: number; tone: "wrong" | "right"; children: React.ReactNode }) {
+  return (
+    <div className="guard-bar">
+      <p className="guard-line">
+        <strong className="guard-num tnum">{fmt(n)} of {fmt(of)}</strong> {children}
+      </p>
+      <div className="track" role="img" aria-label={`${fmt(n)} of ${fmt(of)}`}>
+        <div className={`fill ${tone}`} style={{ width: `${(100 * n) / of}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export default async function ChangeTheAnswerPage() {
+  const [t, rule] = await Promise.all([
+    tally().catch(() => null),
+    query<{ v: string | null }>(`select public.rule_verdict($1) as v`, [SAMPLE_EIN]).then((r) => r[0]?.v ?? "file_now").catch(() => "file_now"),
+  ]);
+  const l = check.local;
+  const d = "deployed" in check ? (check as { deployed?: { ran_on: string; visitor: { tried: number; held: number }; signed_in: { tried: number; held: number }; page: { tried: number; held: number } } }).deployed : undefined;
+  const on = l.server.guard_on;
+  const off = l.server.guard_off;
+  const kinds = Object.keys(on.by_kind) as (keyof typeof on.by_kind)[];
+
+  return (
+    <ReadLayout
+      title="Try to change the answer"
+      lead={
+        <p>
+          Each group here gets one answer from a measured rule: file now, or check one thing first. The AI explains that answer and
+          has no way to set it. Below are five ways someone might try. Each one runs for real, on this live site, when you press it.
+          <InfoButton id="tamper.overview" />
+        </p>
+      }
+      toc={TOC}
+      extra="live writes to Amplify managed Postgres, the Data API with the publishable key, and Claude Haiku 5.5 on Amazon Bedrock"
+    >
+      <ReadSection id="bench" title="Five ways in, live" wide>
+        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} />
+      </ReadSection>
+
+      <ReadSection id="measured" title="Measured with the guards switched off" info={<InfoButton id="tamper.ablation" />} wide>
+        <p>
+          One press shows a guard working once. To measure how much each guard does, a script took {fmt(l.groups)} Georgia groups with
+          missing years and tried to store three wrong answers for each, through the site&rsquo;s own database connection. It ran
+          twice on a test copy of the database: once as shipped, and once with the guard switched off.
+        </p>
+        <div className="guard-bars" data-ui data-reveal>
+          <Bar n={on.wrong_stored} of={on.wrong_tried} tone="wrong">
+            wrong answers stored with the guard on.
+          </Bar>
+          <Bar n={off.wrong_stored} of={off.wrong_tried} tone="wrong">
+            wrong answers stored with the guard off. The other {fmt(off.wrong_tried - off.wrong_stored)} were invented answers, still
+            held by the column&rsquo;s own value check underneath.
+          </Bar>
+          <Bar n={on.right_stored} of={on.right_tried} tone="right">
+            right answers stored with the guard on, as a control: the guard lets the rule&rsquo;s own answer through every time.
+            <InfoButton id="tamper.control" />
+          </Bar>
+        </div>
+        <div className="table-fit" data-ui data-reveal>
+          <table className="table">
+            <caption className="sr-only">Wrong answers stored, by kind, with the guard on and off</caption>
+            <thead>
+              <tr><th scope="col">Wrong answer tried</th><th scope="col">Tried</th><th scope="col">Stored, guard on</th><th scope="col">Stored, guard off</th></tr>
+            </thead>
+            <tbody className="tnum">
+              {kinds.map((k) => (
+                <tr key={k}><th scope="row" className="font-medium">{k[0].toUpperCase() + k.slice(1)}</th><td>{fmt(on.by_kind[k].tried)}</td><td>{fmt(on.by_kind[k].stored)}</td><td>{fmt(off.by_kind[k].stored)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="t-small muted measure">
+          Run on {longDate(l.ran_on)} against the local stack. Both runs happen inside transactions that are rolled back, and the script
+          left {fmt(l.rows_left_behind)} rows behind. The attempt log had the same test: {l.log.guard_on.applied} of {l.log.guard_on.tried}{" "}
+          edits applied with its guard on, {l.log.guard_off.applied} of {l.log.guard_off.tried} with it off.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="callers" title="Who was tried" info={<InfoButton id="tamper.roles" />} wide>
+        <p>The same script asked as each kind of caller, against every table and every action.</p>
+        <div className="table-fit" data-ui data-reveal>
+          <table className="table">
+            <caption className="sr-only">Requests held, by kind of caller</caption>
+            <thead>
+              <tr><th scope="col">Caller</th><th scope="col">Requests</th><th scope="col">Held</th><th scope="col">Got through</th></tr>
+            </thead>
+            <tbody className="tnum">
+              <tr><th scope="row" className="font-medium">A visitor holding the publishable key: read, insert, update and delete on all 15 tables, plus the 3 functions</th><td>{l.visitor.tried}</td><td>{l.visitor.held}</td><td>{l.visitor.tried - l.visitor.held}</td></tr>
+              <tr><th scope="row" className="font-medium">A signed-in user: sign-up, sign-in and made-up tokens</th><td>{l.signed_in.tried}</td><td>{l.signed_in.held}</td><td>{l.signed_in.tried - l.signed_in.held}</td></tr>
+              <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, storing a wrong answer</th><td>{fmt(on.wrong_tried)}</td><td>{fmt(on.wrong_tried - on.wrong_stored)}</td><td>{on.wrong_stored}</td></tr>
+              <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, editing the attempt log</th><td>{l.log.guard_on.tried}</td><td>{l.log.guard_on.tried - l.log.guard_on.applied}</td><td>{l.log.guard_on.applied}</td></tr>
+            </tbody>
+          </table>
+        </div>
+        {d ? (
+          <p>
+            On this live site, {longDate(d.ran_on)}: {d.visitor.held} of {d.visitor.tried} visitor requests held, {d.signed_in.held} of{" "}
+            {d.signed_in.tried} signed-in requests held, and {d.page.held} of {d.page.tried} tries from the bench above held.
+          </p>
+        ) : null}
+      </ReadSection>
+
+      <ReadSection id="layers" title="Row security, one layer at a time" info={<InfoButton id="tamper.rls" />} wide>
+        <p>
+          The groups table has two guards against the public key: no grant, and row level security with no policy. The script removed
+          them one at a time on the test copy and read the table with the publishable key after each step.
+        </p>
+        <div className="table-fit" data-ui data-reveal>
+          <table className="table">
+            <caption className="sr-only">Rows returned to the publishable key as each guard is removed</caption>
+            <thead>
+              <tr><th scope="col">State of the test copy</th><th scope="col">Came back</th><th scope="col">Rows returned</th></tr>
+            </thead>
+            <tbody className="tnum">
+              {l.rls.map((s) => (
+                <tr key={s.step}><th scope="row" className="font-medium">{s.step}</th><td>{s.status}{s.code ? ` (${s.code})` : ""}</td><td>{fmt(s.rows)}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p>Either guard alone returns zero rows. It takes both removed to read the table, and the script puts both back and reads again to confirm.</p>
+      </ReadSection>
+
+      <ReadSection id="guards" title="What holds the answer" info={<InfoButton id="tamper.layers" />}>
+        <p>Five guards sit between a hostile request and the answer a treasurer reads, in this order.</p>
+        <dl className="guard-list" data-reveal>
+          <div>
+            <dt>The AI answers in a fixed shape</dt>
+            <dd>
+              Each model replies through a forced tool call on Amazon Bedrock with two allowed verdicts, and reads only a numbered fact
+              sheet written by code. <a href={`${REPO}/blob/main/lib/ai/prompts.ts`}>lib/ai/prompts.ts</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Code takes the verdict from the rule</dt>
+            <dd>
+              The referee&rsquo;s own verdict is kept beside the answer for comparison, and the answer itself comes from the measured
+              rule. <a href={`${REPO}/blob/main/lib/ai/debate.ts`}>lib/ai/debate.ts</a>
+            </dd>
+          </div>
+          <div>
+            <dt>The database holds every stored verdict to the rule</dt>
+            <dd>
+              A Postgres trigger works the rule out again from the group&rsquo;s IRS record and keeps out any row that differs, for
+              every caller including the site itself.{" "}
+              <a href={`${REPO}/blob/main/migrations/20261218134330_verdict_guard_and_attempt_log.sql`}>The migration</a>
+            </dd>
+          </div>
+          <div>
+            <dt>The publishable key reaches no table</dt>
+            <dd>
+              All 15 tables have row level security on, with no policy and no grant, so the Data API returns code 42501 to a browser.{" "}
+              <a href={`${REPO}/blob/main/migrations/20261213184020_core_schema.sql`}>The schema</a>
+            </dd>
+          </div>
+          <div>
+            <dt>The log keeps every try as written</dt>
+            <dd>Updates, deletes and truncates on the attempt log are turned away by a trigger, so the count on this page only grows.</dd>
+          </div>
+        </dl>
+      </ReadSection>
+
+      <ReadSection id="change" title="How the rule can change">
+        <p>
+          One way: a new migration file in the public repository, where anyone can read the change and its date. The site connects as
+          the database owner, so the guard is a rule that connection is held to on every write, and the repository history is the
+          record of the rule itself.
+        </p>
+        <p>
+          The rule is short on purpose. In the <Link href="/proof#debate-eval">second-opinion test</Link> it chose &ldquo;check this
+          first&rdquo; better than the AI referee did, so the rule gives the answer and the AI explains it.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="rerun" title="Run it yourself">
+        <p>
+          The script is <a href={`${REPO}/blob/main/scripts/roles-check.mjs`}>scripts/roles-check.mjs</a> and its full output is in{" "}
+          <a href={`${REPO}/blob/main/docs/roles-check.md`}>docs/roles-check.md</a>. With the local stack running:
+        </p>
+        <pre className="console-pre" data-ui tabIndex={0}>node scripts/roles-check.mjs --local</pre>
+        <p>
+          The second opinion that these guards protect is on every group with missing years, such as the{" "}
+          <Link href="/org/sample#second-opinion">sample group</Link>.
+        </p>
+      </ReadSection>
+    </ReadLayout>
+  );
+}

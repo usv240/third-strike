@@ -10,6 +10,7 @@ import EVAL_V1 from "@/content/debate-eval-v1.json";
 import EVAL_V2 from "@/content/debate-eval-v2.json";
 import SAMPLES from "@/content/proof-samples.json";
 import { STATS, fmt, pct } from "@/content/stats";
+import ROLES from "@/content/roles-check.json";
 
 export const metadata: Metadata = {
   title: "Track record",
@@ -26,6 +27,7 @@ const TOC = [
   { id: "who-it-reaches", label: "Who it reaches" },
   { id: "pilot", label: "The pilot" },
   { id: "debate-eval", label: "The second-opinion test" },
+  { id: "guards", label: "The guards, measured" },
   { id: "good-to-know", label: "Good to know" },
 ];
 
@@ -246,6 +248,25 @@ export default function ProofPage() {
           referee asked to check first for {EVAL_V1.referee_raw.check_first.n} of {EVAL_V1.groups} groups only because every IRS
           file runs behind; the guard kept all of them on File now, and version 2 fixed the prompt.{" "}
           <a href="https://github.com/usv240/third-strike/blob/main/docs/debate-eval.md">Full write-up</a>
+        </p>
+      </ReadSection>
+
+      <ReadSection id="guards" title="The guards, measured" info={<InfoButton id="tamper.ablation" />}>
+        <p>
+          The rule that gives each answer lives in the database, and a trigger keeps out any stored verdict that differs from it. A
+          script tried to store three wrong answers for each of {fmt(ROLES.local.groups)} Georgia groups through the site&rsquo;s own
+          connection: {ROLES.local.server.guard_on.wrong_stored} of {fmt(ROLES.local.server.guard_on.wrong_tried)} were stored with the guard on,
+          and {fmt(ROLES.local.server.guard_off.wrong_stored)} of {fmt(ROLES.local.server.guard_off.wrong_tried)} with it switched off on a test
+          copy. As a control, {fmt(ROLES.local.server.guard_on.right_stored)} of {fmt(ROLES.local.server.guard_on.right_tried)} right answers
+          went in.
+        </p>
+        <p>
+          The same script asked as a visitor holding the publishable key, against every table and action: {ROLES.local.visitor.held} of{" "}
+          {ROLES.local.visitor.tried} requests were held.
+        </p>
+        <p>
+          <Link href="/change-the-answer">Try to change an answer yourself</Link>, or read{" "}
+          <a href="https://github.com/usv240/third-strike/blob/main/docs/roles-check.md">the full output</a>.
         </p>
       </ReadSection>
 

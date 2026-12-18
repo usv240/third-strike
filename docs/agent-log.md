@@ -109,3 +109,22 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   writes that side's one line instead of asking the model to argue a side it has no facts for.
 - Branded not-found and error pages, a favicon from the carbon mark, a share image of the made-up sample card,
   `robots.txt` and a sitemap.
+
+## December 18: the verdict guard, the roles check and the test page
+
+- Read the skill's `backend-auth-data-api.md`, `backend-auth-keys.md`, `backend-auth-grants-rls.md`, `backend-migrations-create.md`,
+  `backend-endpoint.md`, `backend-local-commands.md` and `backend-local-run.md` before touching the schema.
+- `aws amplifygen3 db query --env production` (read only) counted stored verdicts that differ from the rule: 0 of 5, so the new
+  guard needed no change to existing rows.
+- `aws amplifygen3 local migration create --description "verdict guard and attempt log"` made the third migration:
+  `public.rule_verdict(ein)`, a trigger that keeps out any stored verdict that differs from it, and `public.tamper_attempt`, a
+  log whose updates, deletes and truncates are turned away. `aws amplifygen3 local run` applied it.
+- The skill notes that the database's own login cannot switch roles, so `scripts/roles-check.mjs` tests the browser roles through
+  the Data API with the publishable key, and the site's own connection through Postgres. Local result: 63 of 63 visitor requests
+  held, 5 of 5 signed-in requests held, 0 of 600 wrong answers stored with the guard on, 400 of 600 with it switched off inside a
+  rolled-back transaction, 200 of 200 right answers stored as a control. Row level security was removed one layer at a time on
+  the groups table and put back: 0 rows, 0 rows, then 1,000 rows with both guards off.
+- New page `/change-the-answer` runs five tries live on the sample group (a hostile note to the AI referee, two database writes,
+  the publishable key over the Data API, and a delete on the log), plus a note in the visitor's own words. Database tries run in
+  a transaction that is always rolled back.
+- 44 unit tests, 22 browser tests on desktop and phone, types and lint pass. Design inspector: 0 fails on the new page.

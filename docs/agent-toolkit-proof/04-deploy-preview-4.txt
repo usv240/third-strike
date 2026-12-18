@@ -1,0 +1,30 @@
+Deploying to App "third-strike"
+-> Uploading files
+OK Files uploaded in 22s
+
+DeploymentID lxu9ddrgti created in Environment preview!
+  Visit:    https://preview-tdma--third-strike.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/preview/lxu9ddrgti
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 8.3s (1 applied, 2 skipped)
+  OK Built in 20s
+  OK Deployed in 8.7s
+  OK Deployment succeeded! (40s)
+OK Backend READY on branch source-upload: 1 migration applied (20261218134330_verdict_guard_and_attempt_log), 2 already applied; /health answers 200 after 2s
+OK https://preview-tdma--third-strike.amplify.app answers 200 after 5s
+Warning: warning no_api_grant public.ai_call: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.ai_call TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.api_key: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.api_key TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.api_usage: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.api_usage TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.data_release: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.data_release TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.debate: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.debate TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.feedback: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.feedback TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.fix_pack: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.fix_pack TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.heartbeat: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.heartbeat TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.opt_out: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.opt_out TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.org: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.org TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.revocation: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.revocation TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.status_change: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.status_change TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.tamper_attempt: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.tamper_attempt TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.visitor_usage: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.visitor_usage TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it
+Warning: warning no_api_grant public.zcta: neither anon nor authenticated has a privilege on it, so every Data API request on it fails with permission denied (42501); GRANT SELECT, INSERT, UPDATE, DELETE ON public.zcta TO authenticated (with row level security policies), or ignore this if the Data API is not meant to reach it

@@ -1,0 +1,15 @@
+Deploying to App "third-strike"
+-> Uploading files
+OK Files uploaded in 4.8s
+
+DeploymentID o1xger8uvu created in Environment production!
+  Visit:    https://third-strike.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/production/o1xger8uvu
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 21s (0 applied, 3 skipped)
+  OK Built in 14s
+  OK Deployed in 8.4s
+  OK Deployment succeeded! (47s)
+OK Backend READY on branch production: no new migrations, 3 already applied; /health answers 200 after 1s
+OK https://third-strike.amplify.app answers 200 after 3s
