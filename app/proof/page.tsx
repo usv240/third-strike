@@ -8,8 +8,10 @@ import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import EVAL from "@/content/debate-eval.json";
 import EVAL_V1 from "@/content/debate-eval-v1.json";
 import EVAL_V2 from "@/content/debate-eval-v2.json";
+import EVAL_V3 from "@/content/debate-eval-v3.json";
 import SAMPLES from "@/content/proof-samples.json";
 import { STATS, fmt, pct } from "@/content/stats";
+import { longDate } from "@/lib/format";
 import ROLES from "@/content/roles-check.json";
 
 export const metadata: Metadata = {
@@ -40,7 +42,9 @@ export default function ProofPage() {
   const revokedFlagged = b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB;
   const onDate = b24.onDateA + b24.onDateB + b25.onDateA + b25.onDateB;
   const P = STATS.pilot;
-  const keptRate = (v: typeof EVAL) => v.claims - v.claims_struck;
+  const keptRate = (v: { claims: number; claims_struck: number }) => v.claims - v.claims_struck;
+  const refCheck = EVAL.referee_raw.check_first;
+  const ruleCheck = EVAL.rule_only.check_first;
 
   return (
     <ReadLayout
@@ -167,6 +171,21 @@ export default function ProofPage() {
 
       <ReadSection id="who-it-reaches" title="Who it reaches" info={<InfoButton id="proof.income" />}>
         <p>
+          <strong>In Georgia today.</strong> {fmt(STATS.schoolGroups.school.mustFile)} school parent groups and booster clubs file a
+          yearly form. {fmt(STATS.schoolGroups.school.behind)} of them ({pct(STATS.schoolGroups.school.behind, STATS.schoolGroups.school.mustFile)}%)
+          have a form missing or have lost their status: {fmt(STATS.schoolGroups.school.one)} with one year missing,{" "}
+          {fmt(STATS.schoolGroups.school.two)} with two, and {fmt(STATS.schoolGroups.school.cancelled)} cancelled or past the third
+          date. Across every kind of group the share is {pct(STATS.schoolGroups.all.behind, STATS.schoolGroups.all.mustFile)}% (
+          {fmt(STATS.schoolGroups.all.behind)} of {fmt(STATS.schoolGroups.all.mustFile)}).
+          <InfoButton id="proof.school-groups" />
+        </p>
+        <p>
+          <strong>Why this is social good.</strong> These groups pay for band instruments, field trips, uniforms and classroom
+          supplies. When a group is cancelled, gifts to it stop being tax-deductible, grant makers that ask for the status can
+          turn it away, and getting the status back means a new application, an IRS user fee and months of waiting. Keeping it
+          is a free form that takes about ten minutes. The gap between the two is a date nobody told the new treasurer.
+        </p>
+        <p>
           <strong>Schools.</strong> Across the country, school-linked groups with two missing years sit at high-poverty schools (those
           serving free meals to every student) {STATS.schools.twoMissingShare}% of the time, against {STATS.schools.allShare}% for
           all school-linked groups. For parent groups the gap is wider: {STATS.schools.ptaShare}% against {STATS.schools.ptaAll}%.
@@ -195,7 +214,13 @@ export default function ProofPage() {
           <a href="https://github.com/usv240/third-strike/blob/main/pilot/pilot-preregistration.md">Read the pre-registration</a>
           <InfoButton id="proof.pilot-prereg" />
         </p>
-        <p>Results arrive with the IRS monthly files after each last day, and are published whatever they show. Called a pilot, because the groups are few.</p>
+        <p>
+          {STATS.pilotSent
+            ? `Sent so far, as of ${longDate(STATS.pilotSent.on)}: ${STATS.pilotSent.notes} of ${P.jan.reached + P.feb.reached} notes and ${STATS.pilotSent.sheets} of ${P.newGroups.n} welcome sheets.`
+            : "Each note is written and sent by hand. This line carries the count and the date of each batch as it goes out."}{" "}
+          Results arrive with the IRS monthly files after each last day, and are published whatever they show. Called a pilot,
+          because the groups are few.
+        </p>
         <figure className="learn-photo proof-photo" data-reveal>
           <Image src="/photos/pta-meeting.webp" alt="Parents, teachers and children seated in rows of wooden chairs at a grade school meeting." width={1024} height={781} sizes="(min-width: 1024px) 50vw, 100vw" />
           <figcaption>The groups in the pilot are run by volunteers like these. A parent-teacher association meeting, Library of Congress.</figcaption>
@@ -210,11 +235,11 @@ export default function ProofPage() {
         <div className="figure-row">
           <div className="figure" data-reveal>
             <p className="figure-num tnum">{pct(keptRate(EVAL), EVAL.claims)}%</p>
-            <p className="figure-label">of {fmt(EVAL.claims)} AI points passed the code checks; {EVAL.claims_struck} were crossed out for a number the cited record did not hold.</p>
+            <p className="figure-label">of {fmt(EVAL.claims)} points passed the code checks; {EVAL.claims_struck} was crossed out for a number its cited record did not hold. All {EVAL.summaries} referee summaries passed the number, year and late-fine checks.</p>
           </div>
           <div className="figure" data-reveal>
             <p className="figure-num tnum">{EVAL.final.check_first.n}</p>
-            <p className="figure-label">groups were told to check first; {EVAL.final.check_first.filed} of them filed in time. The other {EVAL.final.file_now.n} were told to file now.</p>
+            <p className="figure-label">groups were told to check first, and {EVAL.final.check_first.filed} of them ({pct(EVAL.final.check_first.filed, EVAL.final.check_first.n)}%) had in fact filed in time. Of the {EVAL.final.file_now.n} told to file now, {pct(EVAL.final.file_now.filed, EVAL.final.file_now.n)}% had.</p>
           </div>
           <div className="figure" data-reveal>
             <p className="figure-num tnum">${EVAL.cost_usd.toFixed(2)}</p>
@@ -224,15 +249,15 @@ export default function ProofPage() {
         <div className="table-scroll">
           <table className="table stack-table">
             <thead>
-              <tr><th scope="col">Prompt version</th><th scope="col">Points crossed out</th><th scope="col">Referee said check first (filed in time)</th><th scope="col">Guard kept File now</th><th scope="col">Final check first (filed in time)</th></tr>
+              <tr><th scope="col">Prompt version</th><th scope="col">Points crossed out</th><th scope="col">Referee said check first (filed in time)</th><th scope="col">Referee overruled</th><th scope="col">Final check first (filed in time)</th></tr>
             </thead>
             <tbody>
-              {[EVAL_V1, EVAL_V2, EVAL].map((v) => (
+              {[EVAL_V1, EVAL_V2, EVAL_V3, EVAL].map((v) => (
                 <tr key={v.prompt_version}>
                   <td data-label="Prompt version">{v.prompt_version}{v === EVAL ? " (live)" : ""}</td>
                   <td data-label="Points crossed out" className="tnum">{v.claims_struck} of {fmt(v.claims)}</td>
                   <td data-label="Referee said check first" className="tnum">{share(v.referee_raw.check_first)}</td>
-                  <td data-label="Guard kept File now" className="tnum">{v.guard_overrides}</td>
+                  <td data-label="Referee overruled" className="tnum">{v.guard_overrides}</td>
                   <td data-label="Final check first" className="tnum">{share(v.final.check_first)}</td>
                 </tr>
               ))}
@@ -240,13 +265,17 @@ export default function ProofPage() {
           </table>
         </div>
         <p className="measure">
-          <strong>What we learned:</strong> the AI referee does not predict who files better than the plain rule. The rule with no
-          AI, check first when a strong measured sign exists, picks {EVAL.rule_only.check_first.n} groups, of which{" "}
-          {share(EVAL.rule_only.check_first)} filed in time, against {share(EVAL.rule_only.file_now)} for the rest. So from prompt
-          version 4 the rule gives the answer on every group page, and the AI&apos;s job is the plain explanation and the one thing to
-          check; when the referee answers differently, the page shows both. In version 1 the
-          referee asked to check first for {EVAL_V1.referee_raw.check_first.n} of {EVAL_V1.groups} groups only because every IRS
-          file runs behind; the guard kept all of them on File now, and version 2 fixed the prompt.{" "}
+          <strong>What we learned:</strong> the rule with no AI, check first when a strong measured sign exists, picks{" "}
+          {ruleCheck.n} groups, of which {share(ruleCheck)} filed in time, against {share(EVAL.rule_only.file_now)} for the rest. In
+          version 3 the AI referee did worse than that: {share(EVAL_V3.referee_raw.check_first)}. So from version 4 the rule gives
+          the answer on every group page, and the AI&apos;s job is the plain explanation.
+        </p>
+        <p className="measure">
+          Version 5, live today, names each tax year on the fact sheet and checks the referee&apos;s summary in code. On it the
+          referee drew level with the rule: {share(refCheck)}. The two still differed on {EVAL.guard_overrides} of {EVAL.groups}{" "}
+          groups. The rule keeps the last word because it gives the same answer on every visit, costs nothing to run, and a note
+          cannot move it; <Link href="/change-the-answer">a hostile note moved the AI 8 times in 8</Link> on our test copy. Version
+          4 changed who decides and kept version 3&apos;s wording, so it shares that row.{" "}
           <a href="https://github.com/usv240/third-strike/blob/main/docs/debate-eval.md">Full write-up</a>
         </p>
       </ReadSection>

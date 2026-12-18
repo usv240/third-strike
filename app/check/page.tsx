@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoButton } from "@/components/info/InfoButton";
+import { AnyStateDates } from "@/components/search/AnyStateDates";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 
 export const metadata: Metadata = { title: "Check a group" };
+// Rendered again each hour, so the day the date calculator starts from stays current.
+export const revalidate = 3600;
 
 export default function CheckPage() {
   return (
@@ -23,6 +26,16 @@ export default function CheckPage() {
             <InfoButton id="byod.overview" />
           </li>
         </ul>
+      </section>
+      <section className="wrap pb-16 lg:pb-24" id="any-state" aria-labelledby="any-h">
+        <h2 id="any-h" className="list-h">
+          A group in any state
+          <InfoButton id="check.any-state" />
+        </h2>
+        <p className="measure mb-6">
+          The three-year rule is federal. Choose two things a treasurer knows, and the same date rule gives the day to file by.
+        </p>
+        <AnyStateDates serverToday={new Date().toISOString().slice(0, 10)} />
       </section>
       <BuiltWith extra="Postgres full-text and trigram search on Amplify" />
     </>

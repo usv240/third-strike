@@ -47,7 +47,7 @@ export default async function Home() {
             <SearchBox label="Check your group" />
           </div>
           <p className="mt-2 t-small hero-links">
-            <Link href="/org/sample?tour=1">Take the 60-second tour</Link>
+            <Link href="/tour">Take the two-minute tour</Link>
             <InfoButton id="landing.tour" />
             <span className="muted"> or </span>
             <Link href="/bring-your-list">check a whole list</Link>

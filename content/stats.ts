@@ -40,6 +40,15 @@ export const STATS = {
   national: { mustFile: 1680785, twoMissing: 48736, dueMay2027: 33903 },
   // reach_title1.py (Community Eligibility Provision as the high-poverty measure; NCES has no Title I field).
   schools: { twoMissingShare: 40.8, twoMissingN: 1310, allShare: 28.8, allN: 26904, ptaShare: 50.6, ptaAll: 32.9 },
+  // scripts/school-count.mjs, the loaded Georgia data (IRS file of December 8, 2026). School parent groups and booster
+  // clubs by name (PTA, PTO, PTSA, Parent Teacher, Booster), against every Georgia group that must file.
+  // Filled in by hand as each batch goes out: { notes, sheets, on: "YYYY-MM-DD" }. Null until the first batch.
+  pilotSent: null as null | { notes: number; sheets: number; on: string },
+  schoolGroups: {
+    asOf: "2026-12-08",
+    school: { mustFile: 2193, one: 443, two: 112, cancelled: 64, behind: 619 },
+    all: { mustFile: 51755, one: 8609, two: 2946, cancelled: 790, behind: 12345 },
+  },
   // reach_income.py, Census ACS 2019-2023 median household income by ZIP.
   income: { lowestFifthShare: 21.9 },
 };

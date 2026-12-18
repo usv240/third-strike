@@ -107,7 +107,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
           <Steps org={org} />
           {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} /> : null}
 
-          <section aria-labelledby="src-h" className="mt-16">
+          <section aria-labelledby="src-h" className="mt-16 no-print">
             <h2 id="src-h" className="text-2xl font-black tracking-tight">
               Where this comes from
               <InfoButton id="history.source" />
@@ -125,7 +125,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
           </section>
         </div>
       </div>
-      <BuiltWith extra="Postgres on Amplify for the lookup, Next.js cache tags per group" />
+      <BuiltWith extra="Postgres on Amplify for the lookup, cached per group for up to an hour" />
     </>
   );
 }

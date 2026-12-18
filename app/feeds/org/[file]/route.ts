@@ -1,4 +1,7 @@
+import { after } from "next/server";
+import { countUse } from "@/lib/debate-store";
 import { getOrg } from "@/lib/org";
+import { visitorHash } from "@/lib/visitor";
 import { SAMPLE_EIN, nextDay } from "@/lib/format";
 
 function esc(s: string) {
@@ -12,6 +15,7 @@ export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) 
   const ein = slug === "sample" ? SAMPLE_EIN : Number(slug.replace(/[^0-9]/g, ""));
   const org = ein ? await getOrg(ein) : null;
   if (!org || !org.file_by) return new Response("Not found", { status: 404 });
+  after(() => countUse(visitorHash(req), "calendar").catch(() => {}));
   const origin = new URL(req.url).origin;
   const page = `${origin}/org/${slug}`;
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";

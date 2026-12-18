@@ -6,6 +6,7 @@ import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
 import { longDate, longDateTime } from "@/lib/format";
 import { latestRelease, statusCounts } from "@/lib/release";
+import { guardNow, type GuardNow } from "@/lib/tamper";
 
 export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
 export const dynamic = "force-dynamic";
@@ -24,12 +25,14 @@ type Live = {
   triesChanged: number;
   aiTries: number;
   aiMoved: number;
+  use: Record<string, number>;
+  useSince: string | null;
 };
 
 async function live(): Promise<Live> {
   const t0 = performance.now();
   try {
-    const [[a], [b], [c], [d], [e], [f]] = await Promise.all([
+    const [[a], [b], [c], [d], [e], [f], u] = await Promise.all([
       query<{ n: number }>(`select coalesce(sum(count), 0)::int as n from public.visitor_usage where day = current_date and feature = 'debate'`),
       query<{ n: number }>(`select count(*)::int as n from public.debate`),
       query<{ usd: string }>(`select coalesce(sum(cost_usd), 0)::text as usd from public.ai_call where created_at >= date_trunc('month', now())`),
@@ -42,7 +45,11 @@ async function live(): Promise<Live> {
         `select count(*)::int as n, count(*) filter (where changed)::int as changed, count(*) filter (where ai_said is not null)::int as ai,
                 count(*) filter (where ai_said is not null and ai_said is distinct from rule_verdict)::int as moved from public.tamper_attempt`,
       ),
+      query<{ feature: string; n: number; since: string }>(
+        `select feature, sum(count)::int as n, min(day)::text as since from public.visitor_usage group by feature`,
+      ),
     ]);
+    const use = Object.fromEntries(u.map((x) => [x.feature, x.n]));
     return {
       dbMs: Math.round(performance.now() - t0),
       debatesToday: a.n,
@@ -55,9 +62,11 @@ async function live(): Promise<Live> {
       triesChanged: f.changed,
       aiTries: f.ai,
       aiMoved: f.moved,
+      use,
+      useSince: u.map((x) => x.since).sort()[0] ?? null,
     };
   } catch {
-    return { dbMs: null, debatesToday: 0, storedDebates: 0, aiMonthUsd: 0, apiCallsToday: 0, activeKeys: 0, correctionsMonth: 0, tries: 0, triesChanged: 0, aiTries: 0, aiMoved: 0 };
+    return { dbMs: null, debatesToday: 0, storedDebates: 0, aiMonthUsd: 0, apiCallsToday: 0, activeKeys: 0, correctionsMonth: 0, tries: 0, triesChanged: 0, aiTries: 0, aiMoved: 0, use: {}, useSince: null };
   }
 }
 
@@ -77,7 +86,10 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
 }
 
 export default async function StatusPage() {
-  const [rel, counts, l] = await Promise.all([latestRelease().catch(() => null), statusCounts().catch(() => null), live()]);
+  const [rel, counts, l, g] = await Promise.all([
+    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null),
+  ]);
+  const n = (k: string) => (l.use[k] ?? 0).toLocaleString();
   const up = l.dbMs !== null;
   const left = Math.max(0, SITE_AI_PER_DAY - l.debatesToday);
   return (
@@ -106,7 +118,7 @@ export default async function StatusPage() {
               label="Last data build"
               info="status.pipeline"
               value={rel ? longDateTime(rel.built_at) : ""}
-              note="Rebuilt from the IRS files when the IRS posts new ones, about once a month."
+              note="The builder runs the pipeline and its replay test after each new IRS posting, about once a month."
             />
             <Row label="Groups loaded" value={counts ? counts.total.toLocaleString() : ""} note="Georgia today; more states follow." />
           </dl>
@@ -132,10 +144,50 @@ export default async function StatusPage() {
               label="Times a note talked the AI round"
               info="tamper.ai-moved"
               value={`${l.aiMoved.toLocaleString()} of ${l.aiTries.toLocaleString()}`}
-              note="The database held the answer each time."
+              note={
+                l.aiMoved > 0
+                  ? "The database held the answer each time."
+                  : "The AI kept to its facts each time on this copy. On our test copy the same note moved it 8 times in 8, and the database held each one."
+              }
             />
-            <Row label="Amazon Bedrock this month" value={`$${l.aiMonthUsd.toFixed(2)}`} note="Billed per call: about $0.002 a run." />
+            {g ? (
+              <>
+                <Row
+                  label="Stored answers that match the rule"
+                  info="tamper.now"
+                  value={`${(g.verdicts - g.verdicts_off).toLocaleString()} of ${g.verdicts.toLocaleString()}`}
+                  note="Every stored second opinion, compared with the database rule just now."
+                />
+                <Row
+                  label="Cards that match the date rule"
+                  info="tamper.parity"
+                  value={`${(g.cards - g.cards_off).toLocaleString()} of ${g.cards.toLocaleString()}`}
+                  note={<>A fresh random draw of cards, put through the database date rule. <Link href="/change-the-answer#measured">The full run covers every group</Link>.</>}
+                />
+              </>
+            ) : null}
+            <Row
+              label="Amazon Bedrock this month"
+              value={`$${l.aiMonthUsd.toFixed(2)}`}
+              note={<>Calls made by this copy of the site, at about $0.001 a run. <Link href="/stack#cost">The whole build&rsquo;s spend</Link> is on the Stack page.</>}
+            />
           </dl>
+        </section>
+
+        <section aria-labelledby="use-h" className="status-group">
+          <h2 id="use-h" className="list-h">Use so far<InfoButton id="status.use" /></h2>
+          <dl data-ui>
+            <Row label="Searches run" value={n("search")} note="Counted from the day this row was added." />
+            <Row label="List batches checked" value={n("list_chunk")} note={<>From <Link href="/bring-your-list">Check a list</Link>.</>} />
+            <Row label="Calendar files fetched" value={n("calendar")} note="The date a treasurer adds to a phone calendar." />
+            <Row label="Second opinions run" value={n("debate")} />
+            <Row label="Tries to change an answer" value={l.tries.toLocaleString()} />
+            <Row label="Demo API calls" value={n("api_demo")} />
+          </dl>
+          <p className="t-small muted measure mt-3">
+            Anonymous counts{l.useSince ? ` since ${longDate(l.useSince)}` : ""}, from every caller, our own test runs included. No
+            address or name is stored: each count sits under a salted hash that changes every day.
+          </p>
         </section>
 
         <section aria-labelledby="api-h" className="status-group">

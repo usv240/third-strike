@@ -13,7 +13,7 @@ const TAG: Record<string, [string, string]> = {
   three_pending: ["Cancelled", "s-cancelled"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
   not_required: ["No yearly form needed", "s-none"],
 };
-const NONE = "No match in the Georgia files yet. Try the EIN, or fewer words such as the school's name. Georgia is loaded today; more states follow.";
+const NONE = "No match in the Georgia files yet. Try the EIN, or fewer words such as the school's name. Georgia is loaded today; a group in any other state can work out its date on the Check page.";
 const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart(9, "0"));
 
 /** Combobox search: type a name, school or EIN; arrow keys move, Enter opens. */
@@ -27,7 +27,9 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
   // Under two characters there is nothing to show, so the last results and message are hidden rather than cleared.
   const short = q.trim().length < 2;
   const hits = short ? [] : found;
-  const msg = short ? "" : foundMsg;
+  // A prompt set by pressing Check on a short or empty box stays until the visitor types again.
+  const [hint, setHint] = useState("");
+  const msg = short ? hint : foundMsg;
   const listId = useId();
   const inputId = useId();
   const ctrl = useRef<AbortController | null>(null);
@@ -42,7 +44,14 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
     ctrl.current = c;
     try {
       const r = await fetch(`/api/app/search?q=${encodeURIComponent(term)}`, { signal: c.signal });
-      const j = await r.json();
+      // A reply that is not JSON (the firewall turning a request away, for one) still gets a plain message.
+      const j = await r.json().catch(() => null);
+      if (!j) {
+        forTerm.current = "";
+        setHits([]);
+        setMsg("That search could not run. Try plain letters and numbers.");
+        return null;
+      }
       const res: Hit[] = j.results ?? [];
       forTerm.current = term;
       setHits(res);
@@ -50,8 +59,9 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       setOpen(true);
       setMsg(j.error ?? (res.length ? `${res.length} ${res.length === 1 ? "match" : "matches"}` : NONE));
       return res;
-    } catch {
-      return null; // aborted by a newer search
+    } catch (e) {
+      if ((e as { name?: string }).name !== "AbortError") setMsg("That search could not run. Check the connection and try again.");
+      return null; // aborted by a newer search, or the request did not reach the site
     }
   }
 
@@ -69,7 +79,7 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
   async function submit() {
     if (active >= 0 && hits[active]) return go(hits[active]);
     const term = q.trim();
-    if (term.length < 2) return setMsg("Type at least two letters, or the group's EIN.");
+    if (term.length < 2) return setHint("Type a name, a school or an EIN.");
     const res = forTerm.current === term ? hits : await load(term);
     if (!res) return;
     const top = res[0];
@@ -86,12 +96,10 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
   return (
     <form
       role="search"
+      className="search-form"
       onSubmit={(e) => { e.preventDefault(); void submit(); }}
     >
-      <label htmlFor={inputId} className="search-label">
-        {label}
-        <InfoButton id="hero.search" />
-      </label>
+      {/* The row comes first in the page so Tab reaches the box before the "i" button; CSS shows the label above it. */}
       <div className="search-row">
         <input
           id={inputId}
@@ -107,7 +115,7 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => { setQ(e.target.value); setHint(""); }}
           onFocus={() => hits.length && setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 120)}
           onKeyDown={(e) => {
@@ -142,6 +150,10 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
             })}
           </ul>
         ) : null}
+      </div>
+      <div className="search-label">
+        <label htmlFor={inputId}>{label}</label>
+        <InfoButton id="hero.search" />
       </div>
       <p className="t-small muted mt-2" aria-live="polite">{msg}</p>
     </form>
