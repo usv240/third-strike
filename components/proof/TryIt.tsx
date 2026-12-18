@@ -24,7 +24,7 @@ export function TryIt({ tests }: { tests: Test[] }) {
         ))}
       </div>
       <p className="mt-4">
-        Of {t.flagged.toLocaleString("en-US")} Georgia groups flagged on the {t.snapshot} file, here are 20 picked at random, with the
+        Of {t.flagged.toLocaleString("en-US")} Georgia groups flagged on the {t.snapshot} file, here are {t.rows.length} picked at random, with the
         last day Third Strike predicted and what the later IRS files show. In this sample:{" "}
         {Object.entries(counts).map(([k, v]) => `${k}: ${v}`).join("; ")}.
       </p>

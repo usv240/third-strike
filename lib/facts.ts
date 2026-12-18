@@ -1,6 +1,6 @@
 // The numbered fact sheet for "Could this be wrong?". Written by code from IRS fields and measured rates only.
-import type { OrgLike } from "./explain";
-import { addMonthsDay, longDate } from "./format";
+import { taxYear, type OrgLike } from "./explain";
+import { addMonthsDay, longDate, parseDay } from "./format";
 
 export type Fact = { id: string; text: string; strong?: boolean; kind: "record" | "rate" | "possible-mistake" };
 
@@ -8,6 +8,12 @@ const monthYear = (p: number) =>
   new Date(Date.UTC(Math.floor(p / 100), (p % 100) - 1, 1)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 
 type FactOrg = OrgLike & { group_exemption: number | null };
+
+/** The tax year a due date belongs to: the year that ended five months before it. */
+function taxYearOf(due: string): string {
+  const end = parseDay(addMonthsDay(due, -5));
+  return taxYear(end.getUTCFullYear(), end.getUTCMonth() + 1).year;
+}
 
 /** evalTest: for the debate test on the November 2025 snapshot, rates cite only the November 2024 test, so no fact leaks the outcome. */
 export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[] {
@@ -17,12 +23,13 @@ export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[]
   add(o.filing_req === 2 ? "The group files Form 990-N, the e-Postcard, each year (filing code 02)." : o.filing_req === 1 ? "The group files Form 990 or 990-EZ each year (filing code 01)." : "The group's filing code is on record with the IRS.");
   if (o.cancel_on && o.missing > 0) {
     const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12)].slice(0, o.missing);
-    add(`Due dates since then: ${dues.map((d) => `${longDate(d)} (no filing on record)`).join(", ")}.`);
+    // Each due date is named with its tax year, so a reader never has to work out which year a date belongs to.
+    add(`Tax years with no filing on record: ${dues.map((d) => `tax year ${taxYearOf(d)}, which was due ${longDate(d)}`).join("; ")}.`);
   }
   if (o.next_due && o.file_by) {
     add(o.file_by === o.next_due
-      ? `Next due date: ${longDate(o.next_due)}. File by that day.`
-      : `Next due date: ${longDate(o.next_due)}. That day is a weekend or federal holiday, so the last day to file is ${longDate(o.file_by)}.`);
+      ? `Next due date, for tax year ${taxYearOf(o.next_due)}: ${longDate(o.next_due)}. File by that day.`
+      : `Next due date, for tax year ${taxYearOf(o.next_due)}: ${longDate(o.next_due)}. That day is a weekend or federal holiday, so the last day to file is ${longDate(o.file_by)}.`);
   }
   add(o.revoked_on ? `The group appears on the IRS revocation list with a date of ${longDate(o.revoked_on)}.` : "The group is not on the IRS revocation list.");
   add(`The IRS file is dated ${longDate(o.as_of)}; filings made after that date appear in a later file.`);

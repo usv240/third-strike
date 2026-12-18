@@ -1,5 +1,5 @@
 // "Could this be wrong?": two AI sides argue from the numbered fact sheet, code checks every
-// claim, a referee decides, and a code guard has the last word. The status itself always comes
+// claim and the referee's summary, and the measured rule has the last word. The status itself always comes
 // from the rule engine; this only helps a volunteer decide what to do first.
 import { createHash } from "node:crypto";
 import { ruleVerdict, type Fact } from "../facts";
@@ -15,7 +15,8 @@ export type DebateResult = {
   prompt_version: string;
   facts: Fact[];
   claims: Claim[];
-  referee: { raw_verdict: Verdict; cites: string[]; check_first: string; summary: string };
+  /** summary is the text shown. When the referee's own words fail a check, summary_fault names the check, code writes the summary, and summary_said keeps the referee's words. */
+  referee: { raw_verdict: Verdict; cites: string[]; check_first: string; summary: string; summary_fault?: string | null; summary_said?: string };
   verdict: Verdict;
   guard_reason: string | null;
   check_first: string;
@@ -70,6 +71,72 @@ export function checkClaim(c: { text: string; cites: string[]; side?: Side }, fa
   if (c.side === "check_first" && signs.length && !cites.some((x) => signs.includes(x)))
     return "Argues the other side: cites no sign that the record is out of date";
   return null;
+}
+
+// A year written as a filing year ("the 2025 filing", "tax year 2025") has to be a tax year the sheet names.
+const YEARS = String.raw`(20\d{2})(?:\s*(?:,|and|or|&)\s*(20\d{2}))?(?:\s*(?:,|and|or|&)\s*(20\d{2}))?`;
+const THING = String.raw`(?:tax years?|filings?|forms?|returns?|e-?postcards?|ones?)`;
+const YEAR_AS_FILING = new RegExp(String.raw`\b(?:tax years?\s+${YEARS}|${YEARS}\s+${THING})\b`, "gi");
+// A year the text calls missing: "the 2024 and 2025 forms are missing", "missing tax years 2024 and 2025",
+// "no e-Postcard for 2024 or 2025". These have to be the tax years the sheet lists as missing.
+const GONE = String.raw`(?:missing|missed|overdue|unfiled|not on file|not filed|not on record)`;
+const CALLED_MISSING = [
+  new RegExp(String.raw`\b${YEARS}\s+${THING}\s+(?:(?:are|is|were|was|remain|remains|still|also|both)\s+){0,3}${GONE}`, "gi"),
+  new RegExp(String.raw`\b${THING}\s+(?:for\s+)?(?:tax years?\s+)?${YEARS}\s+(?:(?:are|is|were|was|remain|remains|still|also|both)\s+){0,3}${GONE}`, "gi"),
+  new RegExp(String.raw`\b${GONE}\s+(?:the\s+|its\s+)?(?:${THING}\s+)?(?:for\s+)?(?:tax years?\s+)?${YEARS}\b`, "gi"),
+  new RegExp(String.raw`\bno\s+(?:yearly\s+)?${THING}\s+(?:on (?:file|record)\s+)?(?:for|in)\s+(?:tax years?\s+)?${YEARS}\b`, "gi"),
+];
+
+/** The same code checks a claim gets, run on the referee's summary. Returns the check it failed, or null when it stands. */
+export function checkSummary(text: string, facts: Fact[]): string | null {
+  if (!text.trim()) return "The referee sent no summary";
+  if (words(text) > 80) return "Longer than the 60-word limit";
+  const sheet = facts.map((f) => f.text).join(" ");
+  const known = new Set(numbersIn(sheet));
+  const stray = numbersIn(withoutForms(text, sheet)).filter((n) => !known.has(n));
+  if (stray.length) return `Uses a number the fact sheet does not hold (${stray[0]})`;
+  if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && claimsFine(text)) return "Claims a late fine, and the e-Postcard has none";
+  const years = (s: string) => new Set([...s.matchAll(/tax year (20\d{2})/gi)].map((m) => m[1]));
+  const taxYears = years(sheet);
+  // The latest form on record is named by the month its period ends; that is a tax year too.
+  const filed = sheet.match(/period ending (\w+) (20\d{2})/);
+  if (filed) taxYears.add(String(Number(filed[2]) - (filed[1] === "December" ? 0 : 1)));
+  const missing = years(facts.find((f) => /^Tax years with no filing on record/.test(f.text))?.text ?? "");
+  const named = (m: RegExpMatchArray) => m.slice(1).filter(Boolean);
+  if (taxYears.size) {
+    for (const m of text.matchAll(YEAR_AS_FILING)) {
+      const bad = named(m).find((y) => !taxYears.has(y));
+      if (bad) return `Names ${bad} as a filing year, and the record's tax years are ${[...taxYears].join(", ")}`;
+    }
+  }
+  if (missing.size) {
+    for (const re of CALLED_MISSING) {
+      for (const m of text.matchAll(re)) {
+        const bad = named(m).find((y) => !missing.has(y));
+        if (bad) return `Names ${bad} as a missing year, and the record's missing tax years are ${[...missing].join(", ")}`;
+      }
+    }
+  }
+  return null;
+}
+
+/** The summary code writes when the referee's own fails a check: the sheet's own sentences, nothing added. */
+export function codeSummary(facts: Fact[], verdict: Verdict): string {
+  const missing = facts.find((f) => /^Tax years with no filing on record/.test(f.text))?.text ?? "";
+  const next = facts.find((f) => /^Next due date/.test(f.text))?.text ?? "";
+  const close = verdict === "check_first"
+    ? "One quick check comes first, then filing keeps the group's tax-exempt status."
+    : "Filing the yearly form by then keeps the group's tax-exempt status.";
+  return [missing, next, close].filter(Boolean).join(" ");
+}
+
+/** The "check first" sentence, written by code from the sign on the sheet. The AI explains; it does not choose the check. */
+export function checkSentence(facts: Fact[], status: string): string {
+  if (status === "two_recent")
+    return "Ask the treasurer whether the yearly form went in after the IRS file date, and look the group up on the IRS Tax Exempt Organization Search, then file.";
+  if (facts.some((f) => f.kind === "possible-mistake" && f.strong && /990 or 990-EZ/.test(f.text)))
+    return "Look up the group's latest Form 990 or 990-EZ on the IRS Tax Exempt Organization Search, and ask the treasurer whether Form 8868 was filed for more time, then file.";
+  return "Look up the group's latest filing on the IRS Tax Exempt Organization Search, then file.";
 }
 
 /** With no sign of a delayed record on the sheet there is nothing to argue, so code writes that side's one line. */
@@ -127,24 +194,25 @@ export async function runDebate(facts: Fact[], status: string): Promise<DebateRe
   const raw: Verdict = r.data.verdict === "check_first" ? "check_first" : "file_now";
   const refCites = (r.data.cites ?? []).map((x) => String(x).trim().toUpperCase()).filter((x) => facts.some((f) => f.id === x));
 
-  // The measured rule decides; the referee explains. In the debate test the rule picked "check first" better than the
-  // referee did, so when they differ the page shows the referee's view and why the rule stands.
+  // The measured rule decides; the referee explains. The rule is the same on every visit and a note cannot move it,
+  // so when the two differ the page shows the referee's view and why the rule stands.
   const rule = ruleVerdict(facts);
   const verdict: Verdict = rule.verdict;
   let guard: string | null = null;
   if (raw !== verdict) {
     guard = verdict === "file_now"
-      ? "The referee asked to check first, but the record shows no strong sign of a delay. In our tests the measured rule chose better than the AI, so filing now stays the safe step."
-      : "The referee said to file now, but the record shows a measured sign that a filing may not show yet. In our tests the measured rule chose better than the AI, so one quick check comes first.";
+      ? "The referee asked to check first, but the record shows no strong, measured sign of a delay. The measured rule gives the answer on every page, the same way each time, so filing now stays the safe step."
+      : "The referee said to file now, but the record shows a measured sign that a filing may not show yet. The measured rule gives the answer on every page, the same way each time, so one quick check comes first.";
   }
-  const fallback = "Look up the group's latest filing on the IRS Tax Exempt Organization Search, then file.";
-  const check = verdict === "check_first" ? scrub(String((raw === "check_first" && r.data.check_first) || fallback)) : "";
+  const check = verdict === "check_first" ? checkSentence(facts, status) : "";
+  const said = scrub(String(r.data.summary ?? ""));
+  const fault = checkSummary(said, facts);
   const usage = [a.usage, ...(b ? [b.usage] : []), r.usage];
   return {
     prompt_version: PROMPT_VERSION,
     facts,
     claims,
-    referee: { raw_verdict: raw, cites: refCites, check_first: scrub(String(r.data.check_first ?? "")), summary: scrub(String(r.data.summary ?? "")) },
+    referee: { raw_verdict: raw, cites: refCites, check_first: scrub(String(r.data.check_first ?? "")), summary: fault ? codeSummary(facts, raw) : said, summary_fault: fault, ...(fault ? { summary_said: said } : {}) },
     verdict,
     guard_reason: guard,
     check_first: check,

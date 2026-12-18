@@ -1,5 +1,6 @@
 // Plain-words copy written by code from the IRS fields. Neutral to positive by design.
 import { addMonthsDay, longDate, parseDay } from "./format";
+import { ruleFromRecord } from "./tamper-attacks";
 
 export type OrgLike = {
   display_name: string; name: string; status: string; missing: number; rule: "A" | "B" | null;
@@ -47,7 +48,8 @@ export function cardCopy(o: OrgLike): CardCopy {
     case "two_recent":
       return {
         paper: "s-two", statusLine: "2 years missing", dateLabel: "File by", date: o.file_by,
-        stamp: { text: "File now", kind: "stamp" },
+        // The stamp follows the measured rule, the same answer the second opinion and the database carry.
+        stamp: { text: ruleFromRecord(o) === "check_first" ? "Check, then file" : "File now", kind: "stamp" },
         note: o.status === "two_recent" ? "A filing may be on its way: a due date passed after the IRS file date." : ext,
       };
     case "one":

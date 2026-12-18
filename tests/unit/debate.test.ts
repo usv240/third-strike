@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkClaim, factsHash, noSignClaim, numbersIn, scrub } from "@/lib/ai/debate";
+import { checkClaim, checkSentence, checkSummary, codeSummary, factsHash, noSignClaim, numbersIn, scrub } from "@/lib/ai/debate";
 import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE } from "./fixtures";
 
@@ -42,7 +42,7 @@ describe("claim checks", () => {
   it("strikes a could-be-a-mistake point that cites no sign of a delay", () => {
     const ge = factSheet({ ...SAMPLE, group_exemption: 1234 });
     const sign = ge.find((f) => f.kind === "possible-mistake")!;
-    const rec = ge.find((f) => f.text.startsWith("Due dates since"))!;
+    const rec = ge.find((f) => f.text.startsWith("Tax years with no filing on record"))!;
     expect(checkClaim({ text: "Two years are missing.", cites: [rec.id], side: "check_first" }, ge)).toMatch(/^Argues the other side/);
     expect(checkClaim({ text: "A parent organisation may file for the group.", cites: [sign.id], side: "check_first" }, ge)).toBeNull();
   });
@@ -60,6 +60,41 @@ describe("referee text", () => {
   it("removes tags and fact ids", () => {
     const out = scrub("The record [weak sign] looks current (F3), so file now.");
     expect(out).not.toMatch(/\[|F3/);
+  });
+});
+
+describe("fact sheet years", () => {
+  it("names each missing year by its tax year and its due date", () => {
+    const missing = facts.find((f) => f.text.startsWith("Tax years with no filing on record"))!;
+    expect(missing.text).toContain("tax year 2024, which was due May 15, 2025");
+    expect(missing.text).toContain("tax year 2025, which was due May 15, 2026");
+    expect(facts.find((f) => f.text.startsWith("Next due date"))!.text).toContain("for tax year 2026");
+  });
+});
+
+describe("referee summary checks", () => {
+  it("passes a summary that keeps to the sheet", () => {
+    expect(checkSummary("Tax years 2024 and 2025 are missing. Filing by May 17, 2027 keeps the status.", facts)).toBeNull();
+  });
+  it("catches a due-date year written as a filing year", () => {
+    expect(checkSummary("The 2025 and 2026 filings are missing, so file by May 17, 2027.", facts)).toMatch(/^Names 2026 as a missing year/);
+  });
+  it("catches a number the sheet does not hold", () => {
+    expect(checkSummary("About 4,000 groups like this one lose their status each year.", facts)).toMatch(/^Uses a number the fact sheet does not hold \(4000\)/);
+  });
+  it("catches a late fine for the e-Postcard", () => {
+    expect(checkSummary("File now to avoid a late fee.", facts)).toBe("Claims a late fine, and the e-Postcard has none");
+  });
+  it("writes a summary from the sheet's own sentences", () => {
+    const s = codeSummary(facts, "file_now");
+    expect(s).toContain("tax year 2024");
+    expect(s).toContain("May 17, 2027");
+    expect(checkSummary(s, facts)).toBeNull();
+  });
+  it("names the check in code, ending with then file", () => {
+    const long = factSheet({ ...SAMPLE, filing_req: 1 });
+    expect(checkSentence(long, "two")).toMatch(/Form 990 or 990-EZ .* Form 8868 .* then file\.$/);
+    expect(checkSentence(factSheet({ ...SAMPLE, status: "two_recent" }), "two_recent")).toMatch(/after the IRS file date.* then file\.$/);
   });
 });
 

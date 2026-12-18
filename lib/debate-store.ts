@@ -5,13 +5,13 @@ import type { DebateResult } from "./ai/debate";
 
 export type StoredDebate = DebateResult & { created_at: string; precomputed: boolean };
 
-/** The newest stored debate for these decision facts and this prompt version, if any. */
-export async function getStoredDebate(ein: number, factsSha: string): Promise<StoredDebate | null> {
+/** The newest stored debate for these decision facts and this prompt version, if any. anyPrompt reaches back to an earlier prompt's run, for when new runs rest. */
+export async function getStoredDebate(ein: number, factsSha: string, opts: { anyPrompt?: boolean } = {}): Promise<StoredDebate | null> {
   const rows = await query<{ transcript: DebateResult; verdict: DebateResult["verdict"]; created_at: string; precomputed: boolean }>(
     `select transcript, verdict, created_at::text, precomputed from public.debate
-      where ein = $1 and facts_sha256 = $2 and prompt_version = $3
+      where ein = $1 and facts_sha256 = $2 and ($3::text is null or prompt_version = $3)
       order by created_at desc limit 1`,
-    [ein, factsSha, PROMPT_VERSION],
+    [ein, factsSha, opts.anyPrompt ? null : PROMPT_VERSION],
   );
   // The verdict comes from its own column, which the database holds to the measured rule.
   return rows[0] ? { ...rows[0].transcript, verdict: rows[0].verdict, created_at: rows[0].created_at, precomputed: rows[0].precomputed } : null;

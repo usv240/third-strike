@@ -1,6 +1,6 @@
 {
-  "ran_on": "2026-12-13",
-  "prompt_version": "debate-v3",
+  "ran_on": "2026-12-18",
+  "prompt_version": "debate-v5",
   "models": {
     "debate": "us.amazon.nova-2-lite-v1:0",
     "referee": "us.anthropic.claude-haiku-5-5"
@@ -14,33 +14,36 @@
     "filed": 48,
     "revoked": 126
   },
-  "claims": 1123,
-  "claims_struck": 19,
+  "claims": 787,
+  "claims_struck": 1,
   "struck_reasons": {
-    "Uses a number the cited record does not hold": 19
+    "Uses a number the cited record does not hold": 1
   },
+  "summaries": 200,
+  "summaries_replaced": 0,
+  "summary_faults": {},
   "referee_raw": {
     "file_now": {
-      "n": 173,
-      "filed": 41,
-      "revoked": 112
+      "n": 174,
+      "filed": 34,
+      "revoked": 115
     },
     "check_first": {
-      "n": 27,
-      "filed": 7,
-      "revoked": 14
+      "n": 26,
+      "filed": 14,
+      "revoked": 11
     }
   },
   "final": {
     "file_now": {
-      "n": 195,
-      "filed": 46,
-      "revoked": 124
+      "n": 177,
+      "filed": 36,
+      "revoked": 116
     },
     "check_first": {
-      "n": 5,
-      "filed": 2,
-      "revoked": 2
+      "n": 23,
+      "filed": 12,
+      "revoked": 10
     }
   },
   "rule_only": {
@@ -55,9 +58,9 @@
       "revoked": 10
     }
   },
-  "guard_overrides": 22,
-  "final_matches_rule": 182,
-  "cost_usd": 0.3611,
-  "median_ms": 2324,
+  "guard_overrides": 19,
+  "final_matches_rule": 200,
+  "cost_usd": 0.2242,
+  "median_ms": 3701,
   "failed": 0
 }

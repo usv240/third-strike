@@ -97,7 +97,7 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
       <p className="mt-4 measure">
         IRS files run a few weeks behind. AI on Amazon Bedrock reads the fact sheet for {name}: one voice makes the case to file
         now, one looks for signs the record is out of date, and a referee explains the answer in plain words. Code checks every
-        point, and the measured rule has the last word, because in our tests it chose better than the AI.
+        point, and the measured rule has the last word: it gives the same answer on every visit, and a note cannot talk it round.
       </p>
 
       <div className="so-grid mt-8">
@@ -166,7 +166,11 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
               <p className="t-small muted mt-4">
                 Checks that ran: every point cites a fact on the sheet, every number in it appears in the facts it cites, no point
                 claims a late fine for the e-Postcard, and each &ldquo;could be a mistake&rdquo; point cites a sign of a delay.{" "}
-                {struck ? `${struck} point${struck === 1 ? "" : "s"} crossed out.` : "Every point passed."}
+                {struck ? `${struck} point${struck === 1 ? "" : "s"} crossed out.` : "Every point from the two sides passed."}{" "}
+                {d.referee.summary_fault
+                  ? `The referee's own summary did not pass (${d.referee.summary_fault.toLowerCase()}), so code wrote the summary from the fact sheet.`
+                  : "The referee's summary passed the number, year and late-fine checks."}{" "}
+                {d.verdict === "check_first" ? "The sentence naming the check is written by code." : ""}
               </p>
               <p className="t-small mt-2">
                 The database holds this answer to the measured rule. <a href="/change-the-answer">Try to change it yourself</a>.
@@ -181,6 +185,11 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                       {u.input_tokens} tokens in, {u.output_tokens} out, {(u.ms / 1000).toFixed(1)} s
                     </li>
                   ))}
+                  {d.referee.summary_fault && d.referee.summary_said ? (
+                    <li>
+                      The referee&rsquo;s own summary, set aside by the check: &ldquo;{d.referee.summary_said}&rdquo;
+                    </li>
+                  ) : null}
                   <li className="tnum">
                     Cost about ${d.cost_usd.toFixed(4)}
                     <InfoButton id="debate.cost" />, prompt {d.prompt_version}

@@ -2,7 +2,7 @@
 // Usage: npx tsx scripts/debate-eval.ts [pipeline/eval/eval-set-2025-11.jsonl]
 // Resumable: finished groups are kept in pipeline/eval/debate-eval-runs.jsonl and skipped on a rerun.
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { runDebate, type DebateResult } from "../lib/ai/debate";
+import { checkSummary, runDebate, type DebateResult } from "../lib/ai/debate";
 import { factSheet, ruleVerdict } from "../lib/facts";
 
 type Row = { ein: number; outcome: "filed" | "revoked" | "other"; org: Parameters<typeof factSheet>[0] & { status: string } };
@@ -63,6 +63,16 @@ async function main() {
     const k = c.struck!.replace(/ \(.*\)$/, "");
     reasons[k] = (reasons[k] ?? 0) + 1;
   }
+  // The referee's own summary goes through code checks too; a failed one is replaced by a code-written summary.
+  const faults: Record<string, number> = {};
+  for (const r of runs) {
+    // Checked again here on the referee's own words, so the count always reflects the checks as they stand.
+    const f = checkSummary(r.d!.referee.summary_said ?? r.d!.referee.summary, r.d!.facts);
+    if (f) {
+      const k = f.replace(/ \(.*\)$/, "").replace(/^Names \d{4} as a (missing|filing) year.*$/, "Names a year the record does not");
+      faults[k] = (faults[k] ?? 0) + 1;
+    }
+  }
   const cost = runs.reduce((s, r) => s + r.d!.cost_usd, 0);
   const ms = runs.map((r) => r.d!.ms).sort((a, b) => a - b);
   const summary = {
@@ -77,6 +87,9 @@ async function main() {
     claims: claims.length,
     claims_struck: struck.length,
     struck_reasons: reasons,
+    summaries: runs.length,
+    summaries_replaced: Object.values(faults).reduce((a, b) => a + b, 0),
+    summary_faults: faults,
     referee_raw: by((x) => x.d!.referee.raw_verdict),
     final: by((x) => x.d!.verdict),
     rule_only: by((x) => x.rule),

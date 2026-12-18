@@ -38,6 +38,14 @@ describe("timeline", () => {
   });
 });
 
+describe("the card stamp", () => {
+  it("follows the measured rule", () => {
+    expect(cardCopy(SAMPLE).stamp?.text).toBe("File now");
+    expect(cardCopy({ ...SAMPLE, filing_req: 1 }).stamp?.text).toBe("Check, then file");
+    expect(cardCopy({ ...SAMPLE, status: "two_recent" }).stamp?.text).toBe("Check, then file");
+  });
+});
+
 describe("plain words", () => {
   it("says filing by the date resets the count", () => {
     expect(meaning(SAMPLE).join(" ")).toContain("Filing the next one by May 17, 2027 resets the count");

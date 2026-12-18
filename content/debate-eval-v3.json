@@ -1,0 +1,63 @@
+{
+  "ran_on": "2026-12-13",
+  "prompt_version": "debate-v3",
+  "models": {
+    "debate": "us.amazon.nova-2-lite-v1:0",
+    "referee": "us.anthropic.claude-haiku-5-5"
+  },
+  "snapshot": "2025-11-16",
+  "window_end": "2026-10-15",
+  "note": "Georgia groups with two missing years on the November 16, 2025 IRS master file, a random sample of 200. Outcomes from the December 2026 IRS files. Fact-sheet rates come from the November 2024 test only.",
+  "groups": 200,
+  "outcomes": {
+    "n": 200,
+    "filed": 48,
+    "revoked": 126
+  },
+  "claims": 1123,
+  "claims_struck": 19,
+  "struck_reasons": {
+    "Uses a number the cited record does not hold": 19
+  },
+  "referee_raw": {
+    "file_now": {
+      "n": 173,
+      "filed": 41,
+      "revoked": 112
+    },
+    "check_first": {
+      "n": 27,
+      "filed": 7,
+      "revoked": 14
+    }
+  },
+  "final": {
+    "file_now": {
+      "n": 195,
+      "filed": 46,
+      "revoked": 124
+    },
+    "check_first": {
+      "n": 5,
+      "filed": 2,
+      "revoked": 2
+    }
+  },
+  "rule_only": {
+    "file_now": {
+      "n": 177,
+      "filed": 36,
+      "revoked": 116
+    },
+    "check_first": {
+      "n": 23,
+      "filed": 12,
+      "revoked": 10
+    }
+  },
+  "guard_overrides": 22,
+  "final_matches_rule": 182,
+  "cost_usd": 0.3611,
+  "median_ms": 2324,
+  "failed": 0
+}

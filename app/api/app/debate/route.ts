@@ -37,6 +37,8 @@ export async function POST(req: Request) {
     const use = await countUse(visitor(req), "debate");
     if (use.mine > PER_VISITOR_PER_DAY || use.site > SITE_PER_DAY) {
       if (stored) return NextResponse.json({ debate: stored, stored: true, note: "New runs are resting for today, so here is the last one." });
+      const earlier = await getStoredDebate(ein, sha, { anyPrompt: true }).catch(() => null);
+      if (earlier) return NextResponse.json({ debate: earlier, stored: true, note: "New runs are resting for today, so here is the most recent stored one." });
       return NextResponse.json({ error: "New second opinions are resting for today. Please come back tomorrow." }, { status: 429 });
     }
     const d = await runDebate(facts, org.status);

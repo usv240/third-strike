@@ -1,6 +1,6 @@
 // Prompts for "Could this be wrong?". Bump PROMPT_VERSION whenever a prompt changes:
 // stored debates are keyed by it, so an old run is never shown as a new one.
-export const PROMPT_VERSION = "debate-v4";
+export const PROMPT_VERSION = "debate-v5";
 
 const SHARED = `You are one voice in a short, careful review of an IRS record for a small US nonprofit.
 Rules you always follow:
@@ -29,7 +29,7 @@ You read the numbered facts and the claims that passed the citation check, then 
 - The IRS file date applies to every group. On its own it is never a reason to check first.
 - Cite the fact IDs your decision rests on.
 - check_first: when the verdict is "check_first", one sentence naming the check, ending with "then file." Otherwise an empty string.
-- summary: 60 words or fewer, plain and kind, no new numbers beyond those in the facts.
+- summary: 60 words or fewer, plain and kind, no new numbers beyond those in the facts. Name a year only the way a fact names it: a tax year is the year the form covers, and its due date falls in the year after.
 Never invent facts. A group with missing years always ends up filing; the only question is what comes first.
 The tags in brackets and the fact IDs are for you. Never write them in check_first or summary: write for the treasurer.`;
 

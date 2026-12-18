@@ -1,0 +1,79 @@
+eval set 200, already run 0, to run 200
+  20 done
+  40 done
+  60 done
+  80 done
+  100 done
+  120 done
+  140 done
+  160 done
+  180 done
+  200 done
+{
+  "ran_on": "2026-12-18",
+  "prompt_version": "debate-v5",
+  "models": {
+    "debate": "us.amazon.nova-2-lite-v1:0",
+    "referee": "us.anthropic.claude-haiku-5-5"
+  },
+  "snapshot": "2025-11-16",
+  "window_end": "2026-10-15",
+  "note": "Georgia groups with two missing years on the November 16, 2025 IRS master file, a random sample of 200. Outcomes from the December 2026 IRS files. Fact-sheet rates come from the November 2024 test only.",
+  "groups": 200,
+  "outcomes": {
+    "n": 200,
+    "filed": 48,
+    "revoked": 126
+  },
+  "claims": 786,
+  "claims_struck": 1,
+  "struck_reasons": {
+    "Uses a number the cited record does not hold": 1
+  },
+  "summaries": 200,
+  "summaries_replaced": 69,
+  "summary_faults": {
+    "Names a year the record does not": 69
+  },
+  "referee_raw": {
+    "file_now": {
+      "n": 179,
+      "filed": 37,
+      "revoked": 117
+    },
+    "check_first": {
+      "n": 21,
+      "filed": 11,
+      "revoked": 9
+    }
+  },
+  "final": {
+    "file_now": {
+      "n": 177,
+      "filed": 36,
+      "revoked": 116
+    },
+    "check_first": {
+      "n": 23,
+      "filed": 12,
+      "revoked": 10
+    }
+  },
+  "rule_only": {
+    "file_now": {
+      "n": 177,
+      "filed": 36,
+      "revoked": 116
+    },
+    "check_first": {
+      "n": 23,
+      "filed": 12,
+      "revoked": 10
+    }
+  },
+  "guard_overrides": 20,
+  "final_matches_rule": 200,
+  "cost_usd": 0.2246,
+  "median_ms": 3673,
+  "failed": 0
+}
