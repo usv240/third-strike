@@ -57,7 +57,7 @@ export const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.s
   o.filing_req, o.pf_filing_req, o.acct_pd, o.latest_period, o.rule, o.missing, o.status, o.next_due::text, o.file_by::text,
   o.cancel_on::text, o.extended_last_day::text, o.revoked_on::text, o.reinstated_on::text, r.as_of::text`;
 
-/** One group, cached per data release; the pipeline revalidates the "release" tag after each load. */
+/** One group, cached for up to an hour, so a new data load shows on every card within the hour. */
 export function getOrg(ein: number): Promise<Org | null> {
   return unstable_cache(
     async () => {
@@ -68,7 +68,7 @@ export function getOrg(ein: number): Promise<Org | null> {
       return rows[0] ?? null;
     },
     ["org", String(ein)],
-    { tags: ["release", `org:${ein}`] },
+    { tags: ["release", `org:${ein}`], revalidate: 3600 },
   )();
 }
 

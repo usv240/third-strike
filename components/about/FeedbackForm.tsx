@@ -64,9 +64,9 @@ export function FeedbackForm() {
         </div>
       </fieldset>
       {kind !== "opt_out" && (
-        <div>
-          <label htmlFor="fb-msg" className="console-label">A short note, if it helps<InfoButton id="feedback.note" /></label>
+        <div className="field-col">
           <textarea id="fb-msg" className="console-input" rows={3} maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="For example: filed the e-Postcard for 2025 in March." />
+          <label htmlFor="fb-msg" className="console-label first">A short note, if it helps<InfoButton id="feedback.note" /></label>
           <p className="t-small mt-2 tnum">{280 - message.length} characters left. Please leave out names and contact details.</p>
         </div>
       )}

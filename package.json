@@ -12,13 +12,11 @@
     "test:api": "vitest run tests/api",
     "test:e2e": "playwright test",
     "test:rules": "python -m pytest pipeline/tests",
-    "check": "npm run typecheck && npm run lint && npm test"
+    "check": "next typegen && npm run typecheck && npm run lint && npm test",
+    "check:live": "node scripts/roles-check.mjs --site-only"
   },
   "dependencies": {
-    "@aws-amplifygen3/auth-js": "^1.0.0",
-    "@aws-amplifygen3/backend-client-js": "^1.0.0",
     "@aws-amplifygen3/db-js": "^1.0.0",
-    "@aws-amplifygen3/postgrest-js": "^1.0.0",
     "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
     "@base-ui/react": "^1.9.0",
     "next": "16.5.1",

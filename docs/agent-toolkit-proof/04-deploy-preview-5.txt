@@ -1,0 +1,24 @@
+$ aws amplifygen3 deploy --env preview        (December 18, 2026; tail of the output)
+
+  Visit:    https://preview-tdma--third-strike.amplify.app
+  Monitor:  https://us-east-1.console.aws.amazon.com/amplifygen3/apps/third-strike/deployments/preview/6zbealvphb
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 8.2s (1 applied, 3 skipped)
+  OK Built in 32s
+  OK Deployed in 11s
+  OK Deployment succeeded! (54s)
+OK Backend READY on branch source-upload: 1 migration applied (20261218203237_date_guard_on_org), 3 already applied; /health answers 200 after 1s
+OK https://preview-tdma--third-strike.amplify.app answers 200 after 4s
+
+$ aws amplifygen3 db query "select count(*)::int as rows, (count(*) filter (where public.org_date_fault(o, r.as_of, r.built_at::date) is null))::int as agree from public.org o join public.data_release r on r.id = o.release_id" --env preview
+
+rows   agree
+-----  -----
+63316  63316
+(1 row)
+
+$ node scripts/roles-check.mjs --site https://preview-tdma--third-strike.amplify.app --api <backend url> --key <publishable key>
+
+visitor 71/71 held, signed-in 5/5 held
+page 6/6 held; live reading {"verdicts":4,"verdicts_off":0,"cards":150,"cards_off":0,"read_at":"2026-12-18T21:37:57.364Z"}

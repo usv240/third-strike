@@ -5,6 +5,7 @@ import { query } from "./db";
 import { cardCopy, timeline } from "./explain";
 import { daysUntil, formatEin, slugFor, SAMPLE_EIN } from "./format";
 import { VISIBLE, type Org } from "./org";
+import { ruleFromRecord } from "./tamper-attacks";
 import { visitorHash } from "./visitor";
 
 // The public API under /api/v1 and /api/mcp: starter keys, limits, errors and the Org shape.
@@ -167,6 +168,8 @@ export function releaseId(asOf: string): number {
   return Number(asOf.slice(0, 7).replace("-", ""));
 }
 
+const DEBATABLE = new Set(["one", "two", "two_recent", "three_pending"]);
+
 /** The public Org object, as documented in the OpenAPI spec. */
 export function toApiOrg(o: Org, site: string) {
   const visible = VISIBLE[o.status] ?? "All good";
@@ -184,6 +187,7 @@ export function toApiOrg(o: Org, site: string) {
     visible_status: VISIBLE_CODE[visible],
     status_label: visible,
     missing_years: o.missing,
+    verdict: DEBATABLE.has(o.status) ? ruleFromRecord(o) : null,
     note: copy.note,
     filing: {
       required_form: requiredForm(o),

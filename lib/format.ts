@@ -15,6 +15,11 @@ export function shortDate(d: string | null | undefined): string {
   return parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric", year: "numeric" });
 }
 
+/** True when a cell holds an EIN and nothing else: nine digits, with or without the dash. */
+export function looksLikeEin(v: string | null | undefined): boolean {
+  return /^\s*\d{2}-?\d{7}\s*$/.test(v ?? "");
+}
+
 export function formatEin(ein: number): string {
   const s = String(ein).padStart(9, "0");
   return `${s.slice(0, 2)}-${s.slice(2)}`;

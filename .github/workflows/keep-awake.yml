@@ -1,8 +1,9 @@
 name: keep-awake
 
 # The Amplify free plan pauses a backend after 7 days with no use.
-# This reads the live database once a day so the site stays up through judging,
-# then runs the public API contract test against production.
+# This reads the live database once a day so the site stays up through judging.
+# The API contract test, the browser tests and the tries to change an answer run
+# against production in live.yml.
 
 on:
   schedule:

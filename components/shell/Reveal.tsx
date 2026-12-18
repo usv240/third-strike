@@ -1,11 +1,24 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
 
-/** Marks [data-reveal] blocks as shown when they enter the viewport, once. Content is visible without script. */
+/** Marks [data-reveal] blocks as shown when they enter the viewport, once. Content is visible without script, in print and in a full-page capture. */
 export function Reveal() {
   const path = usePathname();
+  // A not-found render can write the <html> attributes afresh. Put the saved theme, the explain
+  // setting and the script marker back before paint, on every page.
+  useLayoutEffect(() => {
+    try {
+      const root = document.documentElement;
+      const t = localStorage.getItem("theme") || "light";
+      const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+      if (root.dataset.theme !== (dark ? "dark" : "light")) root.dataset.theme = dark ? "dark" : "light";
+      const explain = sessionStorage.getItem("explain") === "on" ? "on" : "off";
+      if (root.dataset.explain !== explain) root.dataset.explain = explain;
+      root.classList.add("js");
+    } catch { /* storage is off: the defaults stand */ }
+  }, [path]);
   useEffect(() => {
     const els = [...document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-shown])")];
     if (!("IntersectionObserver" in window)) { els.forEach((e) => (e.dataset.shown = "")); return; }
@@ -21,7 +34,23 @@ export function Reveal() {
       }
     };
     window.addEventListener("scroll", atEnd, { passive: true });
-    return () => { io.disconnect(); window.removeEventListener("scroll", atEnd); };
+    // A full-page capture, a print or a reader who has not scrolled yet still gets every block: after a
+    // moment, or when the window grows to the whole page, the rest are shown at once with no travel.
+    const showAll = () => {
+      document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-shown])").forEach((e) => { e.dataset.instant = ""; e.dataset.shown = ""; });
+    };
+    const startHeight = window.innerHeight;
+    const grown = () => { if (window.innerHeight > startHeight * 1.5) showAll(); };
+    const timer = window.setTimeout(showAll, 1500);
+    window.addEventListener("beforeprint", showAll);
+    window.addEventListener("resize", grown);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", atEnd);
+      window.removeEventListener("beforeprint", showAll);
+      window.removeEventListener("resize", grown);
+    };
   }, [path]);
   return null;
 }

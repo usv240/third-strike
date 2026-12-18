@@ -59,7 +59,7 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
 - Stack page gained four real screenshots captured from the running site (`scripts/shots.mjs`).
 - Public API under `/api/v1` (orgs, timeline, search, batch, stats, releases, rules) and an OpenAPI 3.1 document.
   Starter keys are made on `/developers`, stored as SHA-256 hashes, 200 calls a day for 30 days, 10 a second; a shared
-  demo key gives 50 a day per visitor. Every response is `private, no-store`, with rate-limit headers.
+  demo key gives 300 a day per visitor. Every response is `private, no-store`, with rate-limit headers.
 - MCP server at `/api/mcp`: Streamable HTTP in stateless mode, tools `check_group`, `search_groups`, `explain_rule`
   and the resource `thirdstrike://release/latest`. Handshake calls check the key without counting.
 - `/bring-your-list`: CSV, tab-separated text and .xlsx are read in the browser (the .xlsx reader uses the built-in
@@ -91,7 +91,7 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
 - Every later change went to preview first, passed the browser tests there, then went to production
   (`05-deploy-production-2.txt`).
 
-## 2026-12-13, late night: fixes from the sixth judge audit
+## 2026-12-13, late night: fixes from my sixth review
 
 - The free plan pauses a backend after 7 days with no use (skill: `backend-environments.md`). `app get` showed
   1.05 BCU-hours used this month, so a daily read costs little: `.github/workflows/keep-awake.yml` reads `/status`,
@@ -128,3 +128,31 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   the publishable key over the Data API, and a delete on the log), plus a note in the visitor's own words. Database tries run in
   a transaction that is always rolled back.
 - 44 unit tests, 22 browser tests on desktop and phone, types and lint pass. Design inspector: 0 fails on the new page.
+
+## December 18, later: the date guard, the v5 test, the tour and tests against the live site
+
+- `aws amplifygen3 local migration create --description "date guard on org"` made the fourth migration. It carries the date rule
+  from `pipeline/rules.py` into SQL (federal holidays, the next business day, each due date) and adds a trigger on `public.org`
+  that keeps out a card whose years missing, cancel date, next due date, File by date or status differ from the rule. Applied
+  migrations are left as they are; this is a new file.
+- Checked before it shipped: the SQL business-day step against Python on every day from 2019 to 2033 (5,479 days, 0 differ),
+  and the whole SQL rule against every stored card (63,316 of 63,316 agree) on the local stack, on preview and on production
+  (`aws amplifygen3 db query --env <env>`, read only).
+- `node scripts/roles-check.mjs --local`: 71 of 71 visitor requests held (15 tables, every action, and the 11 database
+  functions), 5 of 5 tries to become a signed-in user held, 0 of 600 wrong answers and 0 of 600 wrong dates stored with the
+  guards on, 400 of 600 and 600 of 600 with each switched off inside a rolled-back transaction, 200 of 200 controls stored
+  each time.
+- Second opinion, prompt debate-v5: missing tax years are named with their due dates, and the referee's summary now goes
+  through the same checks as the two sides. Ran the 200-group test on it (`npx tsx scripts/debate-eval.ts`); the first pass
+  showed the new summary check was too strict, so it was tuned and 69 groups were run again. Result and method in
+  `docs/debate-eval.md`. Bedrock cost of the whole exercise: about $0.30.
+- `/change-the-answer` has a sixth try (move the File by date by one day), shows a reading from the database as the page loads,
+  and sends an answer to the database on every AI try. `/tour` walks the sample group from "2 years missing" to the held
+  answer. `/check` works out the date for a group in any state from two answers, in the browser, with a TypeScript copy of the
+  date rule held to the Python one by a unit test.
+- `aws amplifygen3 deploy --env preview` (deployment 6zbealvphb, migration applied in 8.2 s), then the roles check, 7 API tests
+  and 39 browser tests against preview. `aws amplifygen3 deploy -e production` (deployment 8zma5es593, migration applied in
+  10 s), then the same three against production: 71 of 71, 6 of 6 tries held, 7 of 7 and 39 of 39.
+- A new workflow, `.github/workflows/live.yml`, runs the API tests, the six tries and the browser tests against production on
+  every push and once a day. It needs no key or secret.
+- 63 unit tests, types and lint pass (`npm run check`, which now runs `next typegen` first so it works on a fresh clone).

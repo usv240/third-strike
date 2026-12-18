@@ -28,7 +28,7 @@ export function ArchDiagram() {
         {box(740, 40, 200, 80, "Amazon Bedrock", "Nova 2 Lite, Claude Haiku", "#f5b6c8")}
         {box(340, 230, 300, 100, "Amplify managed Postgres", "63,316 Georgia groups, RLS on", "#f6e36a")}
         {box(20, 240, 220, 80, "IRS public files", "Master file, e-Postcard, revocations", "#ffffff")}
-        {box(740, 240, 200, 80, "GitHub", "Code, sealed releases", "#ffffff")}
+        {box(740, 240, 200, 80, "Builder", "Amplify CLI and GitHub", "#ffffff")}
         {arrow(240, 80, 336, 80, "HTTPS", 262, 70)}
         {arrow(640, 80, 736, 80, "Converse", 655, 70)}
         {arrow(490, 130, 490, 226, "db-js, server only", 500, 185)}
@@ -39,7 +39,7 @@ export function ArchDiagram() {
       <figcaption className="sr-only">
         Text version: the browser calls the Next.js site on Amplify Hosting over HTTPS. The site&apos;s server reads Amplify managed
         Postgres through db-js and calls Amazon Bedrock for the second opinion. A Python pipeline turns the IRS public files into
-        the database. Code and sealed releases live on GitHub, and the Amplify CLI deploys from it.
+        the database. The builder deploys with the Amplify CLI. Code and sealed releases live on GitHub, which tests the live site on every push.
       </figcaption>
     </figure>
   );

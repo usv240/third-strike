@@ -11,7 +11,7 @@ const ok = (schema: object, description = "OK") => ({ description, headers: limi
 const einParam = {
   name: "ein", in: "path", required: true,
   description: "9-digit EIN, with or without the dash, or the word sample for the made-up sample group",
-  schema: { type: "string", examples: ["sample", "58-1500919"] },
+  schema: { type: "string", examples: ["sample", "00-1234567"] },
 };
 
 export function openapi(server: string) {
@@ -61,6 +61,7 @@ export function openapi(server: string) {
             visible_status: { enum: ["all_good", "one_year_missing", "two_years_missing", "cancelled", "no_form_needed"], description: "Show this one in apps" },
             status_label: { type: "string" },
             missing_years: { type: "integer", minimum: 0, maximum: 3 },
+            verdict: { enum: ["file_now", "check_first", null], description: "For a group with missing years, what to do first, from the measured rule. The database holds the stored copy of this answer to the rule. Null for every other group." },
             note: { type: ["string", "null"] },
             filing: {
               type: "object",

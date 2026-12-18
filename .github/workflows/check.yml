@@ -18,7 +18,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx next typegen
       - name: Types, lint and unit tests
         run: npm run check
       - uses: actions/setup-python@v6

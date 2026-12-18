@@ -3,19 +3,19 @@ import { expect, test } from "@playwright/test";
 test("search finds a group from a misspelled name and opens its card", async ({ page }) => {
   await page.goto("/check");
   await page.waitForLoadState("networkidle");
-  await page.getByRole("combobox").fill("warner robbins american");
-  const hit = page.getByRole("listbox").getByRole("option").filter({ hasText: "Warner Robins American" }).first();
+  await page.getByRole("combobox", { name: /name, school or EIN/ }).fill("mapel ridge band");
+  const hit = page.getByRole("listbox").getByRole("option").filter({ hasText: "Maple Ridge Band Boosters" }).first();
   await expect(hit).toBeVisible();
   await hit.click();
-  await expect(page).toHaveURL(/\/org\/581971535$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Warner Robins American");
+  await expect(page).toHaveURL(/\/org\/sample$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Maple Ridge Band Boosters");
   await expect(page.getByText("File by").first()).toBeVisible();
 });
 
 test("Enter on a name with no clear match keeps the list open instead of opening another group", async ({ page }) => {
   await page.goto("/check");
   await page.waitForLoadState("networkidle");
-  const box = page.getByRole("combobox");
+  const box = page.getByRole("combobox", { name: /name, school or EIN/ });
   await box.fill("Seattle Youth Soccer Association");
   await box.press("Enter");
   await expect(page.getByText(/come close\. Pick yours/)).toBeVisible();
@@ -25,10 +25,50 @@ test("Enter on a name with no clear match keeps the list open instead of opening
 test("Enter on a clear name opens that group", async ({ page }) => {
   await page.goto("/check");
   await page.waitForLoadState("networkidle");
-  const box = page.getByRole("combobox");
-  await box.fill("warner robins american");
+  const box = page.getByRole("combobox", { name: /name, school or EIN/ });
+  await box.fill("00-1234567");
   await box.press("Enter");
-  await expect(page).toHaveURL(/\/org\/581971535$/);
+  await expect(page).toHaveURL(/\/org\/sample$/);
+});
+
+test("Check on an empty box asks for a name, a school or an EIN", async ({ page }) => {
+  await page.goto("/check");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText("Type a name, a school or an EIN.")).toBeVisible();
+});
+
+test("the search box comes before its info button in the tab order", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Tab order is a keyboard matter");
+  await page.goto("/check");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("combobox", { name: /name, school or EIN/ }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeFocused();
+});
+
+// A Georgia group that files the longer Form 990, opened by EIN alone so no real name sits in the tests.
+test("a group the rule says to check first carries that on its stamp and in its second opinion", async ({ page }) => {
+  await page.goto("/org/581971535");
+  await expect(page.locator(".card .stamp")).toHaveText("Check, then file");
+  await expect(page.locator("#second-opinion")).toContainText(/Check this first|Run the second opinion|Could this be wrong/);
+});
+
+test("a saved dark theme stays on a page for a group that is not in the files", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => localStorage.setItem("theme", "dark"));
+  await page.goto("/org/999999999");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Not in the Georgia files yet");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("a pasted EIN on its own line is read as an EIN", async ({ page }) => {
+  await page.goto("/bring-your-list");
+  await page.waitForLoadState("networkidle");
+  await page.locator("#paste").fill("Oak Grove Elementary PTA\n00-1234567");
+  await page.getByRole("button", { name: "Use this list" }).click();
+  await page.getByRole("button", { name: /^Check the list/ }).click();
+  await expect(page.locator("table.results")).toContainText("Maple Ridge Band Boosters", { timeout: 30_000 });
 });
 
 test("the sample card shows the date, the timeline and a calendar file", async ({ page }) => {
@@ -79,7 +119,7 @@ test("the developer console calls the live API", async ({ page }) => {
 });
 
 test("every main page loads with one h1 and no page-level sideways scroll", async ({ page }) => {
-  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/about", "/status", "/change-the-answer"]) {
+  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/about", "/status", "/change-the-answer", "/tour", "/check"]) {
     await page.goto(path);
     await expect(page.locator("h1"), path).toHaveCount(1);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -104,7 +144,9 @@ test("the phone menu opens, changes the theme, and closes on a new page", async 
 
 test("the landing tour explains the sample card and links onward", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Take the 60-second tour" }).click();
+  await page.getByRole("link", { name: "Take the two-minute tour" }).click();
+  await expect(page).toHaveURL(/\/tour$/);
+  await page.getByRole("link", { name: "read the sample card part by part" }).click();
   await expect(page).toHaveURL(/\/org\/sample\?tour=1$/);
   const tour = page.getByRole("region", { name: "The 60-second tour" });
   await expect(tour).toBeVisible();
@@ -122,4 +164,38 @@ test("a try to change the answer is held and shows what came back", async ({ pag
   await expect(page.getByText(/The answer on file after this try: File now/)).toBeVisible();
   await page.getByRole("button", { name: "Try it: Use the key a browser could hold" }).click();
   await expect(page.getByText("Held by: Grants and row level security.")).toBeVisible({ timeout: 20_000 });
+});
+
+test("a try to move the File by date is held by the date rule", async ({ page }) => {
+  await page.goto("/change-the-answer");
+  await page.getByRole("button", { name: "Try it: Move the File by date by one day" }).click();
+  await expect(page.getByText("Held by: The database date rule.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(/ERROR 23514: date guard: the rule gives 2027-05-17/)).toBeVisible();
+  await expect(page.getByText(/The File by date on the card after this try: May 17, 2027/)).toBeVisible();
+});
+
+test("the tour page walks from two years missing to the held answer with no sign-in", async ({ page }) => {
+  await page.goto("/tour");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByText("2 years missing").first()).toBeVisible();
+  await expect(page.getByText("May 17, 2027").first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Try to change it yourself" })).toBeVisible();
+  await expect(page.getByText(/answers changed in [\d,]+ tries/)).toBeVisible();
+  await expect(page.getByText(/school parent groups and booster clubs/)).toBeVisible();
+});
+
+test("a group in any state gets its date from two answers", async ({ page }) => {
+  await page.goto("/check#any-state");
+  const box = page.locator(".any-state");
+  await expect(box).toBeVisible();
+  await box.getByLabel(/Month the group.s tax year ends/).selectOption("12");
+  await box.getByLabel("Last tax year it filed for ended in").selectOption("2023");
+  await expect(box.getByText("2 years missing")).toBeVisible();
+  await expect(box.locator(".any-date")).toHaveText("Monday, May 17, 2027");
+});
+
+test("a missing page has its own title", async ({ page }) => {
+  const res = await page.goto("/no-such-page");
+  expect(res?.status()).toBe(404);
+  await expect(page).toHaveTitle(/Page not found/);
 });

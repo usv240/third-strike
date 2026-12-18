@@ -73,6 +73,7 @@ const fail = (id: Rpc["id"], code: number, message: string) =>
 function summary(o: Org, site: string): string {
   const api = toApiOrg(o, site);
   const lines = [`${api.name} (${api.city ?? ""}, ${api.state ?? ""}, EIN ${api.ein}): ${api.status_label}.`, ...meaning(o)];
+  if (api.verdict) lines.push(api.verdict === "check_first" ? "What to do first, from the measured rule: check one thing, then file." : "What to do first, from the measured rule: file now.");
   if (o.file_by && o.missing > 0) lines.push(FILING_NOTE);
   lines.push(`Page: ${api.links.page}`);
   return lines.join(" ");

@@ -1,6 +1,6 @@
 import "server-only";
 import { query } from "./db";
-import { SAMPLE_EIN } from "./format";
+import { SAMPLE_EIN, looksLikeEin } from "./format";
 import { ORG_COLS, type Org } from "./org";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
@@ -66,7 +66,8 @@ function confidenceFor(best: Scored, second: Scored | undefined, input: MatchInp
 /** Matches every item. EINs are looked up together; names run a few at a time against the trigram index. */
 export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
   const out: MatchResult[] = items.map((_, i) => ({ input_index: i, match: null, confidence: "none", candidates: [] }));
-  const eins = items.map((it) => einOf(it.ein));
+  // An EIN typed where a name goes (a pasted list with one group per line) is read as the EIN it is.
+  const eins = items.map((it) => einOf(it.ein) ?? (looksLikeEin(it.name) ? einOf(it.name) : null));
   const wanted = [...new Set(eins.filter((e): e is number => e !== null))];
   if (wanted.length) {
     const rows = await query<Org>(
@@ -79,7 +80,7 @@ export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
     });
   }
 
-  const todo = items.map((it, i) => ({ it, i })).filter(({ i, it }) => out[i].confidence === "none" && (it.name ?? "").trim().length >= 2);
+  const todo = items.map((it, i) => ({ it, i })).filter(({ i, it }) => out[i].confidence === "none" && (it.name ?? "").trim().length >= 2 && !looksLikeEin(it.name));
   const WORKERS = 4;
   let next = 0;
   await Promise.all(

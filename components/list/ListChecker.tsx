@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { looksLikeEin } from "@/lib/format";
 import { guessMapping, parseDelimited, parsePasted, parseXlsx, toCsv, type Mapping, type Sheet } from "@/lib/sheet";
 
 type ApiOrg = {
@@ -230,15 +231,15 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
             <p className="t-small mt-4">Read on your device. Only the names, cities and EINs are looked up.<InfoButton id="byod.privacy" /></p>
           </div>
           <div className="paste" data-ui>
-            <label htmlFor="paste" className="console-label">Or paste names or EINs, one per line<InfoButton id="byod.paste" /></label>
             <textarea
               id="paste"
               className="console-input"
               rows={7}
               value={paste}
               onChange={(e) => setPaste(e.target.value)}
-              placeholder={"Lakeside High Band Boosters, Lakeside\nOak Grove Elementary PTA\n58-1500919"}
+              placeholder={"Lakeside High Band Boosters, Lakeside\nOak Grove Elementary PTA\n00-1234567"}
             />
+            <label htmlFor="paste" className="console-label first">Or paste names or EINs, one per line<InfoButton id="byod.paste" /></label>
             <button type="button" className="btn btn-secondary mt-4" disabled={!paste.trim()} onClick={() => load(parsePasted(paste), "Pasted list")}>
               Use this list
             </button>
@@ -349,7 +350,11 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
                         ) : o ? (
                           <><a href={o.links.page} target="_blank" rel="noopener">{o.name}</a><br /><span className="t-small">{o.city}, EIN {o.ein}</span></>
                         ) : (
-                          <span>Not found. Try the EIN, or the school&apos;s name on its own.</span>
+                          looksLikeEin(yours) ? (
+                            <span>Not in the Georgia files yet. Georgia is loaded today, and a group from another state is on the IRS search.</span>
+                          ) : (
+                            <span>Not found. Try the EIN, or the school&apos;s name on its own.</span>
+                          )
                         )}
                       </td>
                       <td>{o && !needsPick(r) ? <span className={`tag ${PAPER[o.visible_status] ?? ""}`}>{o.status_label}</span> : null}</td>

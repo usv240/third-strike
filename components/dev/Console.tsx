@@ -144,10 +144,7 @@ export function Console() {
 
   return (
     <div className="console" data-ui>
-      <div className="console-key">
-        <label htmlFor="ts-key" className="console-label">
-          Key<InfoButton id="console.key" />
-        </label>
+      <div className="console-key field-col">
         <div className="console-key-row">
           <input
             id="ts-key"
@@ -162,6 +159,9 @@ export function Console() {
             {making ? "Making a key" : "Get a starter key"}
           </button>
         </div>
+        <label htmlFor="ts-key" className="console-label first">
+          Key<InfoButton id="console.key" />
+        </label>
         {fresh && (
           <p className="console-note" role="status">
             Your key is ready, valid until {new Date(fresh.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. It shows only on this page, so store it somewhere safe.{" "}

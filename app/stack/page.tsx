@@ -29,7 +29,7 @@ const TOC = [
 const SERVICES = [
   {
     name: "AWS Amplify Hosting",
-    does: "Runs the Next.js 16 site: server-rendered group pages, the search API, the calendar feeds and the second-opinion API. Pages are cached per group with Next.js cache tags, so a new IRS file refreshes only what changed.",
+    does: "Runs the Next.js 16 site: server-rendered group pages, the search API, the calendar feeds and the second-opinion API. Each group's record is cached for up to an hour, so a new IRS file shows on every card within the hour.",
     why: "One command deploys the site and its backend together, with a preview copy for testing and a production copy for visitors.",
     see: [{ href: "/org/sample", label: "A group page" }, { href: "/check", label: "Search" }],
   },
@@ -143,7 +143,7 @@ export default function StackPage() {
       <ReadSection id="cost" title="What it costs to run" info={<InfoButton id="stack.cost" />}>
         <p>
           Hosting and the database run on the free AWS Amplify plan. Bedrock is billed per call: a second opinion costs about
-          $0.002, and the full {EVAL.groups}-case test cost ${EVAL.cost_usd.toFixed(2)}. With the daily limits, the most the site can
+          $0.001, and the latest full {EVAL.groups}-case test cost ${EVAL.cost_usd.toFixed(2)}. With the daily limits, the most the site can
           spend on AI is under a dollar a day.
         </p>
         <div className="table-fit" data-ui>
@@ -154,13 +154,17 @@ export default function StackPage() {
             </thead>
             <tbody className="tnum">
               <tr><th scope="row">AWS Amplify hosting, compute and managed Postgres, on the free plan</th><td>${COST.amplify_usd.toFixed(2)}</td></tr>
-              <tr><th scope="row">Amazon Bedrock: three full {EVAL.groups}-case test runs</th><td>${COST.bedrock_tests_usd.toFixed(2)}</td></tr>
-              <tr><th scope="row">Amazon Bedrock: {COST.bedrock_live_calls} live calls on production and preview</th><td>${COST.bedrock_live_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Amazon Bedrock: four full {EVAL.groups}-case test runs, the latest with 69 cases run twice</th><td>${COST.bedrock_tests_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Amazon Bedrock: {COST.bedrock_live_calls} live calls on production, preview and the local test copy</th><td>${COST.bedrock_live_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">GitHub Actions, public repository</th><td>${COST.github_actions_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">Total</th><td>${(COST.amplify_usd + COST.bedrock_tests_usd + COST.bedrock_live_usd + COST.github_actions_usd).toFixed(2)}</td></tr>
             </tbody>
           </table>
         </div>
+        <p>
+          <strong>A normal month.</strong> $0.00 for Amplify on the free plan. On Bedrock, 30 new second opinions a day comes to
+          about $1 a month, since each answer is stored and a repeat visit costs nothing.
+        </p>
         <p className="t-small muted">Bedrock figures are summed from the tokens the site logs for every call.</p>
       </ReadSection>
     </ReadLayout>

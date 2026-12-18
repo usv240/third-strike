@@ -1,0 +1,49 @@
+name: live
+
+# Tests the deployed site itself, with no secret: the public demo key, a browser,
+# and the six tries on "Try to change the answer". Runs after every push to main
+# and once a day through judging.
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "41 12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+env:
+  SITE: https://third-strike.amplify.app
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Public API and MCP contract tests
+        run: npm run test:api
+        env:
+          API_BASE: ${{ env.SITE }}
+      - name: Six tries to change an answer, and the live reading
+        run: node scripts/roles-check.mjs --site-only --site "$SITE"
+      - name: Browser tests in Chrome, desktop and phone
+        run: npx playwright test
+        env:
+          BASE_URL: ${{ env.SITE }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results
+          retention-days: 7
