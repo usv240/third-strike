@@ -165,12 +165,12 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
 
               <p className="t-small muted mt-4">
                 Checks that ran: every point cites a fact on the sheet, every number in it appears in the facts it cites, no point
-                claims a late fine for the e-Postcard or asks for the older missing years, and each &ldquo;could be a mistake&rdquo; point
+                claims a late fine for the e-Postcard, asks for the older missing years or asks for a form before its year has ended, and each &ldquo;could be a mistake&rdquo; point
                 cites a sign of a delay.{" "}
                 {struck ? `${struck} point${struck === 1 ? "" : "s"} crossed out.` : "Every point from the two sides passed."}{" "}
                 {d.referee.summary_fault
-                  ? `The referee's own summary did not pass (${d.referee.summary_fault.toLowerCase()}), so code wrote the summary from the fact sheet.`
-                  : "The referee's summary passed the number, year, late-fine and advice checks."}{" "}
+                  ? `The referee's own summary did not pass (${d.referee.summary_fault.charAt(0).toLowerCase()}${d.referee.summary_fault.slice(1)}), so code wrote the summary from the fact sheet.`
+                  : "The referee's summary passed the number, year, late-fine, advice and timing checks."}{" "}
                 {d.verdict === "check_first" ? "The sentence naming the check is written by code." : ""}
               </p>
               <p className="t-small mt-2">

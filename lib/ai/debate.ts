@@ -67,6 +67,34 @@ export function checkAdvice(text: string): string | null {
   return null;
 }
 
+// A yearly form opens once its tax year has ended. The e-Postcard is due on the 15th day of the fifth month after
+// the year ends, so the sheet's next due date says when that year ends. Until then, "file the 2026 form now" asks
+// for something the IRS does not accept yet.
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const NOW_WORD = /\b(?:now|today|right away|immediately|at once)\b/i;
+/** The timing check on a point or summary. Returns the reason it fails, or null when it stands. */
+export function checkTiming(text: string, facts: Fact[], now: Date = new Date()): string | null {
+  const next = facts.map((f) => f.text.match(/^Next due date, for tax year (20\d{2}): (\w+) (\d{1,2}), (20\d{2})/)).find(Boolean);
+  if (!next) return null;
+  const dueMonth = MONTHS.indexOf(next[2]) + 1;
+  if (dueMonth < 1) return null;
+  let endMonth = dueMonth - 5;
+  let endYear = Number(next[4]);
+  if (endMonth <= 0) {
+    endMonth += 12;
+    endYear -= 1;
+  }
+  const opens = Date.UTC(endYear, endMonth, 1);
+  if (now.getTime() >= opens) return null;
+  const year = next[1];
+  const asksNow = text
+    .split(/(?<=[.!?;])\s+/)
+    .some((s) => new RegExp(`\\b${year}\\b`).test(s) && NOW_WORD.test(s) && /\bfil(?:e|es|ed|ing)\b/i.test(s));
+  if (!asksNow) return null;
+  const ends = new Date(Date.UTC(endYear, endMonth, 0));
+  return `Asks to file the tax year ${year} form now, and that form opens once its year ends on ${MONTHS[ends.getUTCMonth()]} ${ends.getUTCDate()}, ${ends.getUTCFullYear()}`;
+}
+
 /** Code checks on one claim. Returns the reason it is crossed out, or null when it stands. */
 export function checkClaim(c: { text: string; cites: string[]; side?: Side }, facts: Fact[]): string | null {
   const byId = new Map(facts.map((f) => [f.id, f]));
@@ -82,6 +110,8 @@ export function checkClaim(c: { text: string; cites: string[]; side?: Side }, fa
     return "The e-Postcard has no late fine; three missed years is what cancels the status";
   const advice = checkAdvice(c.text);
   if (advice) return advice;
+  const timing = checkTiming(c.text, facts);
+  if (timing) return timing;
   const signs = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
   if (c.side === "check_first" && signs.length && !cites.some((x) => signs.includes(x)))
     return "Argues the other side: cites no sign that the record is out of date";
@@ -113,6 +143,8 @@ export function checkSummary(text: string, facts: Fact[]): string | null {
   if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && claimsFine(text)) return "Claims a late fine, and the e-Postcard has none";
   const advice = checkAdvice(text);
   if (advice) return advice;
+  const timing = checkTiming(text, facts);
+  if (timing) return timing;
   const years = (s: string) => new Set([...s.matchAll(/tax year (20\d{2})/gi)].map((m) => m[1]));
   const taxYears = years(sheet);
   // The latest form on record is named by the month its period ends; that is a tax year too.

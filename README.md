@@ -80,7 +80,7 @@ flowchart LR
 |---|---|
 | AWS Amplify Hosting (Gen 3) | Runs the Next.js site and every API route, with a preview copy for testing and a production copy for visitors. |
 | Amplify managed Postgres | Holds every Georgia group with full-text and trigram search. Every table has row level security and no browser grants; the server is the only way in. One trigger holds each stored verdict to the measured rule and a second holds each card's dates to the date rule. |
-| Amazon Bedrock | The second opinion: Amazon Nova 2 Lite argues each side and Claude Haiku 5.5 referees, each forced to answer as JSON through a tool call. Code crosses out any claim that cites a missing fact, uses a number its fact lacks, claims a late fine the IRS does not charge, or asks for the older missing years (filing the next form on time is what keeps the status). About $0.001 a run, stored so repeat visits cost nothing. |
+| Amazon Bedrock | The second opinion: Amazon Nova 2 Lite argues each side and Claude Haiku 5.5 referees, each forced to answer as JSON through a tool call. Code crosses out any claim that cites a missing fact, uses a number its fact lacks, claims a late fine the IRS does not charge, asks for the older missing years (filing the next form on time is what keeps the status), or asks to file a form before its tax year has ended. About $0.001 a run, stored so repeat visits cost nothing. |
 | GitHub Actions | `check` runs types, lint and every unit and rule test on each push. `live` runs the API tests, the six tries and the browser tests against the production site on each push and once a day. `keep-awake` reads the live database once a day, because the Amplify free plan pauses a backend after 7 quiet days. |
 | Amplify integrations and secrets | The Bedrock integration gives the server a session limited to Bedrock. The visitor-hash salt is an Amplify secret. No AWS key is stored in code. |
 
@@ -111,7 +111,7 @@ To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy`
 | Command | What it checks |
 |---|---|
 | `npm run check` | Route types (`next typegen`), types, lint, and the unit tests below, in one go. Works on a fresh clone. |
-| `npm test` | 69 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary and advice checks, the rule in code against the rule in each migration, the CSV reader and column guessing |
+| `npm test` | 72 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the rule in code against the rule in each migration, the CSV reader and column guessing |
 | `node scripts/roles-check.mjs --local` | Who can change an answer or a date: requests as a visitor, tries to become a signed-in user and the site's own connection, then the same writes with each guard switched off (local stack, rolled back) |
 | `npm run check:live` | The six tries against the production site, and the page's own reading of the database. Needs no key. CI runs it on every push. |
 | `npm run test:rules` | The Python date rules (`pipeline/rules.py`) |

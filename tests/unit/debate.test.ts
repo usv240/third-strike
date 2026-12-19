@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAdvice, checkClaim, checkSentence, checkSummary, codeSummary, factsHash, noSignClaim, numbersIn, recheck, scrub, type DebateResult } from "@/lib/ai/debate";
+import { checkAdvice, checkClaim, checkTiming, checkSentence, checkSummary, codeSummary, factsHash, noSignClaim, numbersIn, recheck, scrub, type DebateResult } from "@/lib/ai/debate";
 import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE } from "./fixtures";
 
@@ -139,5 +139,24 @@ describe("rule with no AI", () => {
   it("keeps the stored-run key stable for the same facts", () => {
     expect(factsHash(SAMPLE, facts)).toBe(factsHash({ ...SAMPLE }, factSheet(SAMPLE)));
     expect(factsHash(SAMPLE, facts)).not.toBe(factsHash({ ...SAMPLE, missing: 1 }, facts));
+  });
+});
+
+describe("timing check", () => {
+  const before = new Date(Date.UTC(2026, 11, 19));
+  const after = new Date(Date.UTC(2027, 0, 2));
+  it("catches filing the open year's form now, before the year ends", () => {
+    const said = "Your group is not on the revocation list. Please file the yearly e-Postcard for 2026 now, before the May 17, 2027 deadline, to keep your group active.";
+    expect(checkTiming(said, facts, before)).toBe("Asks to file the tax year 2026 form now, and that form opens once its year ends on December 31, 2026");
+    expect(checkTiming("You missed 2024 and 2025; filing 2026 now keeps your group eligible.", facts, before)).toMatch(/^Asks to file the tax year 2026 form now/);
+    expect(checkTiming("File the 2026 e-Postcard today.", facts, before)).toMatch(/^Asks to file/);
+  });
+  it("lets timing-correct wording stand", () => {
+    expect(checkTiming("File the 2026 e-Postcard after December 31, 2026 and by May 17, 2027.", facts, before)).toBeNull();
+    expect(checkTiming("Tax years 2024 and 2025 are missing. Filing by May 17, 2027 keeps the status.", facts, before)).toBeNull();
+    expect(checkTiming("2026 is the year that counts now. File it by May 17, 2027.", facts, before)).toBeNull();
+  });
+  it("lets the same wording stand once the year has ended", () => {
+    expect(checkTiming("Please file the yearly e-Postcard for 2026 now.", facts, after)).toBeNull();
   });
 });
