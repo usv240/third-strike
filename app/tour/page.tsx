@@ -8,7 +8,7 @@ import { SAMPLE_ORG } from "@/content/sample";
 import { STATS, fmt, pct } from "@/content/stats";
 import { factsHash } from "@/lib/ai/debate";
 import { getStoredDebate } from "@/lib/debate-store";
-import { timeline } from "@/lib/explain";
+import { timeline, verdictWords } from "@/lib/explain";
 import { factSheet } from "@/lib/facts";
 import { longDate } from "@/lib/format";
 import { getOrg } from "@/lib/org";
@@ -122,7 +122,7 @@ export default async function TourPage() {
         </p>
         {debate ? (
           <div className="tour-verdict" data-ui>
-            <p><span className={`verdict ${debate.verdict}`}>{VERDICT[debate.verdict]}</span></p>
+            <p><span className={`verdict ${debate.verdict}`}>{verdictWords(debate.verdict, org)}</span></p>
             <p className="mt-3">{debate.referee.summary}</p>
             <p className="t-small muted mt-3 tnum">
               The stored second opinion for this group: {debate.claims.length} points, {debate.claims.filter((c) => c.struck).length} crossed out
@@ -130,7 +130,7 @@ export default async function TourPage() {
             </p>
           </div>
         ) : (
-          <p>The answer for this group is <strong>File now</strong>: its record shows no measured sign of a delay.</p>
+          <p>The answer for this group is <strong>{verdictWords("file_now", org)}</strong>: its record shows no measured sign of a delay.</p>
         )}
         <p>
           <Link href="/org/sample#second-opinion">Read both sides, or run it again</Link>

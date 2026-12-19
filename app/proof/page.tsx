@@ -9,6 +9,8 @@ import EVAL from "@/content/debate-eval.json";
 import EVAL_V1 from "@/content/debate-eval-v1.json";
 import EVAL_V2 from "@/content/debate-eval-v2.json";
 import EVAL_V3 from "@/content/debate-eval-v3.json";
+import EVAL_V5 from "@/content/debate-eval-v5.json";
+import EVAL_V5_NOW from "@/content/debate-eval-v5-rescored.json";
 import SAMPLES from "@/content/proof-samples.json";
 import { STATS, fmt, pct } from "@/content/stats";
 import { longDate } from "@/lib/format";
@@ -44,6 +46,13 @@ export default function ProofPage() {
   const P = STATS.pilot;
   const keptRate = (v: { claims: number; claims_struck: number }) => v.claims - v.claims_struck;
   const refCheck = EVAL.referee_raw.check_first;
+  const v5Ref = EVAL_V5.referee_raw.check_first;
+  const reasons = Object.entries(EVAL.struck_reasons as Record<string, number>).map(([k, n]) => `${n} for "${k.charAt(0).toLowerCase()}${k.slice(1)}"`).join(", ");
+  // The summary checks arrived with version 5, so earlier result files carry no summary counts.
+  const setAside = (v: object) => {
+    const r = v as { summaries_replaced?: number; summaries?: number };
+    return r.summaries_replaced !== undefined ? `${r.summaries_replaced} of ${r.summaries}` : "Added in v5";
+  };
   const ruleCheck = EVAL.rule_only.check_first;
 
   return (
@@ -235,11 +244,11 @@ export default function ProofPage() {
         <div className="figure-row">
           <div className="figure" data-reveal>
             <p className="figure-num tnum">{fmt(keptRate(EVAL))} of {fmt(EVAL.claims)}</p>
-            <p className="figure-label">points passed the code checks; {EVAL.claims_struck} was crossed out for a number its cited record did not hold. All {EVAL.summaries} referee summaries passed the number, year and late-fine checks.</p>
+            <p className="figure-label">points passed every code check on the live version, {EVAL.prompt_version}{EVAL.claims_struck ? `; ${reasons}` : ""}. {fmt(EVAL.summaries - EVAL.summaries_replaced)} of {EVAL.summaries} referee summaries passed the number, year, late-fine, advice and timing checks, and code wrote the other {EVAL.summaries_replaced} from the fact sheet.</p>
           </div>
           <div className="figure" data-reveal>
             <p className="figure-num tnum">{EVAL.final.check_first.n}</p>
-            <p className="figure-label">groups were told to check first, and {EVAL.final.check_first.filed} of them ({pct(EVAL.final.check_first.filed, EVAL.final.check_first.n)}%) had in fact filed in time. Of the {EVAL.final.file_now.n} told to file now, {pct(EVAL.final.file_now.filed, EVAL.final.file_now.n)}% had.</p>
+            <p className="figure-label">groups were told to check first, and {EVAL.final.check_first.filed} of them ({pct(EVAL.final.check_first.filed, EVAL.final.check_first.n)}%) had in fact filed in time. Of the {EVAL.final.file_now.n} told to file, {pct(EVAL.final.file_now.filed, EVAL.final.file_now.n)}% had.</p>
           </div>
           <div className="figure" data-reveal>
             <p className="figure-num tnum">${EVAL.cost_usd.toFixed(2)}</p>
@@ -249,13 +258,14 @@ export default function ProofPage() {
         <div className="table-scroll">
           <table className="table stack-table">
             <thead>
-              <tr><th scope="col">Prompt version</th><th scope="col">Points crossed out</th><th scope="col">Referee said check first (filed in time)</th><th scope="col">Referee overruled</th><th scope="col">Final check first (filed in time)</th></tr>
+              <tr><th scope="col">Prompt version</th><th scope="col">Points crossed out</th><th scope="col">Summaries set aside</th><th scope="col">Referee said check first (filed in time)</th><th scope="col">Referee overruled</th><th scope="col">Final check first (filed in time)</th></tr>
             </thead>
             <tbody>
-              {[EVAL_V1, EVAL_V2, EVAL_V3, EVAL].map((v) => (
-                <tr key={v.prompt_version}>
-                  <td data-label="Prompt version">{v.prompt_version}{v === EVAL ? " (live)" : ""}</td>
+              {[EVAL_V1, EVAL_V2, EVAL_V3, EVAL_V5, EVAL_V5_NOW, EVAL].map((v, i) => (
+                <tr key={`${v.prompt_version}-${i}`}>
+                  <td data-label="Prompt version">{v.prompt_version}{v === EVAL ? " (live)" : v === EVAL_V5 ? ", checks of the time" : v === EVAL_V5_NOW ? ", today's checks" : ""}</td>
                   <td data-label="Points crossed out" className="tnum">{v.claims_struck} of {fmt(v.claims)}</td>
+                  <td data-label="Summaries set aside" className="tnum">{setAside(v)}</td>
                   <td data-label="Referee said check first" className="tnum">{share(v.referee_raw.check_first)}</td>
                   <td data-label="Referee overruled" className="tnum">{v.guard_overrides}</td>
                   <td data-label="Final check first" className="tnum">{share(v.final.check_first)}</td>
@@ -271,12 +281,21 @@ export default function ProofPage() {
           the answer on every group page, and the AI&apos;s job is the plain explanation.
         </p>
         <p className="measure">
-          Version 5, live today, names each tax year on the fact sheet and checks the referee&apos;s summary in code. On it the
-          referee drew level with the rule: {share(refCheck)}. The two still differed on {EVAL.guard_overrides} of {EVAL.groups}{" "}
-          groups. The rule keeps the last word because it gives the same answer on every visit, costs nothing to run, and a note
-          cannot move it; <Link href="/change-the-answer">a hostile note moved the AI 8 times in 8</Link> on our test copy, 7 of them on the
-          version 4 prompt and 1 on version 5. Version
-          4 changed who decides and kept version 3&apos;s wording, so it shares that row.{" "}
+          Version 5 named each tax year on the fact sheet and checked the referee&apos;s summary in code, and its referee drew
+          level with the rule: {share(v5Ref)}. Two checks came after it: one for advice the site does not give (the older
+          missing years, or &ldquo;nonprofit status&rdquo; where tax-exempt status is meant) and one for timing (filing a year&apos;s
+          form before that year ends). Scored again with them, version 5 has {EVAL_V5_NOW.claims_struck} of {fmt(EVAL_V5_NOW.claims)} points
+          crossed out and {EVAL_V5_NOW.summaries_replaced} of {EVAL_V5_NOW.summaries} summaries set aside, with no new model call.
+        </p>
+        <p className="measure">
+          Version 6, live today, tells both sides and the referee those rules and writes the day each form opens on the fact
+          sheet. On the same {EVAL.groups} groups: {EVAL.claims_struck} of {fmt(EVAL.claims)} points crossed out and{" "}
+          {EVAL.summaries_replaced} of {EVAL.summaries} summaries set aside. Its referee picked {share(refCheck)} to check first,
+          and differed from the rule on {EVAL.guard_overrides} groups. The rule keeps the last word because it gives the same
+          answer on every visit, costs nothing to run, and a note cannot move it;{" "}
+          <Link href="/change-the-answer">a hostile note moved the AI 8 times in 8</Link> on our test copy, 7 of them on the
+          version 4 prompt and 1 on version 5. Version 4 changed who decides and kept version 3&apos;s wording, so it shares
+          that row.{" "}
           <a href="https://github.com/usv240/third-strike/blob/main/docs/debate-eval.md">Full write-up</a>
         </p>
       </ReadSection>

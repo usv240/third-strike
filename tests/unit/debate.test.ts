@@ -160,3 +160,15 @@ describe("timing check", () => {
     expect(checkTiming("Please file the yearly e-Postcard for 2026 now.", facts, after)).toBeNull();
   });
 });
+
+describe("the fact sheet and debate-v6 wording", () => {
+  const before = new Date(Date.UTC(2026, 11, 19));
+  it("tells the AI the day the next form opens", () => {
+    const due = facts.find((f) => f.text.startsWith("Next due date"))!;
+    expect(due.text).toContain("The form for tax year 2026 can be filed from January 1, 2027, the day after that tax year ends.");
+  });
+  it("passes the wording the v6 prompt asks for, and still catches 'now'", () => {
+    expect(checkTiming("File it from January 1, 2027, by May 17, 2027.", facts, before)).toBeNull();
+    expect(checkTiming("File the 2026 e-Postcard now, from January 1, 2027.", facts, before)).toMatch(/^Asks to file the tax year 2026 form now/);
+  });
+});

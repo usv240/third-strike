@@ -96,7 +96,7 @@ export function checkTiming(text: string, facts: Fact[], now: Date = new Date())
 }
 
 /** Code checks on one claim. Returns the reason it is crossed out, or null when it stands. */
-export function checkClaim(c: { text: string; cites: string[]; side?: Side }, facts: Fact[]): string | null {
+export function checkClaim(c: { text: string; cites: string[]; side?: Side }, facts: Fact[], now: Date = new Date()): string | null {
   const byId = new Map(facts.map((f) => [f.id, f]));
   const cites = c.cites.map((x) => x.trim().toUpperCase());
   if (cites.length === 0) return "Needs a cited record";
@@ -110,7 +110,7 @@ export function checkClaim(c: { text: string; cites: string[]; side?: Side }, fa
     return "The e-Postcard has no late fine; three missed years is what cancels the status";
   const advice = checkAdvice(c.text);
   if (advice) return advice;
-  const timing = checkTiming(c.text, facts);
+  const timing = checkTiming(c.text, facts, now);
   if (timing) return timing;
   const signs = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
   if (c.side === "check_first" && signs.length && !cites.some((x) => signs.includes(x)))
@@ -133,7 +133,7 @@ const CALLED_MISSING = [
 ];
 
 /** The same code checks a claim gets, run on the referee's summary. Returns the check it failed, or null when it stands. */
-export function checkSummary(text: string, facts: Fact[]): string | null {
+export function checkSummary(text: string, facts: Fact[], now: Date = new Date()): string | null {
   if (!text.trim()) return "The referee sent no summary";
   if (words(text) > 80) return "Longer than the 60-word limit";
   const sheet = facts.map((f) => f.text).join(" ");
@@ -143,7 +143,7 @@ export function checkSummary(text: string, facts: Fact[]): string | null {
   if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && claimsFine(text)) return "Claims a late fine, and the e-Postcard has none";
   const advice = checkAdvice(text);
   if (advice) return advice;
-  const timing = checkTiming(text, facts);
+  const timing = checkTiming(text, facts, now);
   if (timing) return timing;
   const years = (s: string) => new Set([...s.matchAll(/tax year (20\d{2})/gi)].map((m) => m[1]));
   const taxYears = years(sheet);
@@ -172,7 +172,10 @@ export function checkSummary(text: string, facts: Fact[]): string | null {
 /** The summary code writes when the referee's own fails a check: the sheet's own sentences, nothing added. */
 export function codeSummary(facts: Fact[], verdict: Verdict): string {
   const missing = facts.find((f) => /^Tax years with no filing on record/.test(f.text))?.text ?? "";
-  const next = facts.find((f) => /^Next due date/.test(f.text))?.text ?? "";
+  const due = facts.find((f) => /^Next due date/.test(f.text))?.text ?? "";
+  // The due-date sentence, then the day the form opens in a few words, so the summary stays inside its word limit.
+  const from = due.match(/can be filed from (\w+ \d{1,2}, \d{4})/)?.[1];
+  const next = [due.split(" The form for tax year")[0], from ? `It can be filed from ${from}.` : ""].filter(Boolean).join(" ");
   const close = verdict === "check_first"
     ? "One quick check comes first, then filing keeps the group's tax-exempt status."
     : "Filing the yearly form by then keeps the group's tax-exempt status.";
@@ -210,16 +213,17 @@ export function factsHash(o: { status: string; latest_period: number | null; mis
  * Nothing is asked of the AI: a point that now fails is crossed out, and a summary that now fails is replaced by
  * the code-written one, with the referee's words kept in summary_said.
  */
-export function recheck<T extends DebateResult>(d: T): T {
-  const claims = d.claims.map((c) => (c.struck || c.by === "code" ? c : { ...c, struck: checkClaim(c, d.facts) }));
+export function recheck<T extends DebateResult>(d: T, now: Date = new Date()): T {
+  const claims = d.claims.map((c) => (c.struck || c.by === "code" ? c : { ...c, struck: checkClaim(c, d.facts, now) }));
   const ref = d.referee;
   if (ref.summary_fault) return { ...d, claims };
-  const fault = checkSummary(ref.summary, d.facts);
+  const fault = checkSummary(ref.summary, d.facts, now);
   if (!fault) return { ...d, claims };
   return { ...d, claims, referee: { ...ref, summary: codeSummary(d.facts, ref.raw_verdict), summary_fault: fault, summary_said: ref.summary } };
 }
 
-export async function runDebate(facts: Fact[], status: string): Promise<DebateResult> {
+/** now: the day the timing check judges against. The test on a past snapshot passes that snapshot's date. */
+export async function runDebate(facts: Fact[], status: string, now: Date = new Date()): Promise<DebateResult> {
   const t0 = Date.now();
   const sheet = `Fact sheet:\n${factsBlock(facts)}`;
   const signIds = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
@@ -236,7 +240,7 @@ export async function runDebate(facts: Fact[], status: string): Promise<DebateRe
     ...(b?.data.claims ?? []).slice(0, 3).map((c) => ({ side: "check_first" as const, text: String(c.text ?? ""), cites: (c.cites ?? []).map(String) })),
   ].map((c) => {
     const cites = c.cites.map((x) => x.trim().toUpperCase());
-    return { ...c, cites, struck: checkClaim({ ...c, cites }, facts) };
+    return { ...c, cites, struck: checkClaim({ ...c, cites }, facts, now) };
   });
   if (!b) claims.push(noSignClaim(facts));
 
@@ -262,12 +266,12 @@ export async function runDebate(facts: Fact[], status: string): Promise<DebateRe
   let guard: string | null = null;
   if (raw !== verdict) {
     guard = verdict === "file_now"
-      ? "The referee asked to check first, but the record shows no strong, measured sign of a delay. The measured rule gives the answer on every page, the same way each time, so filing now stays the safe step."
+      ? "The referee asked to check first, but the record shows no strong, measured sign of a delay. The measured rule gives the answer on every page, the same way each time, so filing by the date stays the safe step."
       : "The referee said to file now, but the record shows a measured sign that a filing may not show yet. The measured rule gives the answer on every page, the same way each time, so one quick check comes first.";
   }
   const check = verdict === "check_first" ? checkSentence(facts, status) : "";
   const said = scrub(String(r.data.summary ?? ""));
-  const fault = checkSummary(said, facts);
+  const fault = checkSummary(said, facts, now);
   const usage = [a.usage, ...(b ? [b.usage] : []), r.usage];
   return {
     prompt_version: PROMPT_VERSION,

@@ -3,6 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { standing } from "@/lib/date-rule";
+import { opensSentence } from "@/lib/explain";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const long = (d: string) =>
@@ -30,6 +31,9 @@ export function AnyStateDates({ serverToday }: { serverToday: string }) {
   const ids = { month: useId(), last: useId(), apYear: useId(), apMonth: useId() };
   const never = last === "never";
   const s = standing(never ? { periodEndMonth: month, approved: { year: apYear, month: apMonth } } : { periodEndMonth: month, lastFiledYearEnd: Number(last) }, today);
+  // Judged against the same "today" as the count, so the page and the answer always agree.
+  // Only with two years missing is the next form the step; with one, the missing year can be filed now.
+  const opens = s.nextDue && s.missing === 2 ? opensSentence({ next_due: s.nextDue }, new Date(`${today}T17:00:00Z`)) : null;
   const years = Array.from({ length: 7 }, (_, i) => thisYear - i);
 
   return (
@@ -66,7 +70,8 @@ export function AnyStateDates({ serverToday }: { serverToday: string }) {
         ) : null}
       </div>
 
-      <div className="any-answer" role="status" aria-live="polite">
+      {/* Coloured by the count, like the cards: white on track, canary for one, pink for two, a red outline past the third. */}
+      <div className="any-answer" data-missing={Math.min(3, s.missing)} role="status" aria-live="polite">
         <p className="any-count tnum">
           {s.missing === 0 ? "On track" : s.missing >= 3 ? "Three years missing" : `${s.missing} year${s.missing === 1 ? "" : "s"} missing`}
         </p>
@@ -74,6 +79,7 @@ export function AnyStateDates({ serverToday }: { serverToday: string }) {
           <>
             <p className="any-label">File by<InfoButton id="card.file-by" /></p>
             <p className="any-date tnum">{long(s.fileBy)}</p>
+            {opens ? <p className="t-small">{opens}</p> : null}
             {s.fileBy !== s.nextDue ? (
               <p className="t-small">The due date, {long(s.nextDue!)}, is a weekend or federal holiday, so the last day moves to the next business day.</p>
             ) : null}

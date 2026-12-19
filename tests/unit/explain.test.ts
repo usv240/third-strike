@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { cardCopy, checkFirstStep, meaning, taxYear, timeline } from "@/lib/explain";
+import { cardCopy, checkFirstStep, meaning, opensAhead, opensOn, opensSentence, taxYear, timeline, verdictWords } from "@/lib/explain";
 import { SAMPLE } from "./fixtures";
+
+// The sample's next form, for tax year 2026, opens on January 1, 2027.
+const BEFORE = new Date("2026-12-19T17:00:00Z");
+const AFTER = new Date("2027-01-02T17:00:00Z");
 
 describe("card copy", () => {
   it("shows the file-by date and the stamp for two missing years", () => {
-    const c = cardCopy(SAMPLE);
+    const c = cardCopy(SAMPLE, AFTER);
     expect(c.statusLine).toBe("2 years missing");
     expect(c.date).toBe("2027-05-17");
     expect(c.stamp?.text).toBe("File now");
@@ -45,7 +49,7 @@ describe("timeline", () => {
 
 describe("the card stamp", () => {
   it("follows the measured rule", () => {
-    expect(cardCopy(SAMPLE).stamp?.text).toBe("File now");
+    expect(cardCopy(SAMPLE, AFTER).stamp?.text).toBe("File now");
     expect(cardCopy({ ...SAMPLE, filing_req: 1 }).stamp?.text).toBe("Check, then file");
     expect(cardCopy({ ...SAMPLE, status: "two_recent" }).stamp?.text).toBe("Check, then file");
   });
@@ -66,5 +70,36 @@ describe("plain words", () => {
       const text = meaning({ ...SAMPLE, status }).join(" ").toLowerCase();
       expect(text).not.toMatch(/fail|penalt|danger|warning|urgent/);
     }
+  });
+});
+
+describe("when the next form opens", () => {
+  it("is the day after the tax year ends, for calendar and fiscal years", () => {
+    expect(opensOn("2027-05-15")).toBe("2027-01-01");
+    expect(opensOn("2027-02-15")).toBe("2026-10-01");
+    expect(opensOn("2026-11-15")).toBe("2026-07-01");
+  });
+  it("names the opening day before it, and says now after it", () => {
+    expect(opensAhead(SAMPLE, BEFORE)).toBe("2027-01-01");
+    expect(opensAhead(SAMPLE, AFTER)).toBeNull();
+    // Eastern time decides the day: 11 PM on December 31 in New York is still before the form opens.
+    expect(opensAhead(SAMPLE, new Date("2027-01-01T04:30:00Z"))).toBe("2027-01-01");
+    expect(verdictWords("file_now", SAMPLE, BEFORE)).toBe("File from January 1");
+    expect(verdictWords("file_now", SAMPLE, AFTER)).toBe("File now");
+    expect(verdictWords("check_first", SAMPLE, BEFORE)).toBe("Check this first");
+  });
+  it("puts the opening day on the card before it, and nothing after it", () => {
+    const before = cardCopy(SAMPLE, BEFORE);
+    expect(before.stamp?.text).toBe("File from Jan 1");
+    expect(before.opens).toBe("The tax year 2026 form opens on January 1, 2027, the day after that year ends.");
+    expect(opensSentence(SAMPLE, AFTER)).toBeNull();
+    expect(cardCopy(SAMPLE, AFTER).opens).toBeNull();
+    expect(cardCopy({ ...SAMPLE, filing_req: 1 }, BEFORE).stamp?.text).toBe("Check, then file");
+  });
+  it("leaves the opening day out for one missing year, which can be filed now", () => {
+    const one = { ...SAMPLE, status: "one", missing: 1 };
+    expect(verdictWords("file_now", one, BEFORE)).toBe("File now");
+    expect(opensSentence(one, BEFORE)).toBeNull();
+    expect(meaning(one).some((p) => /opens on/.test(p))).toBe(false);
   });
 });

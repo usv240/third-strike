@@ -11,7 +11,7 @@ import { TourPanel } from "@/components/org/TourPanel";
 import { SecondOpinion } from "@/components/debate/SecondOpinion";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { PEERS, peerKey } from "@/content/peers";
-import { meaning } from "@/lib/explain";
+import { meaning, verdictWords } from "@/lib/explain";
 import { SAMPLE_EIN, longDate, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
 import { factSheet } from "@/lib/facts";
@@ -105,7 +105,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
 
           <Timeline org={org} />
           <Steps org={org} />
-          {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} /> : null}
+          {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} fileWords={verdictWords("file_now", org)} /> : null}
 
           <section aria-labelledby="src-h" className="mt-16 no-print">
             <h2 id="src-h" className="text-2xl font-black tracking-tight">
@@ -117,6 +117,26 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
               list. {org.latest_period ? `The latest yearly form on record is for the period ending ${String(org.latest_period).slice(4)}/${String(org.latest_period).slice(0, 4)}.` : "No yearly form is on record yet, so the dates count from the IRS approval month."}{" "}
               <Link href="/learn">How the dates are worked out</Link>
             </p>
+            {/* Everything a reader needs to check this answer at the source, with no trust in this site. */}
+            <h3 className="mt-8 font-black text-lg">Check it with the IRS</h3>
+            <ul className="steps mt-3 measure">
+              {org.ein !== SAMPLE_EIN ? (
+                <li>
+                  Look the group up on the <a href={`https://apps.irs.gov/app/eos/details/?ein=${String(org.ein).padStart(9, "0")}`} rel="noopener">IRS Tax Exempt Organization Search</a>, which shows its filings and any revocation.
+                </li>
+              ) : (
+                <li>This sample group is made up, so the IRS search has no record of it. Every real group page links to its IRS record here.</li>
+              )}
+              <li>
+                The fields read from the <a href="https://www.irs.gov/pub/irs-soi/eo_ga.csv">IRS master file for Georgia</a>:{" "}
+                <span className="tnum">TAX_PERIOD {org.latest_period ?? "blank"}, FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, RULING {org.ruling_ym ?? "blank"}</span>.
+              </li>
+              <li>
+                The <a href="https://apps.irs.gov/pub/epostcard/data-download-epostcard.zip">e-Postcard list</a> adds any newer 990-N period, and the{" "}
+                <a href="https://apps.irs.gov/pub/epostcard/data-download-revocation.zip">revocation list</a> adds any cancellation. The{" "}
+                <Link href="/status">status page</Link> shows the date of each file and the weekly IRS watch.
+              </li>
+            </ul>
             <p className="mt-4 measure">
               Something look different from what you know? <Link href={`/about?ein=${slugFor(org.ein)}#feedback`}>Tell us</Link> and we check it
               against the next IRS files.

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { apiError, authenticate, parseEin, preflight, releaseId, siteOrigin, toApiOrg } from "@/lib/api";
-import { meaning } from "@/lib/explain";
+import { meaning, verdictWords } from "@/lib/explain";
 import { matchList } from "@/lib/match";
 import { getOrg, searchOrgs, type Org } from "@/lib/org";
 import { LEDGER, latestRelease } from "@/lib/release";
@@ -73,7 +73,7 @@ const fail = (id: Rpc["id"], code: number, message: string) =>
 function summary(o: Org, site: string): string {
   const api = toApiOrg(o, site);
   const lines = [`${api.name} (${api.city ?? ""}, ${api.state ?? ""}, EIN ${api.ein}): ${api.status_label}.`, ...meaning(o)];
-  if (api.verdict) lines.push(api.verdict === "check_first" ? `What to do first, from the measured rule: check one thing, then file. The check: ${api.check_first_step}` : "What to do first, from the measured rule: file now.");
+  if (api.verdict) lines.push(api.verdict === "check_first" ? `What to do first, from the measured rule: check one thing, then file. The check: ${api.check_first_step}` : `What to do first, from the measured rule: ${verdictWords("file_now", o).replace(/^File/, "file")}.`);
   // The IRS advice about a computer is for the e-Postcard; 990 and 990-EZ filers use an e-file provider.
   if (o.file_by && o.missing > 0 && o.filing_req === 2) lines.push(FILING_NOTE);
   lines.push(`Page: ${api.links.page}`);
@@ -111,8 +111,10 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
     const [r] = await matchList([{ name: nm, state: typeof args.state === "string" ? args.state : null }]);
     if (!r.match && !r.candidates.length) return text("No group matched that name. Try the school's name on its own, or the EIN.");
     const cands = r.candidates.filter((c) => c.ein !== r.match?.ein).slice(0, 3).map((c) => toApiOrg(c, site));
-    const head = r.match ? summary(r.match, site) : "Several groups have similar names:";
-    const more = cands.length ? `\nOther close matches: ${cands.map((c) => `${c.name}, ${c.city ?? ""} (EIN ${c.ein})`).join("; ")}.` : "";
+    const list = cands.map((c) => `${c.name}, ${c.city ?? ""} (EIN ${c.ein})`).join("; ");
+    // With no clear match, the reply says so and counts what is close; with one, it lists the others after the summary.
+    const head = r.match ? summary(r.match, site) : cands.length === 1 ? `No clear match. The closest group is ${list}.` : `No clear match. ${cands.length} groups come close: ${list}.`;
+    const more = r.match && cands.length ? `\nOther close matches: ${list}.` : "";
     return text(`${head}${more}`, { match: r.match ? toApiOrg(r.match, site) : null, confidence: r.confidence, candidates: cands });
   }
   return null;

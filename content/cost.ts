@@ -1,11 +1,15 @@
 // What Third Strike has cost to run, for a stated date range. Bedrock figures are summed from the
-// tokens the app logs per call (public.ai_call) and from the four 200-group test runs in docs/debate-eval.md.
+// tokens the app logs per call (public.ai_call on production and preview, read December 19, 2026) and from the
+// five 200-group test runs in docs/debate-eval.md.
 export const COST = {
   from: "2026-12-13",
-  to: "2026-12-18",
+  to: "2026-12-19",
   amplify_usd: 0,
-  bedrock_tests_usd: 1.36,
+  bedrock_tests_usd: 1.62,
   bedrock_live_usd: 0.03,
-  bedrock_live_calls: 67,
+  bedrock_live_calls: 63,
   github_actions_usd: 0,
 } as const;
+
+/** One second opinion, in words: the debate-v6 test averaged $0.0012 a run, and live runs log about $0.001. */
+export const PER_RUN = "about $0.001, a tenth of a cent";

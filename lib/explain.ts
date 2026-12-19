@@ -1,6 +1,6 @@
 // Plain-words copy written by code from the IRS fields. Neutral to positive by design.
 import { holidayName } from "./date-rule";
-import { addMonthsDay, longDate, parseDay } from "./format";
+import { addMonthsDay, longDate, parseDay, todayET } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 
 export type OrgLike = {
@@ -18,6 +18,8 @@ export type CardCopy = {
   stamp: { text: string; kind: "stamp" | "filed" } | null;
   /** With the "Check, then file" stamp: the one check, in code-written words. */
   check: string | null;
+  /** While the next form cannot be filed yet: the day it opens, in plain words. */
+  opens: string | null;
   note: string | null;
 };
 
@@ -27,6 +29,51 @@ export const CHECK_STEP = {
   long: "Look up the group's latest Form 990 or 990-EZ on the IRS Tax Exempt Organization Search, and ask the treasurer whether Form 8868 was filed for more time, then file.",
   any: "Look up the group's latest filing on the IRS Tax Exempt Organization Search, then file.",
 } as const;
+
+/**
+ * The first day the form for the next due date's tax year can be filed: the day after that tax year ends. The form is
+ * due on the 15th day of the fifth month after the year ends, so the year ends in the month four before the due month.
+ */
+export function opensOn(nextDue: string): string {
+  const t = parseDay(nextDue);
+  return new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - 4, 1)).toISOString().slice(0, 10);
+}
+
+/** The day the next form opens while that day is still ahead (Eastern time), or null once the form can be filed. */
+export function opensAhead(o: { next_due: string | null }, now: Date = new Date()): string | null {
+  if (!o.next_due) return null;
+  const d = opensOn(o.next_due);
+  return todayET(now) < d ? d : null;
+}
+
+const monthDay = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
+const monthDayShort = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+
+/**
+ * True when the next form is the one that matters: with two years missing, only the next form on time keeps the status.
+ * With one missing year the group can file that year now, so the opening day of the next form is not the step.
+ */
+export function nextFormIsTheStep(o: { status?: string }): boolean {
+  return o.status === undefined || o.status === "two" || o.status === "two_recent";
+}
+
+/** The rule's answer in words. "File now" once the next form can be filed; before that day, "File from January 1". */
+export function verdictWords(v: "file_now" | "check_first", o: { next_due: string | null; status?: string }, now: Date = new Date()): string {
+  if (v === "check_first") return "Check this first";
+  if (!nextFormIsTheStep(o)) return "File now";
+  const d = opensAhead(o, now);
+  return d ? `File from ${monthDay(d)}` : "File now";
+}
+
+/** One sentence on when the next form opens, while it is still ahead; null once it can be filed. */
+export function opensSentence(o: { next_due: string | null; status?: string }, now: Date = new Date()): string | null {
+  if (!nextFormIsTheStep(o)) return null;
+  const d = opensAhead(o, now);
+  if (!d || !o.next_due) return null;
+  const end = parseDay(addMonthsDay(o.next_due, -5));
+  const ty = taxYear(end.getUTCFullYear(), end.getUTCMonth() + 1).year;
+  return `The tax year ${ty} form opens on ${longDate(d)}, the day after that year ends.`;
+}
 
 /** The check-first step for a group the measured rule sends to "check first", or null when the rule says file now. */
 export function checkFirstStep(o: { filing_req: number | null; status: string }): string | null {
@@ -58,7 +105,8 @@ export function formName(o: Pick<OrgLike, "filing_req" | "pf_filing_req">): stri
   return "the yearly form";
 }
 
-export function cardCopy(o: OrgLike): CardCopy {
+export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = new Date()): CardCopy {
+  const ahead = opensAhead(o, now);
   const ext = o.extended_last_day ? `If the group filed Form 8868 for more time, its last day is ${longDate(o.extended_last_day)}.` : null;
   switch (o.status) {
     case "two":
@@ -66,16 +114,18 @@ export function cardCopy(o: OrgLike): CardCopy {
       return {
         paper: "s-two", statusLine: "2 years missing", dateLabel: "File by", date: o.file_by,
         // The stamp follows the measured rule, the same answer the second opinion and the database carry.
-        stamp: { text: ruleFromRecord(o) === "check_first" ? "Check, then file" : "File now", kind: "stamp" },
+        // Before the next form opens, the stamp names the day it opens instead of saying "now".
+        stamp: { text: ruleFromRecord(o) === "check_first" ? "Check, then file" : ahead ? `File from ${monthDayShort(ahead)}` : "File now", kind: "stamp" },
         check: checkFirstStep(o),
+        opens: opensSentence(o, now),
         note: o.status === "two_recent" ? "A filing may be on its way: a due date passed after the IRS file date." : ext,
       };
     case "one":
-      return { paper: "s-one", statusLine: "1 year missing", dateLabel: "File by", date: o.file_by, stamp: null, check: null, note: null };
+      return { paper: "s-one", statusLine: "1 year missing", dateLabel: "File by", date: o.file_by, stamp: null, check: null, opens: null, note: null };
     case "three_pending":
       return {
         paper: "s-cancelled", statusLine: `Three years missing as of ${longDate(o.cancel_on)}. The IRS posts the change a few months later.`,
-        dateLabel: null, date: null, stamp: { text: "Last day passed", kind: "stamp" }, check: null,
+        dateLabel: null, date: null, stamp: { text: "Last day passed", kind: "stamp" }, check: null, opens: null,
         note: o.extended_last_day ? `Last day may have passed. If the group filed Form 8868 in time, it has until ${longDate(o.extended_last_day)}.` : "A recent filing shows in the next monthly update. The steps to apply again are below.",
       };
     case "revoked":
@@ -84,18 +134,18 @@ export function cardCopy(o: OrgLike): CardCopy {
         paper: "s-cancelled", statusLine: `Status cancelled on ${longDate(o.revoked_on)}. Apply again: steps below.`,
         dateLabel: o.status === "revoked_window" ? "Ask for backdating by" : null,
         date: o.status === "revoked_window" && o.revoked_on ? addMonthsDay(o.revoked_on, 15) : null,
-        stamp: { text: "Cancelled", kind: "stamp" }, check: null,
+        stamp: { text: "Cancelled", kind: "stamp" }, check: null, opens: null,
         note: o.status === "revoked_window" ? "You are inside the 15-month window to ask for backdating, so the status can count from the original date." : null,
       };
     case "not_required":
-      return { paper: "s-none", statusLine: "This kind of group is exempt from the yearly form.", dateLabel: null, date: null, stamp: null, check: null, note: null };
+      return { paper: "s-none", statusLine: "This kind of group is exempt from the yearly form.", dateLabel: null, date: null, stamp: null, check: null, opens: null, note: null };
     default: {
       const y = o.latest_period ? taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year : null;
       return {
         paper: "s-good",
         statusLine: o.status === "new" ? "All good. A newer group." : y ? `All good. Filed for ${y}.` : "All good.",
         dateLabel: o.status === "new" ? "First form due" : "Next form due", date: o.file_by,
-        stamp: o.status === "new" ? null : { text: "Filed", kind: "filed" }, check: null,
+        stamp: o.status === "new" ? null : { text: "Filed", kind: "filed" }, check: null, opens: null,
         note: o.status === "new" && o.file_by ? `This is a newer group. Its first form is due ${longDate(o.file_by)}.` : o.status === "reinstated" ? "Status restored, and yearly forms are on track." : null,
       };
     }
@@ -143,6 +193,8 @@ export function meaning(o: OrgLike): string[] {
   if (o.status === "two" || o.status === "two_recent") {
     out.push(`The IRS files show no yearly form for the last two years. The group files ${form}.`);
     out.push(`Filing the next one by ${longDate(o.file_by)} resets the count to zero and keeps the group's tax-exempt status.`);
+    const opens = opensSentence(o);
+    if (opens) out.push(opens);
     out.push("Older missing years do not need to be filed to keep the status, though catching up is good practice.");
   } else if (o.status === "one") {
     out.push(`One yearly form is missing. The group files ${form}.`);

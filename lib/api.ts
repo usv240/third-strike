@@ -2,8 +2,9 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { query } from "./db";
-import { cardCopy, checkFirstStep, timeline } from "./explain";
-import { daysUntil, formatEin, slugFor, SAMPLE_EIN } from "./format";
+import { businessDayOnOrAfter } from "./date-rule";
+import { cardCopy, checkFirstStep, opensAhead, opensOn, timeline } from "./explain";
+import { addMonthsDay, daysUntil, formatEin, slugFor, SAMPLE_EIN } from "./format";
 import { VISIBLE, type Org } from "./org";
 import { ruleFromRecord } from "./tamper-attacks";
 import { visitorHash } from "./visitor";
@@ -195,6 +196,10 @@ export function toApiOrg(o: Org, site: string) {
       rule: o.rule,
       latest_period: period(o.latest_period),
       file_by: o.file_by,
+      opens_on: o.next_due ? opensOn(o.next_due) : null,
+      open_now: o.next_due ? opensAhead(o) === null : null,
+      // Form 8868 gives 990 and 990-EZ filers six more months; the e-Postcard has no extension.
+      file_by_extended: o.next_due && (o.filing_req === 1 || !!o.pf_filing_req) ? businessDayOnOrAfter(addMonthsDay(o.next_due, 6)) : null,
       cancel_on: o.cancel_on,
       extended_last_day: o.extended_last_day,
       days_left: o.file_by ? daysUntil(o.file_by) : null,

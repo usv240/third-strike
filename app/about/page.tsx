@@ -49,7 +49,7 @@ export default async function AboutPage() {
         {c && (
           <p>
             In Georgia today, {two?.toLocaleString()} groups show two missing years and {one?.toLocaleString()} show one, out of{" "}
-            {c.total.toLocaleString()} in the IRS files. Each one can fix it in about ten minutes once someone knows the date.
+            {c.total.toLocaleString()} in the IRS files. Most can fix it in about ten minutes once someone knows the date: the e-Postcard is eight short items online.
           </p>
         )}
         <p>
@@ -73,7 +73,7 @@ export default async function AboutPage() {
           <li>Every fact comes from public IRS files, with the file date on each page.</li>
           <li>Words stay kind and plain: a missing year is a date to file by, never a mark against a group.</li>
           <li>Pages for groups with missing years ask search engines to stay away, and no share image shows a group&apos;s status.</li>
-          <li>Pictures and examples use a made-up sample group, Maple Ridge Band Boosters.</li>
+          <li>Pictures and the worked example use a made-up sample group, Maple Ridge Band Boosters. The track record and the list presets use public IRS records.</li>
           <li>The API asks builders to build no public lists of groups with missing years.</li>
         </ul>
       </ReadSection>

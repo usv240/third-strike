@@ -302,6 +302,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ------------------------------------------------------------------ shell extras */
 .mob-menu { display: none; margin-left: auto; }
+.mob-menu .toggle { min-height: 44px; min-width: 64px; }
 .mob-sheet { position: absolute; left: 0; right: 0; top: 64px; z-index: 45; background: var(--paper-2); padding: 16px var(--margin) 28px; display: grid; gap: 4px; }
 .mob-sheet a { color: var(--ink); text-decoration: none; font-weight: 900; font-size: 28px; letter-spacing: -0.02em; padding: 6px 0; }
 .site-header { position: relative; }
@@ -719,6 +720,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .any-fields { display: grid; gap: 16px; }
 @media (min-width: 720px) { .any-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .any-answer { background: var(--canary); color: var(--card-ink); padding: 24px; display: grid; gap: 6px; }
+.any-answer[data-missing="0"] { background: var(--card-white); box-shadow: inset 0 0 0 2px var(--paper-3); }
+.any-answer[data-missing="2"] { background: var(--pink); }
+.any-answer[data-missing="3"] { background: var(--card-white); box-shadow: inset 0 0 0 3px var(--stamp); }
 .any-answer .info-btn, .any-answer a { color: var(--card-ink); }
 .any-count { font-weight: 900; font-size: 22px; letter-spacing: -0.02em; }
 .any-label { font-weight: 500; margin-top: 8px; display: flex; align-items: center; gap: 4px; }

@@ -5,6 +5,7 @@ import "./globals.css";
 import { ExplainToggle, ThemeToggle } from "@/components/shell/Toggles";
 import { Reveal } from "@/components/shell/Reveal";
 import { MobileMenu } from "@/components/shell/MobileMenu";
+import { SkipLink } from "@/components/shell/SkipLink";
 
 const epilogue = Epilogue({ subsets: ["latin"], weight: ["400", "500", "900"], variable: "--font-epilogue", display: "swap" });
 
@@ -58,7 +59,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>
       <body>
-        <a className="skip-link" href="#main">Skip to content</a>
+        <SkipLink />
         <header className="site-header">
           <div className="wrap bar">
             <Link href="/" className="wordmark" aria-label="Third Strike, home">

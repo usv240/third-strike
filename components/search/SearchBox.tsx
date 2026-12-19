@@ -19,7 +19,7 @@ const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart
 const EIN = /^\d{2}[- ]?\d{7}$/;
 
 /** Combobox search: type a name, school or EIN; arrow keys move, Enter opens. */
-export function SearchBox({ autoFocus = false, label = "Your group's name, school or EIN" }: { autoFocus?: boolean; label?: string }) {
+export function SearchBox({ autoFocus = false, label = "Your group's name, school or EIN", id }: { autoFocus?: boolean; label?: string; id?: string }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [found, setHits] = useState<Hit[]>([]);
@@ -33,7 +33,8 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
   const [hint, setHint] = useState("");
   const msg = short ? hint : foundMsg;
   const listId = useId();
-  const inputId = useId();
+  const autoId = useId();
+  const inputId = id ?? autoId;
   const ctrl = useRef<AbortController | null>(null);
 
   const forTerm = useRef("");
@@ -102,7 +103,9 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       ((top.sim ?? 0) >= 0.75 && (top.sim ?? 0) - (res[1]?.sim ?? 0) >= 0.2);
     if (clear) return go(top);
     setOpen(true);
-    setMsg(`${res.length} groups come close. Pick yours from the list, or add the city or the EIN.`);
+    setMsg(res.length === 1
+      ? "No clear match. The closest group is in the list: pick it if it is yours, or add the city or the EIN."
+      : `${res.length} groups come close. Pick yours from the list, or add the city or the EIN.`);
   }
 
   return (

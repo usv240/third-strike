@@ -42,6 +42,11 @@ export function CarbonCard({ org, animate = true, headingLevel = 1 }: Props) {
               <strong>Check first:</strong> {c.check}
             </p>
           ) : null}
+          {c.opens ? (
+            <p className="check-step">
+              <strong>When:</strong> {c.opens}
+            </p>
+          ) : null}
 
           {org.status !== "not_required" ? (
             <>

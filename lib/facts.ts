@@ -1,5 +1,5 @@
 // The numbered fact sheet for "Could this be wrong?". Written by code from IRS fields and measured rates only.
-import { taxYear, type OrgLike } from "./explain";
+import { opensOn, taxYear, type OrgLike } from "./explain";
 import { addMonthsDay, longDate, parseDay } from "./format";
 
 export type Fact = { id: string; text: string; strong?: boolean; kind: "record" | "rate" | "possible-mistake" };
@@ -15,6 +15,9 @@ function taxYearOf(due: string): string {
   return taxYear(end.getUTCFullYear(), end.getUTCMonth() + 1).year;
 }
 
+/** The day the next form opens: written on the fact sheet, so the AI is told when filing becomes possible. */
+const opens = (due: string) => ` The form for tax year ${taxYearOf(due)} can be filed from ${longDate(opensOn(due))}, the day after that tax year ends.`;
+
 /** evalTest: for the debate test on the November 2025 snapshot, rates cite only the November 2024 test, so no fact leaks the outcome. */
 export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[] {
   const f: Fact[] = [];
@@ -28,8 +31,8 @@ export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[]
   }
   if (o.next_due && o.file_by) {
     add(o.file_by === o.next_due
-      ? `Next due date, for tax year ${taxYearOf(o.next_due)}: ${longDate(o.next_due)}. File by that day.`
-      : `Next due date, for tax year ${taxYearOf(o.next_due)}: ${longDate(o.next_due)}. That day is a weekend or federal holiday, so the last day to file is ${longDate(o.file_by)}.`);
+      ? `Next due date, for tax year ${taxYearOf(o.next_due)}: ${longDate(o.next_due)}. File by that day.${opens(o.next_due)}`
+      : `Next due date, for tax year ${taxYearOf(o.next_due)}: ${longDate(o.next_due)}. That day is a weekend or federal holiday, so the last day to file is ${longDate(o.file_by)}.${opens(o.next_due)}`);
   }
   add(o.revoked_on ? `The group appears on the IRS revocation list with a date of ${longDate(o.revoked_on)}.` : "The group is not on the IRS revocation list.");
   add(`The IRS file is dated ${longDate(o.as_of)}; filings made after that date appear in a later file.`);
@@ -54,5 +57,5 @@ export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[]
 export function ruleVerdict(facts: Fact[]): { verdict: "file_now" | "check_first"; reason: string } {
   const strong = facts.find((x) => x.kind === "possible-mistake" && x.strong);
   if (strong) return { verdict: "check_first", reason: `${strong.id} is a measured sign the record may be out of date.` };
-  return { verdict: "file_now", reason: "No strong sign that the record is out of date. Filing now is the safe step." };
+  return { verdict: "file_now", reason: "No strong sign that the record is out of date. Filing the next form by its date is the safe step." };
 }

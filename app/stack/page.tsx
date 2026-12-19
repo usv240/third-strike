@@ -7,7 +7,7 @@ import { ArchDiagram } from "@/components/stack/ArchDiagram";
 import EVAL from "@/content/debate-eval.json";
 import ROLES from "@/content/roles-check.json";
 import { longDate } from "@/lib/format";
-import { COST } from "@/content/cost";
+import { COST, PER_RUN } from "@/content/cost";
 
 export const metadata: Metadata = {
   title: "How it is built",
@@ -35,13 +35,13 @@ const SERVICES = [
   },
   {
     name: "Amplify managed Postgres",
-    does: "Holds every Georgia group from the IRS files (63,316 rows) with full-text and trigram search, so a misspelled name still finds its group in milliseconds. Migrations live in the repository and run on every deploy.",
+    does: "Holds every Georgia group from the IRS files (63,315 groups, plus the made-up sample) with full-text and trigram search, so a misspelled name still finds its group in milliseconds. Migrations live in the repository and run on every deploy.",
     why: "Every table is closed to the browser. The site's server is the only door, through @aws-amplifygen3/db-js, and every query is parameterised.",
     see: [{ href: "/check", label: "Search a name" }],
   },
   {
     name: "Amazon Bedrock",
-    does: `Runs "Could this be wrong?": two Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee, through the Converse API with a forced tool call so every answer arrives as checked JSON. Each run costs about a fifth of a cent and is stored, so a repeat visit costs nothing.`,
+    does: `Runs "Could this be wrong?": two Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee, through the Converse API with a forced tool call so every answer arrives as checked JSON. Each run costs ${PER_RUN} and is stored, so a repeat visit costs nothing.`,
     why: `Code checks every claim against the numbered IRS facts and has the last word. On ${EVAL.groups} past cases, ${(EVAL.claims - EVAL.claims_struck).toLocaleString()} of ${EVAL.claims.toLocaleString()} points passed the code checks.`,
     see: [{ href: "/org/sample#second-opinion", label: "The second opinion" }, { href: "/proof#debate-eval", label: "The test" }],
   },
@@ -50,6 +50,12 @@ const SERVICES = [
     does: "The Bedrock integration gives the site's server a least-privilege session for Bedrock only. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
     why: "No AWS key is stored in the code or the browser.",
     see: [{ href: REPO, label: "amplify.jsonc on GitHub" }],
+  },
+  {
+    name: "GitHub Actions",
+    does: "Four jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day; a daily database read on the free plan; and the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file and publishes what would change.",
+    why: "The live site is tested as visitors use it, and the data says how fresh it is without anyone having to look.",
+    see: [{ href: "/status", label: "The IRS watch on Status" }, { href: `${REPO}/actions`, label: "Every run" }],
   },
 ];
 
@@ -69,7 +75,7 @@ export default function StackPage() {
         <div className="shots">
           <figure className="shot shot-wide" data-ui data-reveal>
             <Image src="/shots/search.jpg" alt="The search page with results for a misspelled group name" width={2976} height={1582} sizes="(min-width: 1100px) 900px, 100vw" />
-            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 63,316 groups.</figcaption>
+            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 63,315 Georgia groups.</figcaption>
           </figure>
           <figure className="shot" data-ui data-reveal>
             <Image src="/shots/carbon-card.jpg" alt="A group's result card in white, canary and pink copies" width={936} height={939} sizes="(min-width: 720px) 440px, 100vw" />
@@ -142,8 +148,8 @@ export default function StackPage() {
 
       <ReadSection id="cost" title="What it costs to run" info={<InfoButton id="stack.cost" />}>
         <p>
-          Hosting and the database run on the free AWS Amplify plan. Bedrock is billed per call: a second opinion costs about
-          $0.001, and the latest full {EVAL.groups}-case test cost ${EVAL.cost_usd.toFixed(2)}. With the daily limits, the most the site can
+          Hosting and the database run on the free AWS Amplify plan. Bedrock is billed per call: a second opinion costs{" "}
+          {PER_RUN}, and the latest full {EVAL.groups}-case test cost ${EVAL.cost_usd.toFixed(2)}. With the daily limits, the most the site can
           spend on AI is under a dollar a day.
         </p>
         <div className="table-fit" data-ui>
@@ -154,8 +160,8 @@ export default function StackPage() {
             </thead>
             <tbody className="tnum">
               <tr><th scope="row">AWS Amplify hosting, compute and managed Postgres, on the free plan</th><td>${COST.amplify_usd.toFixed(2)}</td></tr>
-              <tr><th scope="row">Amazon Bedrock: four full {EVAL.groups}-case test runs, the latest with 69 cases run twice</th><td>${COST.bedrock_tests_usd.toFixed(2)}</td></tr>
-              <tr><th scope="row">Amazon Bedrock: {COST.bedrock_live_calls} live calls on production, preview and the local test copy</th><td>${COST.bedrock_live_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Amazon Bedrock: five full {EVAL.groups}-case test runs (version 5 with 69 cases run twice, version 6 after a 10-case trial)</th><td>${COST.bedrock_tests_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">Amazon Bedrock: {COST.bedrock_live_calls} live calls on production and preview</th><td>${COST.bedrock_live_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">GitHub Actions, public repository</th><td>${COST.github_actions_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">Total</th><td>${(COST.amplify_usd + COST.bedrock_tests_usd + COST.bedrock_live_usd + COST.github_actions_usd).toFixed(2)}</td></tr>
             </tbody>

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const SITE = process.env.SITE_URL ?? "http://localhost:3000";
-const PAGES = ["", "/check", "/learn", "/proof", "/change-the-answer", "/bring-your-list", "/developers", "/stack", "/about", "/status"];
+const PAGES = ["", "/tour", "/check", "/learn", "/proof", "/change-the-answer", "/bring-your-list", "/developers", "/stack", "/about", "/status"];
 
 /** The public pages. Group pages are reached by search, not listed here. */
 export default function sitemap(): MetadataRoute.Sitemap {

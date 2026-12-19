@@ -41,12 +41,12 @@ The outreach pilot list was fixed and sealed before any note was sent: [GitHub R
 
 ## The answer is held by the database
 
-Each group gets one answer from a measured rule: file now, or check one thing first. The rule decides because it is the same on every visit, costs nothing to run, and a note cannot move it. In the third version of the prompt the rule also chose better than the AI referee (12 of 23 picks filed in time, against 7 of 27). With the current prompt the referee picks about as well (14 of 26), and on a test copy a hostile note still moved it 8 times in 8, 7 of them on the earlier v4 prompt and 1 on the current v5 ([write-up](docs/debate-eval.md)). So the AI explains, and Postgres holds the answer.
+Each group gets one answer from a measured rule: file, or check one thing first. Before the next form opens (the day after its tax year ends), the card says the day it opens instead of "now". The rule decides because it is the same on every visit, costs nothing to run, and a note cannot move it. In the third version of the prompt the rule also chose better than the AI referee (12 of 23 picks filed in time, against 7 of 27). The v5 referee picked about as well (14 of 26) and the v6 referee, live today, less well (10 of 32), and on a test copy a hostile note moved the referee 8 times in 8, 7 of them on the v4 prompt and 1 on v5 ([write-up](docs/debate-eval.md)). On the same 200 past cases, v6 has 1 of 799 points crossed out by the code checks and 4 of 200 referee summaries set aside; v5, scored again with today's checks, has 180 and 100. So the AI explains, and Postgres holds the answer.
 
 Two triggers do the holding, for every caller including the site itself:
 
 - The **verdict guard** works the rule out again from the group's IRS record and keeps out any stored verdict that differs ([migration](migrations/20261218134330_verdict_guard_and_attempt_log.sql)).
-- The **date guard** works out the years missing, the cancel date and the File by date again, weekends and federal holidays included, and keeps out any card that differs ([migration](migrations/20261218203237_date_guard_on_org.sql)). The SQL copy of the date rule agrees with the Python pipeline on all 63,316 loaded groups, and on the 15th of every month from 2019 to 2033 for the business-day step ([test](tests/unit/date-rule.test.ts)). A one-time run on all 5,479 days in that span also agreed (see the [agent log](docs/agent-log.md)).
+- The **date guard** works out the years missing, the cancel date and the File by date again, weekends and federal holidays included, and keeps out any card that differs ([migration](migrations/20261218203237_date_guard_on_org.sql)). The SQL copy of the date rule agrees with the Python pipeline on all 63,316 loaded rows (63,315 Georgia groups and the made-up sample), and on the 15th of every month from 2019 to 2033 for the business-day step ([test](tests/unit/date-rule.test.ts)). A one-time run on all 5,479 days in that span also agreed (see the [agent log](docs/agent-log.md)).
 
 We measured each guard by switching it off on a test copy ([`scripts/roles-check.mjs`](scripts/roles-check.mjs), full output in [`docs/roles-check.md`](docs/roles-check.md)):
 
@@ -68,7 +68,7 @@ With the verdict trigger off, the 200 invented answers were still held by the co
 ```mermaid
 flowchart LR
   V[Visitor<br/>phone or computer] -->|HTTPS| H[AWS Amplify Hosting<br/>Next.js 16: pages, search,<br/>API, MCP, calendars]
-  H -->|db-js, server only| P[(Amplify managed Postgres<br/>63,316 Georgia groups<br/>row level security on)]
+  H -->|db-js, server only| P[(Amplify managed Postgres<br/>63,315 Georgia groups<br/>row level security on)]
   H -->|Converse API| B[Amazon Bedrock<br/>Nova 2 Lite sides<br/>Claude Haiku 5.5 referee]
   I[IRS public files<br/>master file, e-Postcard,<br/>revocation list] -->|pipeline/build_seed.py| P
   D[Builder's machine<br/>AWS CLI, Agent Toolkit] -->|aws amplifygen3 deploy| H
@@ -81,7 +81,7 @@ flowchart LR
 | AWS Amplify Hosting (Gen 3) | Runs the Next.js site and every API route, with a preview copy for testing and a production copy for visitors. |
 | Amplify managed Postgres | Holds every Georgia group with full-text and trigram search. Every table has row level security and no browser grants; the server is the only way in. One trigger holds each stored verdict to the measured rule and a second holds each card's dates to the date rule. |
 | Amazon Bedrock | The second opinion: Amazon Nova 2 Lite argues each side and Claude Haiku 5.5 referees, each forced to answer as JSON through a tool call. Code crosses out any claim that cites a missing fact, uses a number its fact lacks, claims a late fine the IRS does not charge, asks for the older missing years (filing the next form on time is what keeps the status), or asks to file a form before its tax year has ended. About $0.001 a run, stored so repeat visits cost nothing. |
-| GitHub Actions | `check` runs types, lint and every unit and rule test on each push. `live` runs the API tests, the six tries and the browser tests against the production site on each push and once a day. `keep-awake` reads the live database once a day, because the Amplify free plan pauses a backend after 7 quiet days. |
+| GitHub Actions | `check` runs types, lint and every unit and rule test on each push. `live` runs the API tests, the six tries and the browser tests against the production site on each push and once a day. `keep-awake` reads the live database once a day, because the Amplify free plan pauses a backend after 7 quiet days. `irs-watch` checks the IRS posting dates every Monday; when a file is newer than the loaded one it downloads all three, rebuilds every Georgia group, runs the rule tests as a gate and publishes `watch.json`, which [/status](https://third-strike.amplify.app/status) reads ([script](pipeline/irs_watch.py)). |
 | Amplify integrations and secrets | The Bedrock integration gives the server a session limited to Bedrock. The visitor-hash salt is an Amplify secret. No AWS key is stored in code. |
 
 **Built with the AWS Agent Toolkit.** Claude Code, as the coding agent, used the Toolkit's Amplify skill to set up the local stack, write the migrations, create the app, connect Bedrock, load the data and deploy both copies. [`docs/AMPLIFY-SKILL.md`](docs/AMPLIFY-SKILL.md) shows the skill call from the session log and maps each skill rule to the file it shaped. The step-by-step log is in [`docs/agent-log.md`](docs/agent-log.md), with command output in [`docs/agent-toolkit-proof/`](docs/agent-toolkit-proof/).
@@ -111,12 +111,12 @@ To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy`
 | Command | What it checks |
 |---|---|
 | `npm run check` | Route types (`next typegen`), types, lint, and the unit tests below, in one go. Works on a fresh clone. |
-| `npm test` | 72 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the rule in code against the rule in each migration, the CSV reader and column guessing |
+| `npm test` | 77 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the day each form opens, the rule in code against the rule in each migration, the CSV reader and column guessing |
 | `node scripts/roles-check.mjs --local` | Who can change an answer or a date: requests as a visitor, tries to become a signed-in user and the site's own connection, then the same writes with each guard switched off (local stack, rolled back) |
 | `npm run check:live` | The six tries against the production site, and the page's own reading of the database. Needs no key. CI runs it on every push. |
 | `npm run test:rules` | The Python date rules (`pipeline/rules.py`) |
 | `API_BASE=https://third-strike.amplify.app npm run test:api` | The public API and MCP server against a running site: every endpoint, headers, error shapes and all three MCP tools |
-| `BASE_URL=https://third-strike.amplify.app npm run test:e2e` | Browser tests on desktop and a phone (installed Chrome): search (including Enter on a name with no clear match), the group card, keyboard info notes, the theme, the phone menu, a whole list, the developer console, held tries to change an answer and a date, the tour, the any-state date calculator, and no sideways scroll on any main page |
+| `BASE_URL=https://third-strike.amplify.app npm run test:e2e` | Browser tests on desktop and a phone (installed Chrome): search (including Enter on a name with no clear match), the group card, keyboard info notes, the theme, the phone menu, a whole list, the developer console, held tries to change an answer and a date, the tour, the any-state date calculator, the first Tab on the home page reaching the search, the day the sample's next form opens, and no sideways scroll on any main page |
 
 Leave out `API_BASE` or `BASE_URL` to test the local copy at http://localhost:3000.
 

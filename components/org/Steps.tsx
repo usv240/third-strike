@@ -1,6 +1,6 @@
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { longDate } from "@/lib/format";
-import { checkFirstStep, type OrgLike } from "@/lib/explain";
+import { checkFirstStep, opensAhead, opensSentence, type OrgLike } from "@/lib/explain";
 
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
 const FORM990 = "https://www.irs.gov/charities-non-profits/form-990-series-which-forms-do-exempt-organizations-file-filing-phase-in";
@@ -11,6 +11,9 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   if (org.status === "not_required") return null;
   const first = cancelled ? null : checkFirstStep(org);
   const check = first ? <li><strong>Check first:</strong> {first}</li> : null;
+  // Before the next form opens, the last step names the day it opens, so no one tries to file it too early.
+  const opens = cancelled ? null : opensSentence(org);
+  const from = cancelled || !opens ? null : opensAhead(org);
   return (
     <section aria-labelledby="todo-h" className="mt-16">
       <h2 id="todo-h" className="text-2xl font-black tracking-tight">
@@ -39,7 +42,11 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
           <li>Enter the EIN, the tax year, and confirm gross receipts are normally $50,000 or less.</li>
           <li>Add the group&apos;s legal name and mailing address, a principal officer&apos;s name and address, and a website if there is one.</li>
           <li>Submit, then save the confirmation page. The IRS file shows the filing within a few weeks.</li>
-          {org.file_by ? <li>Do it by <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li> : null}
+          {org.file_by && from ? (
+            <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
+          ) : org.file_by ? (
+            <li>Do it by <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
+          ) : null}
         </ol>
       ) : (
         <ol className="steps mt-4 measure">
@@ -47,7 +54,11 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
           <li>This group files {org.pf_filing_req === 1 ? "Form 990-PF" : "Form 990 or 990-EZ"}. See the IRS <a href={FORM990}>guide to which form to file</a>.</li>
           <li>File electronically through an IRS-approved e-file provider. Many offer low-cost plans for small nonprofits.</li>
           <li>Need more time? Form 8868 gives six more months if it is filed by the due date.<InfoButton id="rule.extension" /></li>
-          {org.file_by ? <li>File by <strong className="tnum">{longDate(org.file_by)}</strong>, or by the extended date if Form 8868 was filed in time.</li> : null}
+          {org.file_by && from ? (
+            <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>, or by the extended date if Form 8868 was filed in time.</li>
+          ) : org.file_by ? (
+            <li>File by <strong className="tnum">{longDate(org.file_by)}</strong>, or by the extended date if Form 8868 was filed in time.</li>
+          ) : null}
         </ol>
       )}
     </section>

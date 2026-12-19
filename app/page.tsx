@@ -7,6 +7,7 @@ import { ProofBars } from "@/components/proof/ProofBars";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { STATS, fmt, pct } from "@/content/stats";
+import { verdictWords } from "@/lib/explain";
 import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE_EIN } from "@/lib/format";
 import { getOrg } from "@/lib/org";
@@ -44,7 +45,7 @@ export default async function Home() {
             IRS form by, so it keeps its tax-exempt status. Free, and ready without sign-in.
           </p>
           <div className="mt-10 rise d2">
-            <SearchBox label="Check your group" />
+            <SearchBox label="Check your group" id="check-search" />
           </div>
           <p className="mt-2 t-small hero-links">
             <Link href="/tour">Take the two-minute tour</Link>
@@ -126,6 +127,7 @@ export default async function Home() {
                 width={1024}
                 height={781}
                 sizes="(min-width: 1024px) 60vw, 100vw"
+                loading="eager"
               />
               <figcaption>A parent-teacher association meeting at a grade school. Library of Congress.</figcaption>
             </figure>
@@ -137,6 +139,7 @@ export default async function Home() {
                   width={1147}
                   height={892}
                   sizes="(min-width: 1024px) 30vw, 100vw"
+                  loading="eager"
                 />
                 <figcaption>The Georgia Tech band, 1917. Wikimedia Commons.</figcaption>
               </figure>
@@ -147,6 +150,7 @@ export default async function Home() {
                   width={1024}
                   height={1024}
                   sizes="(min-width: 1024px) 30vw, 100vw"
+                  loading="eager"
                 />
                 <figcaption>A student council meeting at Banneker Junior High School, 1942. Library of Congress.</figcaption>
               </figure>
@@ -210,7 +214,7 @@ export default async function Home() {
             <div className="mt-4"><FactSheet facts={facts} /></div>
             <p className="mt-6">
               <span className="font-medium">The rule check, with no AI, which gives the answer: </span>
-              <span className={`verdict ${rv.verdict}`}>{rv.verdict === "file_now" ? "File now" : "Check this first"}</span>
+              <span className={`verdict ${rv.verdict}`}>{verdictWords(rv.verdict, sample)}</span>
               <InfoButton id="debate.guard" />
             </p>
             <p className="t-small muted mt-2">{rv.reason}</p>

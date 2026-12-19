@@ -1,0 +1,75 @@
+{
+  "ran_on": "2026-12-19",
+  "rescored_from": "pipeline/eval/debate-eval-runs-v5.jsonl",
+  "note_rescore": "Saved runs, scored again with the code checks as they stand today. No model was called.",
+  "prompt_version": "debate-v5",
+  "models": {
+    "debate": "us.amazon.nova-2-lite-v1:0",
+    "referee": "us.anthropic.claude-haiku-5-5"
+  },
+  "snapshot": "2025-11-16",
+  "window_end": "2026-10-15",
+  "note": "Georgia groups with two missing years on the November 16, 2025 IRS master file, a random sample of 200. Outcomes from the December 2026 IRS files. Fact-sheet rates come from the November 2024 test only.",
+  "groups": 200,
+  "outcomes": {
+    "n": 200,
+    "filed": 48,
+    "revoked": 126
+  },
+  "claims": 787,
+  "claims_struck": 180,
+  "struck_reasons": {
+    "Names nonprofit status, and the third missed year costs tax-exempt status": 72,
+    "Asks to file a form before its tax year has ended": 107,
+    "Uses a number the cited record does not hold": 1
+  },
+  "summaries": 200,
+  "summaries_replaced": 100,
+  "summary_faults": {
+    "Asks to file a form before its tax year has ended": 49,
+    "Names nonprofit status, and the third missed year costs tax-exempt status": 8,
+    "Asks for the older missing years, and filing the next form on time is what keeps the status": 42,
+    "Names a year the record does not": 1
+  },
+  "referee_raw": {
+    "file_now": {
+      "n": 174,
+      "filed": 34,
+      "revoked": 115
+    },
+    "check_first": {
+      "n": 26,
+      "filed": 14,
+      "revoked": 11
+    }
+  },
+  "final": {
+    "file_now": {
+      "n": 177,
+      "filed": 36,
+      "revoked": 116
+    },
+    "check_first": {
+      "n": 23,
+      "filed": 12,
+      "revoked": 10
+    }
+  },
+  "rule_only": {
+    "file_now": {
+      "n": 177,
+      "filed": 36,
+      "revoked": 116
+    },
+    "check_first": {
+      "n": 23,
+      "filed": 12,
+      "revoked": 10
+    }
+  },
+  "guard_overrides": 19,
+  "final_matches_rule": 200,
+  "cost_usd": 0.2242,
+  "median_ms": 3701,
+  "failed": 0
+}

@@ -202,3 +202,26 @@ test("a missing page has its own title", async ({ page }) => {
   expect(res?.status()).toBe(404);
   await expect(page).toHaveTitle(/Page not found/);
 });
+
+test("the first Tab on the home page leads straight to the group search", async ({ page, isMobile }) => {
+  test.skip(isMobile, "keyboard path, desktop only");
+  await page.goto("/");
+  await page.keyboard.press("Tab");
+  const skip = page.getByRole("link", { name: "Skip to the group search" });
+  await expect(skip).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("combobox", { name: "Check your group" })).toBeFocused();
+});
+
+test("the sample card names the day its next form opens, until that day", async ({ page }) => {
+  await page.goto("/org/sample");
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const card = page.getByRole("article").first();
+  if (today < "2027-01-01") {
+    await expect(card.getByText("File from Jan 1")).toBeVisible();
+    await expect(card.getByText("The tax year 2026 form opens on January 1, 2027, the day after that year ends.")).toBeVisible();
+  } else {
+    await expect(card.getByText("File now")).toBeVisible();
+    await expect(card.getByText(/form opens on/)).toHaveCount(0);
+  }
+});

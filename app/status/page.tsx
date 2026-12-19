@@ -5,8 +5,10 @@ import { BuiltWith } from "@/components/shell/BuiltWith";
 import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
 import { longDate, longDateTime } from "@/lib/format";
+import { latestWatch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
 import { guardNow, type GuardNow } from "@/lib/tamper";
+import { PER_RUN } from "@/content/cost";
 
 export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
 export const dynamic = "force-dynamic";
@@ -86,9 +88,11 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
 }
 
 export default async function StatusPage() {
-  const [rel, counts, l, g] = await Promise.all([
-    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null),
+  const [rel, counts, l, g, watch] = await Promise.all([
+    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(),
   ]);
+  const waiting = watch?.files.filter((f) => f.newer) ?? [];
+  const changed = watch?.rebuild ? Object.values(watch.rebuild.change_vs_live).reduce((a, b) => a + Math.abs(b), 0) : 0;
   const n = (k: string) => (l.use[k] ?? 0).toLocaleString();
   const up = l.dbMs !== null;
   const left = Math.max(0, SITE_AI_PER_DAY - l.debatesToday);
@@ -118,7 +122,25 @@ export default async function StatusPage() {
               label="Last data build"
               info="status.pipeline"
               value={rel ? longDateTime(rel.built_at) : ""}
-              note="The builder runs the pipeline and its replay test after each new IRS posting, about once a month."
+              note="Loading a new build into the live site is a reviewed step, after the watch below and its checks pass."
+            />
+            <Row
+              label="IRS watch"
+              info="status.watch"
+              value={watch ? `Checked ${longDateTime(watch.checked_at)}` : "Runs every Monday"}
+              note={
+                <>
+                  {!watch
+                    ? "A scheduled job compares the IRS posting dates with the files loaded here."
+                    : waiting.length === 0
+                      ? "The loaded files are the newest the IRS has posted."
+                      : `Newer on IRS.gov: ${waiting.map((f) => `${f.name}, posted ${longDate(f.posted_on)}`).join("; ")}. `}
+                  {watch?.rebuild
+                    ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found ${changed.toLocaleString()} status changes to load next. `
+                    : null}
+                  <a href="https://github.com/usv240/third-strike/actions/workflows/irs-watch.yml">Every run</a>
+                </>
+              }
             />
             <Row label="Groups loaded" value={counts ? counts.total.toLocaleString() : ""} note="Georgia today; more states follow." />
           </dl>
@@ -169,7 +191,7 @@ export default async function StatusPage() {
             <Row
               label="Amazon Bedrock this month"
               value={`$${l.aiMonthUsd.toFixed(2)}`}
-              note={<>Calls made by this copy of the site, at about $0.001 a run. <Link href="/stack#cost">The whole build&rsquo;s spend</Link> is on the Stack page.</>}
+              note={<>Calls made by this copy of the site. One second opinion costs {PER_RUN}. <Link href="/stack#cost">The whole build&rsquo;s spend</Link> is on the Stack page.</>}
             />
           </dl>
         </section>
@@ -197,6 +219,7 @@ export default async function StatusPage() {
             <Row label="Active starter keys" value={l.activeKeys.toLocaleString()} />
             <Row label="Corrections this month" value={l.correctionsMonth.toLocaleString()} note={<Link href="/about#feedback">Send one</Link>} />
             <Row label="Hosting" info="status.usage" value="Free AWS Amplify plan" note="Hosting and the managed Postgres database run on the free plan." />
+            <Row label="Firewall" value="AWS managed rules" note="The Amplify managed firewall checks every request. It asks for a User-Agent header, which every browser sends, so a script should send one too." />
           </dl>
         </section>
       </div>

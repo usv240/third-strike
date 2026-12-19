@@ -5,6 +5,7 @@ import { InfoButton } from "@/components/info/InfoButton";
 import type { Fact } from "@/lib/facts";
 import { longDateTime } from "@/lib/format";
 import type { Claim, DebateResult } from "@/lib/ai/debate";
+import { PER_RUN } from "@/content/cost";
 
 type Shown = DebateResult & { created_at?: string; precomputed?: boolean };
 
@@ -58,7 +59,9 @@ function ClaimList({ title, claims, onHover, info }: { title: string; claims: Cl
   );
 }
 
-export function SecondOpinion({ ein, facts, initial, name }: { ein: number; facts: Fact[]; initial: Shown | null; name: string }) {
+/** fileWords: the "file" answer in words, timed on the server ("File now", or "File from January 1" before the next form opens). */
+export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now" }: { ein: number; facts: Fact[]; initial: Shown | null; name: string; fileWords?: string }) {
+  const words = (v: keyof typeof VERDICT) => (v === "file_now" ? fileWords : VERDICT[v]);
   const [d, setD] = useState<Shown | null>(initial);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
@@ -119,7 +122,7 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
         <div className="min-w-0" aria-live="polite">
           {!d ? (
             <div className="so-start">
-              <p>Takes about three seconds and costs Third Strike about a fifth of a cent.</p>
+              <p>Takes about three seconds and costs Third Strike {PER_RUN}.</p>
               <button type="button" className="btn btn-primary mt-4" onClick={() => run(false)} disabled={busy}>
                 {busy ? "Reading the record…" : "Get a second opinion"}
               </button>
@@ -127,7 +130,7 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
           ) : (
             <div key={runKey} className="so-result">
               <div className="so-sides">
-                <ClaimList title="File now" claims={fileNow} onHover={setHover} info />
+                <ClaimList title={fileWords} claims={fileNow} onHover={setHover} info />
                 <ClaimList title="Could be a mistake" claims={check} onHover={setHover} />
               </div>
 
@@ -137,19 +140,19 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                   <InfoButton id="debate.referee" />
                 </h3>
                 <p className="mt-2">
-                  <span className={`verdict ${d.verdict}`}>{VERDICT[d.verdict]}</span>
+                  <span className={`verdict ${d.verdict}`}>{words(d.verdict)}</span>
                 </p>
                 {d.check_first ? <p className="mt-3 font-medium">{d.check_first}</p> : null}
                 {d.guard_reason ? (
                   <>
                     <p className="mt-3">
                       {d.verdict === "file_now"
-                        ? "Filing the yearly form now is the safe step. The date to file by is on the card above."
+                        ? "Filing the yearly form by its date is the safe step. The dates are on the card above."
                         : "Do the one check above, then file by the date on the card."}
                     </p>
                     <div className="guard mt-4 t-small">
                       <p>
-                        <strong>The referee said {VERDICT[d.referee.raw_verdict]}: </strong>
+                        <strong>The referee said {words(d.referee.raw_verdict)}: </strong>
                         &ldquo;{d.referee.summary}&rdquo;
                       </p>
                       <p className="mt-2">
@@ -182,7 +185,7 @@ export function SecondOpinion({ ein, facts, initial, name }: { ein: number; fact
                 <ul className="mt-2 grid gap-1 t-small">
                   {d.usage.map((u) => (
                     <li key={u.role} className="tnum">
-                      {u.role === "referee" ? "Referee" : u.role === "file_now" ? "File now side" : "Could be a mistake side"}: {u.model},{" "}
+                      {u.role === "referee" ? "Referee" : u.role === "file_now" ? `${fileWords} side` : "Could be a mistake side"}: {u.model},{" "}
                       {u.input_tokens} tokens in, {u.output_tokens} out, {(u.ms / 1000).toFixed(1)} s
                     </li>
                   ))}

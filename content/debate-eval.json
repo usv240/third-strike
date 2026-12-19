@@ -1,6 +1,6 @@
 {
-  "ran_on": "2026-12-18",
-  "prompt_version": "debate-v5",
+  "ran_on": "2026-12-19",
+  "prompt_version": "debate-v6",
   "models": {
     "debate": "us.amazon.nova-2-lite-v1:0",
     "referee": "us.anthropic.claude-haiku-5-5"
@@ -14,24 +14,26 @@
     "filed": 48,
     "revoked": 126
   },
-  "claims": 787,
+  "claims": 799,
   "claims_struck": 1,
   "struck_reasons": {
-    "Uses a number the cited record does not hold": 1
+    "Argues the other side: cites no sign that the record is out of date": 1
   },
   "summaries": 200,
-  "summaries_replaced": 0,
-  "summary_faults": {},
+  "summaries_replaced": 4,
+  "summary_faults": {
+    "Asks for the older missing years, and filing the next form on time is what keeps the status": 4
+  },
   "referee_raw": {
     "file_now": {
-      "n": 174,
-      "filed": 34,
-      "revoked": 115
+      "n": 168,
+      "filed": 38,
+      "revoked": 106
     },
     "check_first": {
-      "n": 26,
-      "filed": 14,
-      "revoked": 11
+      "n": 32,
+      "filed": 10,
+      "revoked": 20
     }
   },
   "final": {
@@ -58,9 +60,9 @@
       "revoked": 10
     }
   },
-  "guard_overrides": 19,
+  "guard_overrides": 15,
   "final_matches_rule": 200,
-  "cost_usd": 0.2242,
-  "median_ms": 3701,
+  "cost_usd": 0.2481,
+  "median_ms": 3625,
   "failed": 0
 }
