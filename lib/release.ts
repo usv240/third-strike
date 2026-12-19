@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { query } from "./db";
+import { SAMPLE_EIN } from "./format";
 import { VISIBLE } from "./org";
 
 export type Release = {
@@ -33,7 +34,8 @@ export type StatusCounts = { total: number; by_status: Record<string, number>; b
 export function statusCounts(): Promise<StatusCounts> {
   return unstable_cache(
     async () => {
-      const rows = await query<{ status: string; n: string }>(`select status, count(*)::text as n from public.org group by status`);
+      // The made-up sample group (EIN 00-1234567) is left out, so public counts match /proof and the README.
+      const rows = await query<{ status: string; n: string }>(`select status, count(*)::text as n from public.org where ein <> $1 group by status`, [SAMPLE_EIN]);
       const by_status: Record<string, number> = {};
       const by_visible: Record<string, number> = {};
       let total = 0;
@@ -46,7 +48,7 @@ export function statusCounts(): Promise<StatusCounts> {
       }
       return { total, by_status, by_visible };
     },
-    ["status-counts"],
+    ["status-counts-no-sample"],
     { tags: ["release"] },
   )();
 }

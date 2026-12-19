@@ -17,7 +17,7 @@ export function ProofBars() {
       <div className="grid gap-6">
         {rows.map((r) => (
           <div key={r.label}>
-            <p className="font-black">{r.label} file <span className="font-medium muted tnum">· {fmt(r.flagged)} flagged</span></p>
+            <p className="font-black">{r.label} file <span className="font-medium muted tnum">, {fmt(r.flagged)} flagged</span></p>
             <div className="bar mt-2" role="img" aria-label={`${r.label}: ${fmt(r.onDate)} cancelled on the predicted date, ${fmt(r.filed)} filed in time, ${fmt(r.other)} other outcomes`}>
               <span className="seg on-date" style={{ flexGrow: r.onDate }} />
               <span className="seg filed" style={{ flexGrow: r.filed }} />

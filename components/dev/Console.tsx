@@ -62,6 +62,8 @@ export function Console() {
   const [fresh, setFresh] = useState<{ key: string; expires_at: string } | null>(null);
   const [keyNote, setKeyNote] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
+  const [revoking, setRevoking] = useState(false);
+  const [revokeNote, setRevokeNote] = useState<string | null>(null);
   const [epId, setEpId] = useState("org");
   const [values, setValues] = useState<Record<string, string>>({});
   const [body, setBody] = useState(ENDPOINTS.find((e) => e.id === "batch")!.body!);
@@ -85,6 +87,7 @@ export function Console() {
   async function makeKey() {
     setMaking(true);
     setKeyNote(null);
+    setRevokeNote(null);
     try {
       const r = await fetch("/api/app/keys/starter", { method: "POST" });
       const d = await r.json();
@@ -102,6 +105,24 @@ export function Console() {
       setKey("ts_demo_shared");
     } finally {
       setMaking(false);
+    }
+  }
+
+  async function revoke() {
+    setRevoking(true);
+    try {
+      const r = await fetch("/api/v1/keys/self", { method: "DELETE", headers: { Authorization: `Bearer ${key}` } });
+      const d = await r.json().catch(() => null);
+      if (r.ok) {
+        sessionStorage.removeItem("ts-key");
+        setKey("");
+        setFresh(null);
+        setRevokeNote("The key is revoked. Calls with it now get 401. A new starter key is one press away.");
+      } else setRevokeNote(d?.error?.message ?? "That key could not be revoked. Check it and try again.");
+    } catch {
+      setRevokeNote("The request did not reach the server. Check the connection and try again.");
+    } finally {
+      setRevoking(false);
     }
   }
 
@@ -169,6 +190,13 @@ export function Console() {
           </p>
         )}
         {keyNote && <p className="console-note" role="status">{keyNote}<InfoButton id="dev.demo-key" /></p>}
+        {key.startsWith("ts_live_") && (
+          <p className="console-note">
+            Done with this key, or shared it by mistake?{" "}
+            <button type="button" className="link-btn" onClick={revoke} disabled={revoking}>{revoking ? "Revoking" : "Revoke this key"}</button>
+          </p>
+        )}
+        {revokeNote && <p className="console-note" role="status">{revokeNote}</p>}
       </div>
 
       <div className="console-grid">

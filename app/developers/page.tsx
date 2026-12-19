@@ -35,6 +35,7 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /api/v1/stats", "Counts by status for the loaded release", "{ release, counts_by_visible_status }"],
   ["GET /api/v1/releases/latest", "The IRS file dates and the sealed ledger fingerprint", "{ as_of, ledger }"],
   ["GET /api/v1/rules", "The rules in machine-readable form, with IRS sources", "{ rules }"],
+  ["DELETE /api/v1/keys/self", "Revokes the starter key in the header; not counted against the limit", "{ revoked, revoked_at }"],
 ];
 
 const setup = (MCP: string): { label: string; code: string }[] => [
@@ -141,7 +142,7 @@ export default async function DevelopersPage() {
 
       <ReadSection id="limits" title="Limits and kind use" info={<InfoButton id="dev.limits" />}>
         <ul>
-          <li>Starter keys: 200 calls a day, 10 a second, for 30 days. Up to 3 new keys per visitor a day.</li>
+          <li>Starter keys: 200 calls a day, 10 a second, for 30 days. Up to 3 new keys per visitor a day. Revoke a key any time with <code>DELETE /api/v1/keys/self</code> and the key in the header, or with the button in the console.</li>
           <li>Shared demo key <code>ts_demo_shared</code>: 300 calls a day per visitor.</li>
           <li>Every answer is private and never cached at the edge, because the edge cache cannot carry your key.</li>
           <li>Over a limit, the API answers 429 with a Retry-After header and the time it resets.</li>

@@ -20,7 +20,7 @@ const TOC = [
   { id: "why", label: "Why it exists" },
   { id: "privacy", label: "Privacy" },
   { id: "ethics", label: "Using public data kindly" },
-  { id: "feedback", label: "Corrections and opt-out" },
+  { id: "feedback", label: "Corrections" },
   { id: "accessibility", label: "Accessibility" },
   { id: "credits", label: "Credits" },
   { id: "source", label: "Source code" },
@@ -74,15 +74,12 @@ export default async function AboutPage() {
           <li>Words stay kind and plain: a missing year is a date to file by, never a mark against a group.</li>
           <li>Pages for groups with missing years ask search engines to stay away, and no share image shows a group&apos;s status.</li>
           <li>Pictures and examples use a made-up sample group, Maple Ridge Band Boosters.</li>
-          <li>Groups can ask to be left out of lists of nearby groups, and the API asks builders to keep such lists private.</li>
+          <li>The API asks builders to build no public lists of groups with missing years.</li>
         </ul>
       </ReadSection>
 
-      <ReadSection id="feedback" title="Corrections and opt-out" info={<InfoButton id="feedback.overview" />}>
-        <p id="opt-out">
-          Know something the IRS files have yet to show? Tell us, and we check it against the next monthly files. A group can also ask to
-          be left out of nearby lists.
-        </p>
+      <ReadSection id="feedback" title="Corrections" info={<InfoButton id="feedback.overview" />}>
+        <p>Know something the IRS files have yet to show? Tell us, and we check it against the next monthly files.</p>
         <FeedbackForm />
       </ReadSection>
 

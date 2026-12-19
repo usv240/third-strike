@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkClaim, checkSentence, checkSummary, codeSummary, factsHash, noSignClaim, numbersIn, scrub } from "@/lib/ai/debate";
+import { checkAdvice, checkClaim, checkSentence, checkSummary, codeSummary, factsHash, noSignClaim, numbersIn, recheck, scrub, type DebateResult } from "@/lib/ai/debate";
 import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE } from "./fixtures";
 
@@ -95,6 +95,39 @@ describe("referee summary checks", () => {
     const long = factSheet({ ...SAMPLE, filing_req: 1 });
     expect(checkSentence(long, "two")).toMatch(/Form 990 or 990-EZ .* Form 8868 .* then file\.$/);
     expect(checkSentence(factSheet({ ...SAMPLE, status: "two_recent" }), "two_recent")).toMatch(/after the IRS file date.* then file\.$/);
+  });
+});
+
+describe("advice check", () => {
+  // The sample's stored run from debate-v5, word for word.
+  const SAID = "Two years show no filing on record: tax year 2024 and tax year 2025. The next e-Postcard, for tax year 2026, is due May 17, 2027. Nothing here suggests the record is out of date, so file the missing returns now, starting with the oldest.";
+  const CLAIM = "File now, the third missed year ends nonprofit status.";
+  it("catches a summary that asks for the older missing years", () => {
+    expect(checkSummary(SAID, facts)).toMatch(/^Asks for the older missing years/);
+  });
+  it("catches a point that names nonprofit status", () => {
+    const due = facts.find((f) => f.text.startsWith("Next due date"))!;
+    expect(checkClaim({ text: CLAIM, cites: [due.id], side: "file_now" }, facts)).toMatch(/^Names nonprofit status/);
+  });
+  it("catches each way of asking for back years, and passes the site's own advice", () => {
+    for (const t of ["File the back years too.", "File all missing forms.", "Start with the oldest year.", "File the overdue e-Postcards first.", "Nothing in the record suggests it is out of date, so file the missing ones now.", "File both years today.", "Start by catching up on the past years."])
+      expect(checkAdvice(t)).not.toBeNull();
+    for (const t of ["Filing the yearly form by May 17, 2027 keeps the group's tax-exempt status.", "Two years show no filing on record.", "File the next one, for tax year 2026, by May 17, 2027.", "Two yearly e-Postcards are missing from the IRS record.", "File now."])
+      expect(checkAdvice(t)).toBeNull();
+  });
+  it("runs the check again on a stored run, so the code summary replaces the referee's words", () => {
+    const due = facts.find((f) => f.text.startsWith("Next due date"))!;
+    const stored = {
+      prompt_version: "debate-v5", facts, verdict: "file_now", guard_reason: null, check_first: "",
+      claims: [{ side: "file_now", text: CLAIM, cites: [due.id], struck: null }],
+      referee: { raw_verdict: "file_now", cites: [], check_first: "", summary: SAID, summary_fault: null },
+      models: { debate: "m", referee: "m" }, usage: [], cost_usd: 0, ms: 0,
+    } as DebateResult;
+    const d = recheck(stored);
+    expect(d.claims[0].struck).toMatch(/^Names nonprofit status/);
+    expect(d.referee.summary).toBe(codeSummary(facts, "file_now"));
+    expect(d.referee.summary_said).toBe(SAID);
+    expect(d.referee.summary_fault).toMatch(/^Asks for the older missing years/);
   });
 });
 

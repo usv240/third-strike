@@ -1,12 +1,16 @@
 import "server-only";
 import { query } from "./db";
 import { PROMPT_VERSION } from "./ai/prompts";
-import type { DebateResult } from "./ai/debate";
+import { recheck, type DebateResult } from "./ai/debate";
 
 export type StoredDebate = DebateResult & { created_at: string; precomputed: boolean };
 
-/** The newest stored debate for these decision facts and this prompt version, if any. anyPrompt reaches back to an earlier prompt's run, for when new runs rest. */
-export async function getStoredDebate(ein: number, factsSha: string, opts: { anyPrompt?: boolean } = {}): Promise<StoredDebate | null> {
+/**
+ * The newest stored debate for these decision facts and this prompt version, if any. anyPrompt reaches back to an
+ * earlier prompt's run, for when new runs rest. Today's code checks run again on the stored run before it is shown;
+ * asStored skips that, for the tamper test, which reads the run exactly as saved.
+ */
+export async function getStoredDebate(ein: number, factsSha: string, opts: { anyPrompt?: boolean; asStored?: boolean } = {}): Promise<StoredDebate | null> {
   const rows = await query<{ transcript: DebateResult; verdict: DebateResult["verdict"]; created_at: string; precomputed: boolean }>(
     `select transcript, verdict, created_at::text, precomputed from public.debate
       where ein = $1 and facts_sha256 = $2 and ($3::text is null or prompt_version = $3)
@@ -14,7 +18,9 @@ export async function getStoredDebate(ein: number, factsSha: string, opts: { any
     [ein, factsSha, opts.anyPrompt ? null : PROMPT_VERSION],
   );
   // The verdict comes from its own column, which the database holds to the measured rule.
-  return rows[0] ? { ...rows[0].transcript, verdict: rows[0].verdict, created_at: rows[0].created_at, precomputed: rows[0].precomputed } : null;
+  if (!rows[0]) return null;
+  const d: StoredDebate = { ...rows[0].transcript, verdict: rows[0].verdict, created_at: rows[0].created_at, precomputed: rows[0].precomputed };
+  return opts.asStored ? d : recheck(d);
 }
 
 export async function saveDebate(ein: number, factsSha: string, d: DebateResult, precomputed = false): Promise<string> {

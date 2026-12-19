@@ -33,6 +33,19 @@ function holidays(y: number): Set<string> {
   ]);
 }
 
+/** The federal holiday that falls on a weekday date, by its common name, or null. */
+export function holidayName(day: string): string | null {
+  const y = Number(day.slice(0, 4));
+  const named: [string, string][] = [
+    [observed(utc(y, 1, 1)), "New Year's Day"], [observed(utc(y + 1, 1, 1)), "New Year's Day"],
+    [nth(y, 1, 1, 3), "Martin Luther King Jr. Day"], [nth(y, 2, 1, 3), "Presidents' Day"], [lastMonday(y, 5), "Memorial Day"],
+    [observed(utc(y, 6, 19)), "Juneteenth"], [observed(utc(y, 7, 4)), "Independence Day"],
+    [nth(y, 9, 1, 1), "Labor Day"], [nth(y, 10, 1, 2), "Columbus Day"],
+    [observed(utc(y, 11, 11)), "Veterans Day"], [nth(y, 11, 4, 4), "Thanksgiving Day"], [observed(utc(y, 12, 25)), "Christmas Day"],
+  ];
+  return named.find(([d]) => d === day)?.[1] ?? null;
+}
+
 /** A deadline on a Saturday, Sunday or federal holiday moves to the next business day (IRC 7503). */
 export function businessDayOnOrAfter(day: string): string {
   let d = new Date(`${day}T00:00:00Z`);

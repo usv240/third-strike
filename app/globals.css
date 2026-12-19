@@ -152,9 +152,14 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 /* ------------------------------------------------------------------ info button */
 
 .info-btn {
-  display: inline-flex; align-items: center; gap: 6px; vertical-align: middle;
+  position: relative; display: inline-flex; align-items: center; gap: 6px; vertical-align: middle;
   min-height: 24px; min-width: 24px; padding: 0 2px; margin-left: 6px;
   background: transparent; border: 0; color: var(--ink-2); cursor: pointer; font: inherit; font-size: var(--step-small); font-weight: 500;
+}
+/* The dot stays 16 px; this invisible layer makes the press area at least 44 by 44 px. */
+.info-btn::before {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
 }
 .info-dot { width: 16px; height: 16px; border-radius: 50%; background: var(--paper-3); color: var(--ink-2); display: inline-grid; place-items: center; font-size: 11px; font-weight: 900; font-style: normal; line-height: 1; }
 .on-colour .info-dot { background: rgb(17 21 43 / 0.12); color: var(--card-ink); }
@@ -237,6 +242,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 }
 .stamp.filed { color: #0034eb; border-color: #0034eb; }
 .card .note { margin-top: 14px; font-size: 15px; }
+.card .check-step { margin-top: 10px; font-size: 15px; line-height: 1.45; max-width: 46ch; }
 .status-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -561,6 +567,8 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 @media (min-width: 900px) { .presets li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; } .presets .preset-view { grid-column: 1 / -1; } }
 .preset-actions { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .preset-actions .btn { min-height: 44px; }
+/* Text actions keep their look and get a full 44 px row to press. */
+.preset-actions .link-btn { display: inline-flex; align-items: center; min-height: 44px; }
 .preset-view { background: var(--paper); }
 .map-row { display: grid; gap: 16px; margin: 20px 0; }
 @media (min-width: 720px) { .map-row { grid-template-columns: repeat(3, minmax(0, 220px)); } }

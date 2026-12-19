@@ -25,7 +25,7 @@ export function CarbonCard({ org, animate = true, headingLevel = 1 }: Props) {
             </p>
           ) : null}
           <p className="meta tnum">
-            {[org.city, org.state].filter(Boolean).join(", ")} · EIN {formatEin(org.ein)}
+            {[org.city, org.state].filter(Boolean).join(", ")}, EIN {formatEin(org.ein)}
             <InfoButton id="card.ein" />
           </p>
 
@@ -37,6 +37,11 @@ export function CarbonCard({ org, animate = true, headingLevel = 1 }: Props) {
             {c.stamp ? <span className={`stamp${c.stamp.kind === "filed" ? " filed" : ""}`} aria-hidden="true">{c.stamp.text}</span> : null}
           </div>
           <InfoInline id="card.status" />
+          {c.check ? (
+            <p className="check-step">
+              <strong>Check first:</strong> {c.check}
+            </p>
+          ) : null}
 
           {org.status !== "not_required" ? (
             <>

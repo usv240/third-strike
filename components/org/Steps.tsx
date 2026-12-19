@@ -1,6 +1,6 @@
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { longDate } from "@/lib/format";
-import type { OrgLike } from "@/lib/explain";
+import { checkFirstStep, type OrgLike } from "@/lib/explain";
 
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
 const FORM990 = "https://www.irs.gov/charities-non-profits/form-990-series-which-forms-do-exempt-organizations-file-filing-phase-in";
@@ -9,6 +9,8 @@ const REINSTATE = "https://www.irs.gov/charities-non-profits/reinstating-tax-exe
 export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   const cancelled = org.status === "revoked" || org.status === "revoked_window";
   if (org.status === "not_required") return null;
+  const first = cancelled ? null : checkFirstStep(org);
+  const check = first ? <li><strong>Check first:</strong> {first}</li> : null;
   return (
     <section aria-labelledby="todo-h" className="mt-16">
       <h2 id="todo-h" className="text-2xl font-black tracking-tight">
@@ -25,6 +27,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
         </ol>
       ) : org.filing_req === 2 ? (
         <ol className="steps mt-4 measure">
+          {check}
           <li>
             Use a computer and open the IRS <a href={EPOSTCARD}>e-Postcard page</a>.
             <InfoButton id="todo.computer" />
@@ -40,6 +43,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
         </ol>
       ) : (
         <ol className="steps mt-4 measure">
+          {check}
           <li>This group files {org.pf_filing_req === 1 ? "Form 990-PF" : "Form 990 or 990-EZ"}. See the IRS <a href={FORM990}>guide to which form to file</a>.</li>
           <li>File electronically through an IRS-approved e-file provider. Many offer low-cost plans for small nonprofits.</li>
           <li>Need more time? Form 8868 gives six more months if it is filed by the due date.<InfoButton id="rule.extension" /></li>

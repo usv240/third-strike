@@ -62,6 +62,7 @@ export function openapi(server: string) {
             status_label: { type: "string" },
             missing_years: { type: "integer", minimum: 0, maximum: 3 },
             verdict: { enum: ["file_now", "check_first", null], description: "For a group with missing years, what to do first, from the measured rule. The database holds the stored copy of this answer to the rule. Null for every other group." },
+            check_first_step: { type: ["string", "null"], description: "When verdict is check_first, the one check to make before filing, in plain words written by code. Null otherwise.", examples: ["Look up the group's latest Form 990 or 990-EZ on the IRS Tax Exempt Organization Search, and ask the treasurer whether Form 8868 was filed for more time, then file."] },
             note: { type: ["string", "null"] },
             filing: {
               type: "object",
@@ -157,6 +158,13 @@ export function openapi(server: string) {
       },
       "/api/v1/rules": {
         get: { summary: "The rules, machine-readable", ...keyed, responses: { 200: ok({ type: "object" }), 401: err, 429: err } },
+      },
+      "/api/v1/keys/self": {
+        delete: {
+          summary: "Revoke the starter key that makes the call. Not counted against the daily limit; the shared demo key stays on.",
+          ...keyed,
+          responses: { 200: ok({ type: "object", properties: { revoked: { type: "boolean" }, revoked_at: { type: ["string", "null"], format: "date-time" } } }), 400: err, 401: err },
+        },
       },
     },
   };

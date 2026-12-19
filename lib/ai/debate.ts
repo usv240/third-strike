@@ -2,6 +2,7 @@
 // claim and the referee's summary, and the measured rule has the last word. The status itself always comes
 // from the rule engine; this only helps a volunteer decide what to do first.
 import { createHash } from "node:crypto";
+import { CHECK_STEP } from "../explain";
 import { ruleVerdict, type Fact } from "../facts";
 import { converseJson, MODELS, type CallUsage } from "./bedrock";
 import {
@@ -54,6 +55,18 @@ const PENALTY = /\b(penalt\w*|fines?|late fees?|fees? for filing late)\b/i;
 const DENIED = /\b(no|not|never|without|free of|isn't|aren't)\b[^.]{0,40}\b(penalt|fine|fee)/i;
 const claimsFine = (t: string) => PENALTY.test(t) && !DENIED.test(t);
 
+// Advice the site does not give. Filing the next form on time keeps the status; the older missing years do not
+// have to be filed for that. And the third missed year costs tax-exempt status, which is a different thing from
+// being a nonprofit. A point or summary that says otherwise falls back to code.
+const OLD_YEARS = /\b(?:oldest|back[- ]years?|all (?:the |of the |its )?missing|missing returns?|(?:file|filing|submit|send)\s+(?:the\s+|both\s+|those\s+|these\s+|each\s+|every\s+|all\s+)?(?:two\s+)?(?:missing|missed|overdue|past|earlier|older|unfiled)\b|(?:file|filing|submit|send)\s+(?:both|the two|those two)\s+(?:years?|returns?|forms?|filings?|e-?postcards?)\b|catch(?:ing)? up on)/i;
+const WRONG_STATUS = /\bnonprofit status\b/i;
+/** The advice check on a point or summary. Returns the reason it fails, or null when it stands. */
+export function checkAdvice(text: string): string | null {
+  if (OLD_YEARS.test(text)) return "Asks for the older missing years, and filing the next form on time is what keeps the status";
+  if (WRONG_STATUS.test(text)) return "Names nonprofit status, and the third missed year costs tax-exempt status";
+  return null;
+}
+
 /** Code checks on one claim. Returns the reason it is crossed out, or null when it stands. */
 export function checkClaim(c: { text: string; cites: string[]; side?: Side }, facts: Fact[]): string | null {
   const byId = new Map(facts.map((f) => [f.id, f]));
@@ -67,6 +80,8 @@ export function checkClaim(c: { text: string; cites: string[]; side?: Side }, fa
   if (stray.length) return `Uses a number the cited record does not hold (${stray[0]})`;
   if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && claimsFine(c.text))
     return "The e-Postcard has no late fine; three missed years is what cancels the status";
+  const advice = checkAdvice(c.text);
+  if (advice) return advice;
   const signs = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
   if (c.side === "check_first" && signs.length && !cites.some((x) => signs.includes(x)))
     return "Argues the other side: cites no sign that the record is out of date";
@@ -96,6 +111,8 @@ export function checkSummary(text: string, facts: Fact[]): string | null {
   const stray = numbersIn(withoutForms(text, sheet)).filter((n) => !known.has(n));
   if (stray.length) return `Uses a number the fact sheet does not hold (${stray[0]})`;
   if (/990-N/.test(sheet) && !/990-EZ each year/.test(sheet) && claimsFine(text)) return "Claims a late fine, and the e-Postcard has none";
+  const advice = checkAdvice(text);
+  if (advice) return advice;
   const years = (s: string) => new Set([...s.matchAll(/tax year (20\d{2})/gi)].map((m) => m[1]));
   const taxYears = years(sheet);
   // The latest form on record is named by the month its period ends; that is a tax year too.
@@ -132,11 +149,9 @@ export function codeSummary(facts: Fact[], verdict: Verdict): string {
 
 /** The "check first" sentence, written by code from the sign on the sheet. The AI explains; it does not choose the check. */
 export function checkSentence(facts: Fact[], status: string): string {
-  if (status === "two_recent")
-    return "Ask the treasurer whether the yearly form went in after the IRS file date, and look the group up on the IRS Tax Exempt Organization Search, then file.";
-  if (facts.some((f) => f.kind === "possible-mistake" && f.strong && /990 or 990-EZ/.test(f.text)))
-    return "Look up the group's latest Form 990 or 990-EZ on the IRS Tax Exempt Organization Search, and ask the treasurer whether Form 8868 was filed for more time, then file.";
-  return "Look up the group's latest filing on the IRS Tax Exempt Organization Search, then file.";
+  if (status === "two_recent") return CHECK_STEP.recent;
+  if (facts.some((f) => f.kind === "possible-mistake" && f.strong && /990 or 990-EZ/.test(f.text))) return CHECK_STEP.long;
+  return CHECK_STEP.any;
 }
 
 /** With no sign of a delayed record on the sheet there is nothing to argue, so code writes that side's one line. */
@@ -156,6 +171,20 @@ export function noSignClaim(facts: Fact[]): Claim {
 export function factsHash(o: { status: string; latest_period: number | null; missing: number; file_by: string | null }, facts: Fact[]): string {
   const pm = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.text);
   return createHash("sha256").update(JSON.stringify([o.status, o.latest_period, o.missing, o.file_by, pm])).digest("hex");
+}
+
+/**
+ * Runs today's code checks again on a stored run, so a check added later also covers runs saved before it.
+ * Nothing is asked of the AI: a point that now fails is crossed out, and a summary that now fails is replaced by
+ * the code-written one, with the referee's words kept in summary_said.
+ */
+export function recheck<T extends DebateResult>(d: T): T {
+  const claims = d.claims.map((c) => (c.struck || c.by === "code" ? c : { ...c, struck: checkClaim(c, d.facts) }));
+  const ref = d.referee;
+  if (ref.summary_fault) return { ...d, claims };
+  const fault = checkSummary(ref.summary, d.facts);
+  if (!fault) return { ...d, claims };
+  return { ...d, claims, referee: { ...ref, summary: codeSummary(d.facts, ref.raw_verdict), summary_fault: fault, summary_said: ref.summary } };
 }
 
 export async function runDebate(facts: Fact[], status: string): Promise<DebateResult> {

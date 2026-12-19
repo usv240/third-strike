@@ -73,8 +73,9 @@ const fail = (id: Rpc["id"], code: number, message: string) =>
 function summary(o: Org, site: string): string {
   const api = toApiOrg(o, site);
   const lines = [`${api.name} (${api.city ?? ""}, ${api.state ?? ""}, EIN ${api.ein}): ${api.status_label}.`, ...meaning(o)];
-  if (api.verdict) lines.push(api.verdict === "check_first" ? "What to do first, from the measured rule: check one thing, then file." : "What to do first, from the measured rule: file now.");
-  if (o.file_by && o.missing > 0) lines.push(FILING_NOTE);
+  if (api.verdict) lines.push(api.verdict === "check_first" ? `What to do first, from the measured rule: check one thing, then file. The check: ${api.check_first_step}` : "What to do first, from the measured rule: file now.");
+  // The IRS advice about a computer is for the e-Postcard; 990 and 990-EZ filers use an e-file provider.
+  if (o.file_by && o.missing > 0 && o.filing_req === 2) lines.push(FILING_NOTE);
   lines.push(`Page: ${api.links.page}`);
   return lines.join(" ");
 }

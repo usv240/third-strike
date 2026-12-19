@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardCopy, meaning, taxYear, timeline } from "@/lib/explain";
+import { cardCopy, checkFirstStep, meaning, taxYear, timeline } from "@/lib/explain";
 import { SAMPLE } from "./fixtures";
 
 describe("card copy", () => {
@@ -33,6 +33,11 @@ describe("timeline", () => {
     const last = timeline(SAMPLE).at(-1)!;
     expect(last.detail).toContain("May 15, 2027, a Saturday, so the last day to file is Monday, May 17, 2027");
   });
+  it("names the federal holiday when a last day moves off one", () => {
+    // A tax year ending September 2025 is due February 15, 2027, which is Presidents' Day.
+    const feb = { ...SAMPLE, latest_period: 202309, cancel_on: "2027-02-15", next_due: "2027-02-15", file_by: "2027-02-16" };
+    expect(timeline(feb).at(-1)!.detail).toContain("Due February 15, 2027, Presidents' Day, a federal holiday, so the last day to file is Tuesday, February 16, 2027");
+  });
   it("is empty for a cancelled group", () => {
     expect(timeline({ ...SAMPLE, status: "revoked" })).toEqual([]);
   });
@@ -43,6 +48,12 @@ describe("the card stamp", () => {
     expect(cardCopy(SAMPLE).stamp?.text).toBe("File now");
     expect(cardCopy({ ...SAMPLE, filing_req: 1 }).stamp?.text).toBe("Check, then file");
     expect(cardCopy({ ...SAMPLE, status: "two_recent" }).stamp?.text).toBe("Check, then file");
+  });
+  it("says what the check is, under a Check, then file stamp", () => {
+    expect(cardCopy(SAMPLE).check).toBeNull();
+    expect(cardCopy({ ...SAMPLE, filing_req: 1 }).check).toMatch(/Form 990 or 990-EZ.*Form 8868.*then file\.$/);
+    expect(cardCopy({ ...SAMPLE, status: "two_recent" }).check).toMatch(/after the IRS file date.*then file\.$/);
+    expect(checkFirstStep({ filing_req: 2, status: "two" })).toBeNull();
   });
 });
 

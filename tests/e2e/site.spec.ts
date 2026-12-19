@@ -51,6 +51,9 @@ test("the search box comes before its info button in the tab order", async ({ pa
 test("a group the rule says to check first carries that on its stamp and in its second opinion", async ({ page }) => {
   await page.goto("/org/581971535");
   await expect(page.locator(".card .stamp")).toHaveText("Check, then file");
+  // The card says what the check is, in the code-written sentence, before anyone runs the AI.
+  await expect(page.locator(".card .check-step")).toContainText(/Form 990 or 990-EZ.*Form 8868.*then file\./);
+  await expect(page.locator('section[aria-labelledby="todo-h"] ol')).toContainText("Check first:");
   await expect(page.locator("#second-opinion")).toContainText(/Check this first|Run the second opinion|Could this be wrong/);
 });
 

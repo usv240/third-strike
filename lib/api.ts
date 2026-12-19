@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { query } from "./db";
-import { cardCopy, timeline } from "./explain";
+import { cardCopy, checkFirstStep, timeline } from "./explain";
 import { daysUntil, formatEin, slugFor, SAMPLE_EIN } from "./format";
 import { VISIBLE, type Org } from "./org";
 import { ruleFromRecord } from "./tamper-attacks";
@@ -25,7 +25,7 @@ export type ApiCaller = { kind: "starter" | "demo"; id: string; limit: number; r
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, content-type",
-  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
   "access-control-expose-headers": "x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset, x-data-release, x-request-id",
 };
 
@@ -188,6 +188,7 @@ export function toApiOrg(o: Org, site: string) {
     status_label: visible,
     missing_years: o.missing,
     verdict: DEBATABLE.has(o.status) ? ruleFromRecord(o) : null,
+    check_first_step: DEBATABLE.has(o.status) ? checkFirstStep(o) : null,
     note: copy.note,
     filing: {
       required_form: requiredForm(o),

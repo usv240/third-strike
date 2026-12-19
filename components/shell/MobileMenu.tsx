@@ -25,7 +25,6 @@ export function MobileMenu({ nav }: { nav: { href: string; label: string }[] }) 
       {open ? (
         <nav className="mob-sheet" id="mob-sheet" aria-label="Main">
           {nav.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
-          <Link href="/stack">How it is built</Link>
           <div className="flex flex-wrap gap-3 mt-4">
             <ExplainToggle />
             <ThemeToggle />

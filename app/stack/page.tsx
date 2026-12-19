@@ -42,7 +42,7 @@ const SERVICES = [
   {
     name: "Amazon Bedrock",
     does: `Runs "Could this be wrong?": two Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee, through the Converse API with a forced tool call so every answer arrives as checked JSON. Each run costs about a fifth of a cent and is stored, so a repeat visit costs nothing.`,
-    why: `Code checks every claim against the numbered IRS facts and has the last word. On ${EVAL.groups} past cases, ${Math.round((100 * (EVAL.claims - EVAL.claims_struck)) / EVAL.claims)}% of AI points passed.`,
+    why: `Code checks every claim against the numbered IRS facts and has the last word. On ${EVAL.groups} past cases, ${(EVAL.claims - EVAL.claims_struck).toLocaleString()} of ${EVAL.claims.toLocaleString()} points passed the code checks.`,
     see: [{ href: "/org/sample#second-opinion", label: "The second opinion" }, { href: "/proof#debate-eval", label: "The test" }],
   },
   {

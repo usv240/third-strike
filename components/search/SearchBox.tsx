@@ -15,6 +15,8 @@ const TAG: Record<string, [string, string]> = {
 };
 const NONE = "No match in the Georgia files yet. Try the EIN, or fewer words such as the school's name. Georgia is loaded today; a group in any other state can work out its date on the Check page.";
 const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart(9, "0"));
+// A typed EIN, with or without the dash: Enter opens that group's page straight away, with no search in between.
+const EIN = /^\d{2}[- ]?\d{7}$/;
 
 /** Combobox search: type a name, school or EIN; arrow keys move, Enter opens. */
 export function SearchBox({ autoFocus = false, label = "Your group's name, school or EIN" }: { autoFocus?: boolean; label?: string }) {
@@ -36,6 +38,9 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
 
   const forTerm = useRef("");
   const asked = useRef("");
+  // The latest results and the search in flight, read by Enter so it never acts on an older list or cancels its own search.
+  const latest = useRef<Hit[]>([]);
+  const pending = useRef<{ term: string; p: Promise<Hit[] | null> } | null>(null);
 
   async function load(term: string): Promise<Hit[] | null> {
     asked.current = term;
@@ -54,6 +59,7 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       }
       const res: Hit[] = j.results ?? [];
       forTerm.current = term;
+      latest.current = res;
       setHits(res);
       setActive(-1);
       setOpen(true);
@@ -69,7 +75,9 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
     const term = q.trim();
     if (term.length < 2) return;
     // Skip when Enter already asked for this exact text, so its message is not replaced.
-    const t = setTimeout(() => { if (asked.current !== term) void load(term); }, 160);
+    const t = setTimeout(() => {
+      if (asked.current !== term) pending.current = { term, p: load(term) };
+    }, 160);
     return () => clearTimeout(t);
   }, [q]);
 
@@ -77,10 +85,14 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
 
   /** Enter or Check opens a group only when the match is clear; otherwise the list stays open to pick from. */
   async function submit() {
-    if (active >= 0 && hits[active]) return go(hits[active]);
     const term = q.trim();
+    if (active >= 0 && hits[active] && forTerm.current === term) return go(hits[active]);
     if (term.length < 2) return setHint("Type a name, a school or an EIN.");
-    const res = forTerm.current === term ? hits : await load(term);
+    if (EIN.test(term)) return router.push(`/org/${slug(Number(term.replace(/\D/g, "")))}`);
+    const res =
+      forTerm.current === term ? latest.current
+      : pending.current?.term === term ? ((await pending.current.p) ?? (forTerm.current === term ? latest.current : await load(term)))
+      : await (pending.current = { term, p: load(term) }).p;
     if (!res) return;
     const top = res[0];
     if (!top) return setMsg(NONE);
@@ -141,7 +153,7 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
                   <span>
                     <strong>{h.display_name}</strong>
                     <span className="t-small muted block">
-                      {[h.city, h.state].filter(Boolean).join(", ")} · EIN {String(h.ein).padStart(9, "0").replace(/^(\d\d)/, "$1-")}
+                      {[h.city, h.state].filter(Boolean).join(", ")}, EIN {String(h.ein).padStart(9, "0").replace(/^(\d\d)/, "$1-")}
                     </span>
                   </span>
                   <span className={`tag ${cls}`}>{label}</span>

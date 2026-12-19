@@ -35,6 +35,10 @@ describe.skipIf(!BASE)("public API", () => {
     const org = await r.json();
     for (const f of spec.components.schemas.Org.required) expect(org).toHaveProperty(f);
     expect(org.visible_status).toBe("two_years_missing");
+    expect(org.check_first_step).toBeNull();
+    const longForm = await (await get("/api/v1/orgs/581971535")).json();
+    expect(longForm.verdict).toBe("check_first");
+    expect(longForm.check_first_step).toMatch(/Form 8868.*then file\.$/);
     expect(org.filing.file_by).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
@@ -88,9 +92,26 @@ describe.skipIf(!BASE)("MCP server", () => {
   it("answers each tool", async () => {
     const check = await rpc({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "check_group", arguments: { ein: "sample" } } });
     expect(check.result.content[0].text).toContain("2 years missing");
+    const longForm = await rpc({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "check_group", arguments: { ein: "581971535" } } });
+    expect(longForm.result.content[0].text).toMatch(/The check: .*Form 8868/);
+    expect(longForm.result.content[0].text).not.toContain("not a phone or tablet");
     const search = await rpc({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "search_groups", arguments: { query: "little league", limit: 2 } } });
     expect(search.result.structuredContent.results.length).toBeGreaterThan(0);
     const rule = await rpc({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "explain_rule", arguments: { topic: "due_dates" } } });
     expect(rule.result.content[0].text).toContain("May 15");
+  });
+});
+
+// Last in the file, so the key the tests above share stays on.
+describe.skipIf(!BASE)("key revoke", () => {
+  it("revokes a starter key with the key itself, and keeps the shared demo key on", async () => {
+    const del = (k: string) => fetch(`${BASE}/api/v1/keys/self`, { method: "DELETE", headers: { ...UA, authorization: `Bearer ${k}` } });
+    expect((await del("ts_demo_shared")).status).toBe(400);
+    const d = await (await fetch(`${BASE}/api/app/keys/starter`, { method: "POST", headers: { ...UA, origin: BASE! } })).json();
+    if (!d.key) return; // three new keys a visitor a day: the demo key came back instead
+    const r = await del(d.key);
+    expect(r.status).toBe(200);
+    expect((await r.json()).revoked).toBe(true);
+    expect((await get("/api/v1/orgs/sample", d.key)).status).toBe(401);
   });
 });

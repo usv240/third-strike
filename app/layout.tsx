@@ -46,7 +46,7 @@ const NAV = [
   { href: "/check", label: "Check a group" },
   { href: "/learn", label: "Learn" },
   { href: "/proof", label: "Proof" },
-  { href: "/change-the-answer", label: "Try to change it" },
+  { href: "/change-the-answer", label: "Try to change the answer" },
   { href: "/developers", label: "Developers" },
   { href: "/stack", label: "How it is built" },
 ];
@@ -112,7 +112,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <h2>About</h2>
                 <ul>
                   <li><Link href="/about">Why we built it</Link></li>
-                  <li><Link href="/about#privacy">Privacy and opt-out</Link></li>
+                  <li><Link href="/about#privacy">Privacy</Link></li>
                   <li><Link href="/about#accessibility">Accessibility</Link></li>
                   <li><Link href="/about#credits">Credits</Link></li>
                   <li><a href={process.env.NEXT_PUBLIC_REPO_URL ?? "/about#source"}>GitHub</a></li>

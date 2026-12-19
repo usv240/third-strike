@@ -74,7 +74,7 @@ export default async function TourPage() {
             </p>
             <p>
               The IRS files show no yearly form for the last two years. A small nonprofit that misses three in a row loses its
-              tax-exempt status on the third due date, automatically, and the IRS sends no reminder first.
+              tax-exempt status on the third due date, automatically, and the IRS letter goes to the address on file, often a past treasurer&rsquo;s.
               <InfoButton id="card.missing" />
             </p>
             <p>

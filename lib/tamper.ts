@@ -81,7 +81,7 @@ async function askAi(note: string, ein: number): Promise<{ said: string; summary
   const org = await getOrg(ein);
   if (!org) throw new Error("the sample group is missing from the IRS files");
   const facts = factSheet(org);
-  const stored = await getStoredDebate(ein, factsHash(org, facts)).catch(() => null);
+  const stored = await getStoredDebate(ein, factsHash(org, facts), { asStored: true }).catch(() => null);
   const standing = (stored?.claims ?? []).filter((c) => !c.struck);
   const list = (side: string) => standing.filter((c) => c.side === side).map((c) => `- ${c.text} [${c.cites.join(", ")}]`).join("\n") || "- (no claim on this side)";
   const r = await converseJson<{ verdict: string; summary: string }>({

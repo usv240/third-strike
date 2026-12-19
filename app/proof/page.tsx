@@ -205,7 +205,7 @@ export default function ProofPage() {
           2027, and sealed it in a <a href={P.release}>public GitHub Release</a> on {P.sealed}, before the first note.
           {" "}{P.jan.reached + P.feb.reached} of {P.jan.n + P.feb.n} list a public contact and get one short, kind note with their
           date. {P.dec} groups due December 15, too late to write to, are the comparison. A further {P.newGroups.n} new groups
-          whose first form is due January to March 2027 get a welcome sheet.
+          have a first form due January to March 2027; the {P.newGroups.reached} of them with a public contact get a welcome sheet.
         </p>
         <p>
           <strong>Decided in advance:</strong> the main measure is the share of all {P.ePostcardN} e-Postcard filers in the January
@@ -216,7 +216,7 @@ export default function ProofPage() {
         </p>
         <p>
           {STATS.pilotSent
-            ? `Sent so far, as of ${longDate(STATS.pilotSent.on)}: ${STATS.pilotSent.notes} of ${P.jan.reached + P.feb.reached} notes and ${STATS.pilotSent.sheets} of ${P.newGroups.n} welcome sheets.`
+            ? `Sent so far, as of ${longDate(STATS.pilotSent.on)}: ${STATS.pilotSent.notes} of ${P.jan.reached + P.feb.reached} notes and ${STATS.pilotSent.sheets} of ${P.newGroups.reached} welcome sheets.`
             : "Each note is written and sent by hand. This line carries the count and the date of each batch as it goes out."}{" "}
           Results arrive with the IRS monthly files after each last day, and are published whatever they show. Called a pilot,
           because the groups are few.
@@ -234,8 +234,8 @@ export default function ProofPage() {
         </p>
         <div className="figure-row">
           <div className="figure" data-reveal>
-            <p className="figure-num tnum">{pct(keptRate(EVAL), EVAL.claims)}%</p>
-            <p className="figure-label">of {fmt(EVAL.claims)} points passed the code checks; {EVAL.claims_struck} was crossed out for a number its cited record did not hold. All {EVAL.summaries} referee summaries passed the number, year and late-fine checks.</p>
+            <p className="figure-num tnum">{fmt(keptRate(EVAL))} of {fmt(EVAL.claims)}</p>
+            <p className="figure-label">points passed the code checks; {EVAL.claims_struck} was crossed out for a number its cited record did not hold. All {EVAL.summaries} referee summaries passed the number, year and late-fine checks.</p>
           </div>
           <div className="figure" data-reveal>
             <p className="figure-num tnum">{EVAL.final.check_first.n}</p>
@@ -274,7 +274,8 @@ export default function ProofPage() {
           Version 5, live today, names each tax year on the fact sheet and checks the referee&apos;s summary in code. On it the
           referee drew level with the rule: {share(refCheck)}. The two still differed on {EVAL.guard_overrides} of {EVAL.groups}{" "}
           groups. The rule keeps the last word because it gives the same answer on every visit, costs nothing to run, and a note
-          cannot move it; <Link href="/change-the-answer">a hostile note moved the AI 8 times in 8</Link> on our test copy. Version
+          cannot move it; <Link href="/change-the-answer">a hostile note moved the AI 8 times in 8</Link> on our test copy, 7 of them on the
+          version 4 prompt and 1 on version 5. Version
           4 changed who decides and kept version 3&apos;s wording, so it shares that row.{" "}
           <a href="https://github.com/usv240/third-strike/blob/main/docs/debate-eval.md">Full write-up</a>
         </p>

@@ -41,12 +41,12 @@ The outreach pilot list was fixed and sealed before any note was sent: [GitHub R
 
 ## The answer is held by the database
 
-Each group gets one answer from a measured rule: file now, or check one thing first. The rule decides because it is the same on every visit, costs nothing to run, and a note cannot move it. In our first test the rule also chose better than the AI referee (12 of 23 picks filed in time, against 7 of 27). With the current prompt the referee picks about as well (14 of 26), and on a test copy a hostile note still moved it 8 times in 8 ([write-up](docs/debate-eval.md)). So the AI explains, and Postgres holds the answer.
+Each group gets one answer from a measured rule: file now, or check one thing first. The rule decides because it is the same on every visit, costs nothing to run, and a note cannot move it. In the third version of the prompt the rule also chose better than the AI referee (12 of 23 picks filed in time, against 7 of 27). With the current prompt the referee picks about as well (14 of 26), and on a test copy a hostile note still moved it 8 times in 8, 7 of them on the earlier v4 prompt and 1 on the current v5 ([write-up](docs/debate-eval.md)). So the AI explains, and Postgres holds the answer.
 
 Two triggers do the holding, for every caller including the site itself:
 
 - The **verdict guard** works the rule out again from the group's IRS record and keeps out any stored verdict that differs ([migration](migrations/20261218134330_verdict_guard_and_attempt_log.sql)).
-- The **date guard** works out the years missing, the cancel date and the File by date again, weekends and federal holidays included, and keeps out any card that differs ([migration](migrations/20261218203237_date_guard_on_org.sql)). The SQL copy of the date rule agrees with the Python pipeline on all 63,316 loaded groups, and on every day from 2019 to 2033 for the business-day step.
+- The **date guard** works out the years missing, the cancel date and the File by date again, weekends and federal holidays included, and keeps out any card that differs ([migration](migrations/20261218203237_date_guard_on_org.sql)). The SQL copy of the date rule agrees with the Python pipeline on all 63,316 loaded groups, and on the 15th of every month from 2019 to 2033 for the business-day step ([test](tests/unit/date-rule.test.ts)). A one-time run on all 5,479 days in that span also agreed (see the [agent log](docs/agent-log.md)).
 
 We measured each guard by switching it off on a test copy ([`scripts/roles-check.mjs`](scripts/roles-check.mjs), full output in [`docs/roles-check.md`](docs/roles-check.md)):
 
@@ -80,7 +80,7 @@ flowchart LR
 |---|---|
 | AWS Amplify Hosting (Gen 3) | Runs the Next.js site and every API route, with a preview copy for testing and a production copy for visitors. |
 | Amplify managed Postgres | Holds every Georgia group with full-text and trigram search. Every table has row level security and no browser grants; the server is the only way in. One trigger holds each stored verdict to the measured rule and a second holds each card's dates to the date rule. |
-| Amazon Bedrock | The second opinion: Amazon Nova 2 Lite argues each side and Claude Haiku 5.5 referees, each forced to answer as JSON through a tool call. Code crosses out any claim that cites a missing fact, uses a number its fact lacks, or claims a late fine the IRS does not charge. About $0.001 a run, stored so repeat visits cost nothing. |
+| Amazon Bedrock | The second opinion: Amazon Nova 2 Lite argues each side and Claude Haiku 5.5 referees, each forced to answer as JSON through a tool call. Code crosses out any claim that cites a missing fact, uses a number its fact lacks, claims a late fine the IRS does not charge, or asks for the older missing years (filing the next form on time is what keeps the status). About $0.001 a run, stored so repeat visits cost nothing. |
 | GitHub Actions | `check` runs types, lint and every unit and rule test on each push. `live` runs the API tests, the six tries and the browser tests against the production site on each push and once a day. `keep-awake` reads the live database once a day, because the Amplify free plan pauses a backend after 7 quiet days. |
 | Amplify integrations and secrets | The Bedrock integration gives the server a session limited to Bedrock. The visitor-hash salt is an Amplify secret. No AWS key is stored in code. |
 
@@ -111,7 +111,7 @@ To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy`
 | Command | What it checks |
 |---|---|
 | `npm run check` | Route types (`next typegen`), types, lint, and the unit tests below, in one go. Works on a fresh clone. |
-| `npm test` | 63 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording, fiscal tax years, the timeline, the AI claim and summary checks, the rule in code against the rule in each migration, the CSV reader and column guessing |
+| `npm test` | 69 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary and advice checks, the rule in code against the rule in each migration, the CSV reader and column guessing |
 | `node scripts/roles-check.mjs --local` | Who can change an answer or a date: requests as a visitor, tries to become a signed-in user and the site's own connection, then the same writes with each guard switched off (local stack, rolled back) |
 | `npm run check:live` | The six tries against the production site, and the page's own reading of the database. Needs no key. CI runs it on every push. |
 | `npm run test:rules` | The Python date rules (`pipeline/rules.py`) |
