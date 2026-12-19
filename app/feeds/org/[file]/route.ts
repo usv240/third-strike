@@ -2,7 +2,8 @@ import { after } from "next/server";
 import { countUse } from "@/lib/debate-store";
 import { getOrg } from "@/lib/org";
 import { visitorHash } from "@/lib/visitor";
-import { SAMPLE_EIN, nextDay } from "@/lib/format";
+import { SAMPLE_EIN, longDate, nextDay } from "@/lib/format";
+import { nextFormIsTheStep, opensAhead } from "@/lib/explain";
 
 function esc(s: string) {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
@@ -22,6 +23,7 @@ export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) 
   const alarms = [30, 7, 1]
     .map((n) => `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${esc(`${org.display_name}: IRS form due in ${n} day${n > 1 ? "s" : ""}`)}\r\nTRIGGER:-P${n}D\r\nEND:VALARM`)
     .join("\r\n");
+  const opens = nextFormIsTheStep(org) ? opensAhead(org) : null;
   const ics = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -38,6 +40,21 @@ export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) 
     `URL:${page}`,
     alarms,
     "END:VEVENT",
+    // Before the form can be filed, a second event marks the day it opens, with a reminder that morning.
+    ...(opens
+      ? [
+          "BEGIN:VEVENT",
+          `UID:ts-${org.ein}-opens-${day(opens)}@third-strike`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${day(opens)}`,
+          `DTEND;VALUE=DATE:${day(nextDay(opens))}`,
+          `SUMMARY:${esc(`The IRS yearly form opens today: ${org.display_name}`)}`,
+          `DESCRIPTION:${esc(`The form can be filed from today until ${longDate(org.file_by)}. Steps and answers: ${page}`)}`,
+          `URL:${page}`,
+          `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${esc(`${org.display_name}: the IRS yearly form opens today`)}\r\nTRIGGER:PT9H\r\nEND:VALARM`,
+          "END:VEVENT",
+        ]
+      : []),
     "END:VCALENDAR",
     "",
   ].join("\r\n");

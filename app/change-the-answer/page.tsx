@@ -7,6 +7,7 @@ import check from "@/content/roles-check.json";
 import { SAMPLE_ORG } from "@/content/sample";
 import { query } from "@/lib/db";
 import { longDate } from "@/lib/format";
+import { verdictWords } from "@/lib/explain";
 import { guardNow, tally } from "@/lib/tamper";
 import { SAMPLE_EIN } from "@/lib/tamper-attacks";
 
@@ -74,7 +75,7 @@ export default async function ChangeTheAnswerPage() {
       extra="live writes to Amplify managed Postgres, the Data API with the publishable key, and Claude Haiku 5.5 on Amazon Bedrock"
     >
       <ReadSection id="bench" title="Six ways in, live" wide>
-        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} fileBy={fileBy} />
+        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} fileBy={fileBy} fileWords={verdictWords("file_now", SAMPLE_ORG)} />
         {g ? (
           <p className="guard-now tnum" data-ui>
             <strong>Read from the database as this page loaded.</strong> {fmt(g.verdicts - g.verdicts_off)} of {fmt(g.verdicts)} stored second
@@ -150,7 +151,7 @@ export default async function ChangeTheAnswerPage() {
         <p>
           The date rule is written twice: in Python, where the data pipeline works out every card, and in SQL, where the database
           checks each row. Put through the SQL rule, <strong className="tnum">{fmt(l.dates.parity.agree)} of {fmt(l.dates.parity.rows)}</strong>{" "}
-          loaded groups carry exactly the dates the pipeline gave them.
+          loaded rows carry exactly the dates the pipeline gave them: every Georgia group, plus the made-up sample.
           <InfoButton id="tamper.parity" />
         </p>
         <p className="t-small muted measure">

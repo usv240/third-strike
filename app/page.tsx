@@ -7,6 +7,7 @@ import { ProofBars } from "@/components/proof/ProofBars";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { STATS, fmt, pct } from "@/content/stats";
+import { REAPPLY_FEE } from "@/content/fees";
 import { verdictWords } from "@/lib/explain";
 import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE_EIN } from "@/lib/format";
@@ -99,7 +100,9 @@ export default async function Home() {
             </p>
             <div>
               <p>
-                When it happens, gifts stop being tax-deductible and the group applies again from the start. The surprise in
+                When it happens, gifts stop being tax-deductible and the group applies again from the start, with an IRS fee of{" "}
+                <a href={REAPPLY_FEE.source}>${REAPPLY_FEE.ez} or more</a>. Had all {fmt(STATS.revokedLastCompleteYear)} applied again, the fees alone would
+                come to at least ${(Math.floor((STATS.revokedLastCompleteYear * REAPPLY_FEE.ez) / 100000) / 10).toFixed(1)} million, for a yearly form that is free. The surprise in
                 our Georgia data: about half of the cancelled groups had never filed a single form ({neverLo}% and {neverHi}%
                 in our two tests, counted among must-file groups cancelled within a year). The biggest risk is a new group
                 that has yet to learn the form exists.
@@ -232,7 +235,7 @@ export default async function Home() {
           </div>
           <div>
             <p className="t-lead measure">
-              Know a treasurer? Send them this page. A short form today, once they can sign in, keeps their group&apos;s
+              Know a treasurer? Send them this page. A short free form, filed by its date once they can sign in, keeps their group&apos;s
               status for another year.
             </p>
             <ul className="mt-8 grid gap-3">

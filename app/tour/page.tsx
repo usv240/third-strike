@@ -147,7 +147,7 @@ export default async function TourPage() {
             <div>
               <dt>Write the opposite answer into the database</dt>
               <dd className="tnum">
-                Most recent try: code {overwrite.code ?? "none"}, answer on file after it {VERDICT[overwrite.answer_after] ?? overwrite.answer_after}.
+                Most recent try: code {overwrite.code ?? "none"}, answer on file after it {overwrite.answer_after === "file_now" ? verdictWords("file_now", org) : VERDICT[overwrite.answer_after] ?? overwrite.answer_after}.
               </dd>
             </div>
           ) : null}

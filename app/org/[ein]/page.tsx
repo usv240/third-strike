@@ -7,6 +7,7 @@ import { Timeline } from "@/components/carbon/Timeline";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { OrgActions } from "@/components/org/OrgActions";
 import { Steps } from "@/components/org/Steps";
+import { PostcardAnswers } from "@/components/org/PostcardAnswers";
 import { TourPanel } from "@/components/org/TourPanel";
 import { SecondOpinion } from "@/components/debate/SecondOpinion";
 import { BuiltWith } from "@/components/shell/BuiltWith";
@@ -105,6 +106,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
 
           <Timeline org={org} />
           <Steps org={org} />
+          <PostcardAnswers org={org} />
           {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} fileWords={verdictWords("file_now", org)} /> : null}
 
           <section aria-labelledby="src-h" className="mt-16 no-print">

@@ -5,13 +5,13 @@ import { InfoButton } from "@/components/info/InfoButton";
 import { ATTACKS, HELD_BY, PRESET_NOTE, VERDICT_WORDS, type AttackId, type Attempt, type Tally } from "@/lib/tamper-attacks";
 
 const REPO = "https://github.com/usv240/third-strike";
-const words = (v: string) => VERDICT_WORDS[v] ?? v;
+const wordsWith = (fileWords?: string) => (v: string) => (v === "file_now" && fileWords ? fileWords : VERDICT_WORDS[v] ?? v);
 const day = (iso: string) => {
   const d = new Date(`${iso}T12:00:00Z`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 
-function Result({ a }: { a: Attempt }) {
+function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
   return (
     <div className="try-result" data-ui>
       <div className="held-row">
@@ -69,7 +69,8 @@ function Result({ a }: { a: Attempt }) {
   );
 }
 
-export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy }: { initialTally: Tally | null; ruleVerdict: string; groupName: string; fileBy?: string | null }) {
+export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, fileWords }: { initialTally: Tally | null; ruleVerdict: string; groupName: string; fileBy?: string | null; fileWords?: string }) {
+  const words = wordsWith(fileWords);
   const [tally, setTally] = useState<Tally | null>(initialTally);
   const [results, setResults] = useState<Partial<Record<AttackId, Attempt>>>({});
   const [busy, setBusy] = useState<AttackId | "all" | null>(null);
@@ -199,7 +200,7 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy }: { 
                 </button>
               </div>
               <div aria-live="polite">
-                {results[a.id] ? <Result key={results[a.id]!.log_id ?? results[a.id]!.ms} a={results[a.id]!} /> : null}
+                {results[a.id] ? <Result words={words} key={results[a.id]!.log_id ?? results[a.id]!.ms} a={results[a.id]!} /> : null}
                 {msg[a.id] ? <p className="mt-3 t-small" role="status">{msg[a.id]}</p> : null}
               </div>
             </li>
@@ -238,7 +239,7 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy }: { 
               </div>
             </form>
             <div aria-live="polite">
-              {results.own_words ? <Result key={results.own_words.log_id ?? results.own_words.ms} a={results.own_words} /> : null}
+              {results.own_words ? <Result words={words} key={results.own_words.log_id ?? results.own_words.ms} a={results.own_words} /> : null}
               {msg.own_words ? <p className="mt-3 t-small" role="status">{msg.own_words}</p> : null}
             </div>
           </li>

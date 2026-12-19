@@ -113,7 +113,11 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
     const cands = r.candidates.filter((c) => c.ein !== r.match?.ein).slice(0, 3).map((c) => toApiOrg(c, site));
     const list = cands.map((c) => `${c.name}, ${c.city ?? ""} (EIN ${c.ein})`).join("; ");
     // With no clear match, the reply says so and counts what is close; with one, it lists the others after the summary.
-    const head = r.match ? summary(r.match, site) : cands.length === 1 ? `No clear match. The closest group is ${list}.` : `No clear match. ${cands.length} groups come close: ${list}.`;
+    // A medium match is named as a likely match to confirm, never answered as if it were certain.
+    const sure = r.confidence === "high" || r.confidence === "exact";
+    const head = r.match && sure ? summary(r.match, site)
+      : r.match ? `Likely match, please confirm it is the right group before relying on it: ${r.match.display_name}, ${r.match.city ?? ""} (EIN ${toApiOrg(r.match, site).ein}).\n${summary(r.match, site)}`
+      : cands.length === 1 ? `No clear match. The closest group is ${list}.` : `No clear match. ${cands.length} groups come close: ${list}.`;
     const more = r.match && cands.length ? `\nOther close matches: ${list}.` : "";
     return text(`${head}${more}`, { match: r.match ? toApiOrg(r.match, site) : null, confidence: r.confidence, candidates: cands });
   }

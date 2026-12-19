@@ -2,6 +2,7 @@
 import { holidayName } from "./date-rule";
 import { addMonthsDay, longDate, parseDay, todayET } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
+import { REAPPLY_FEE } from "@/content/fees";
 
 export type OrgLike = {
   display_name: string; name: string; status: string; missing: number; rule: "A" | "B" | null;
@@ -84,6 +85,47 @@ export function checkFirstStep(o: { filing_req: number | null; status: string })
 
 const monthYear = (y: number, m: number) =>
   new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/**
+ * The answers the IRS e-Postcard asks for, filled in from the IRS record. The tax year is the one to file next:
+ * the missing year when one year is missing, otherwise the year of the next due date. The street address, the
+ * principal officer and the website are not in the IRS files, so the group adds those.
+ */
+export type PostcardAnswers = {
+  taxYear: string; begins: string; ends: string; opensLater: string | null;
+  rows: { label: string; value: string; copy: boolean }[];
+};
+
+export function postcardAnswers(
+  o: OrgLike & { ein: number; city: string | null; state: string | null; zip5: string | null },
+  now: Date = new Date(),
+): PostcardAnswers | null {
+  if (o.filing_req !== 2 || !o.next_due) return null;
+  if (["revoked", "revoked_window", "not_required"].includes(o.status)) return null;
+  const missingYear = o.missing === 1 && o.cancel_on && !nextFormIsTheStep(o);
+  const due = missingYear ? addMonthsDay(o.cancel_on as string, -24) : o.next_due;
+  const endMonth = parseDay(addMonthsDay(due, -5));
+  const endY = endMonth.getUTCFullYear(), endM = endMonth.getUTCMonth() + 1;
+  const ends = new Date(Date.UTC(endY, endM, 0)).toISOString().slice(0, 10);
+  const begins = new Date(Date.UTC(endY - 1, endM, 1)).toISOString().slice(0, 10);
+  const ty = taxYear(endY, endM).year;
+  const opensLater = missingYear ? null : opensAhead(o, now);
+  const place = [o.city, [o.state, o.zip5].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+  const ein = String(o.ein).padStart(9, "0");
+  return {
+    taxYear: ty, begins, ends, opensLater,
+    rows: [
+      { label: "EIN", value: `${ein.slice(0, 2)}-${ein.slice(2)}`, copy: true },
+      { label: "Tax year", value: ty, copy: false },
+      { label: "Tax year begins", value: longDate(begins), copy: false },
+      { label: "Tax year ends", value: longDate(ends), copy: false },
+      { label: "Legal name", value: o.name, copy: true },
+      ...(place ? [{ label: "City, state and ZIP on the IRS file", value: place, copy: true }] : []),
+      { label: "Gross receipts normally $50,000 or less", value: "Yes, for a group this size", copy: false },
+      { label: "Has the group ended or stopped operating?", value: "No, while it is still running", copy: false },
+    ],
+  };
+}
 
 /** The IRS names a tax year by the year it begins: a year ending June 2026 is tax year 2025. */
 export function taxYear(endY: number, endM: number): { year: string; span: string } {
@@ -196,6 +238,7 @@ export function meaning(o: OrgLike): string[] {
     const opens = opensSentence(o);
     if (opens) out.push(opens);
     out.push("Older missing years do not need to be filed to keep the status, though catching up is good practice.");
+    if (o.filing_req === 2) out.push(`The e-Postcard is free. Filing it in time saves the $${REAPPLY_FEE.ez} or more the IRS charges to apply again.`);
   } else if (o.status === "one") {
     out.push(`One yearly form is missing. The group files ${form}.`);
     out.push(`Filing it now, or the next one by ${longDate(o.file_by)}, keeps everything on track.`);
@@ -204,7 +247,7 @@ export function meaning(o: OrgLike): string[] {
     out.push("If the group filed recently, the next monthly update will show it. Otherwise the reinstatement steps apply.");
   } else if (o.status === "revoked" || o.status === "revoked_window") {
     out.push(`The IRS cancelled this group's status on ${longDate(o.revoked_on)} after three missing years.`);
-    out.push("Groups can apply to restore it, and many small groups qualify for the shorter Form 1023-EZ.");
+    out.push(`Groups can apply to restore it, and many small groups qualify for the shorter Form 1023-EZ, with a $${REAPPLY_FEE.ez} IRS fee ($${REAPPLY_FEE.full} for Form 1023).`);
   } else if (o.status === "not_required") {
     out.push("Churches, government units and some other groups do not file a yearly form, so the three-year rule does not apply.");
   } else {

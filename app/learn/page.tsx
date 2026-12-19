@@ -133,8 +133,9 @@ export default function LearnPage() {
         <p>
           Once status is cancelled, the group owes federal income tax on what it raises from that date, gifts stop being
           tax-deductible, and the group appears on the IRS revocation list. It can apply again with Form 1023-EZ, Form 1023 or
-          Form 1024, with a user fee; the current fee is on the{" "}
-          <a href="https://www.irs.gov/charities-non-profits/user-fees-for-tax-exempt-and-government-entities-division">IRS user fees page</a>.
+          Form 1024. The IRS user fee is $275 for Form 1023-EZ and $600 for Form 1023 or 1024 (the{" "}
+          <a href="https://www.irs.gov/charities-non-profits/form-1023-and-1023-ez-amount-of-user-fee">IRS fee page</a>, Revenue Procedure
+          2026-5). The yearly e-Postcard is free.
         </p>
         <p>
           A group that could have filed the e-Postcard or Form 990-EZ, and applies within 15 months of the later of its

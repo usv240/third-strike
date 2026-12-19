@@ -39,7 +39,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
             Sign in with a Login.gov or ID.me account. Setting this up takes the longest, so start here.
             <InfoButton id="todo.sign-in" />
           </li>
-          <li>Enter the EIN, the tax year, and confirm gross receipts are normally $50,000 or less.</li>
+          <li>Enter the EIN, the tax year, and confirm gross receipts are normally $50,000 or less. <a href="#pc-h">Your e-Postcard answers</a> below has each one ready to copy.</li>
           <li>Add the group&apos;s legal name and mailing address, a principal officer&apos;s name and address, and a website if there is one.</li>
           <li>Submit, then save the confirmation page. The IRS file shows the filing within a few weeks.</li>
           {org.file_by && from ? (

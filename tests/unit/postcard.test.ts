@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+import { postcardAnswers, type OrgLike } from "@/lib/explain";
+
+const base: OrgLike & { ein: number; city: string | null; state: string | null; zip5: string | null } = {
+  ein: 1234567, city: "Smyrna", state: "GA", zip5: "30080",
+  display_name: "Sample Boosters", name: "SAMPLE BOOSTER CLUB INC", status: "two", missing: 2, rule: "A",
+  latest_period: 202312, ruling_ym: 200001, next_due: "2027-05-15", file_by: "2027-05-17",
+  cancel_on: "2027-05-15", extended_last_day: null, revoked_on: null, reinstated_on: null,
+  filing_req: 2, pf_filing_req: 0, as_of: "2026-11-10",
+};
+const DEC = new Date("2026-12-19T15:00:00Z");
+const JAN = new Date("2027-01-02T15:00:00Z");
+
+describe("postcardAnswers", () => {
+  it("fills the next tax year for two missing years, with its dates", () => {
+    const a = postcardAnswers(base, JAN)!;
+    expect(a.taxYear).toBe("2026");
+    expect(a.begins).toBe("2026-01-01");
+    expect(a.ends).toBe("2026-12-31");
+    expect(a.opensLater).toBeNull();
+    expect(a.rows.find((r) => r.label === "EIN")!.value).toBe("00-1234567");
+    expect(a.rows.find((r) => r.label.startsWith("City"))!.value).toBe("Smyrna, GA 30080");
+  });
+  it("says when the form opens before its year ends", () => {
+    expect(postcardAnswers(base, DEC)!.opensLater).toBe("2027-01-01");
+  });
+  it("uses the missing year when one year is missing", () => {
+    const a = postcardAnswers({ ...base, status: "one", missing: 1, next_due: "2026-05-15", file_by: "2026-05-15", cancel_on: "2027-05-15" }, DEC)!;
+    expect(a.taxYear).toBe("2024");
+    expect(a.opensLater).toBeNull();
+  });
+  it("handles a fiscal year ending in June", () => {
+    const a = postcardAnswers({ ...base, status: "clear", missing: 0, next_due: "2027-11-15", cancel_on: null }, DEC)!;
+    expect(a.taxYear).toBe("2026");
+    expect(a.begins).toBe("2026-07-01");
+    expect(a.ends).toBe("2027-06-30");
+  });
+  it("is left out for Form 990 filers and cancelled groups", () => {
+    expect(postcardAnswers({ ...base, filing_req: 1 }, DEC)).toBeNull();
+    expect(postcardAnswers({ ...base, status: "revoked" }, DEC)).toBeNull();
+  });
+});

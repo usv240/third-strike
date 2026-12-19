@@ -535,6 +535,17 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .copy-block { background: var(--paper-2); padding: 12px; min-width: 0; }
 .copy-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; font-size: 16px; }
 .copy-block .console-pre { max-height: none; }
+/* The e-Postcard answers: a tone step, no lines. Each answer sits on its own row with its copy button. */
+.answers { background: var(--paper-2); padding: 20px; max-width: 760px; }
+.answers dl { margin: 0; display: grid; gap: 14px; }
+.answers-row { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 20px; align-items: baseline; }
+.answers dt { font-size: var(--step-small); font-weight: 500; line-height: 1.4; }
+.answers dd { margin: 0; font-weight: 800; font-size: 18px; line-height: 1.35; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; overflow-wrap: anywhere; }
+.answers-add { margin: 20px 0 0; max-width: 68ch; }
+.answers-foot { margin: 20px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.copy-chip { font: inherit; font-size: 15px; font-weight: 600; color: var(--carbon); background: var(--paper); border: 0; padding: 8px 14px; min-height: 40px; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.copy-chip:active { transform: scale(0.97); }
+@media (max-width: 640px) { .answers { padding: 16px; } .answers-row { grid-template-columns: minmax(0, 1fr); } }
 .dev-table code { font-size: 14px; overflow-wrap: anywhere; white-space: normal; }
 @media (max-width: 719px) {
   .dev-table thead { display: none; }

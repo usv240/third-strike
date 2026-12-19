@@ -17,6 +17,7 @@ export const INFO = {
   "timeline.overview": { title: "Timeline", what: "Each square is one tax year: Filed, Missing, Due, or the Last day. Tap one to learn more.", why: "Seeing the years side by side shows which form to file first." },
   "meaning.overview": { title: "What this means", what: "A plain-words summary of this group's situation, written by code from the IRS data." },
   "todo.overview": { title: "What to do now", what: "The steps to file in time, matched to this group's tax year and form.", why: "The e-Postcard itself is short. Setting up the IRS sign-in takes longest, so start there." },
+  "todo.answers": { title: "Your e-Postcard answers", what: "The answers the IRS e-Postcard asks for, filled in from the IRS record: the EIN, the tax year and its dates, the legal name and the city, state and ZIP.", why: "Copying them across saves looking each one up. The street, the officer and the website are not in the IRS files, so the group adds those." },
   "todo.sign-in": { title: "Signing in to the IRS", what: "The IRS asks for a Login.gov or ID.me account. The guide lists what to have ready." },
   "print.copy": { title: "Print the carbon copy", what: "A one-page sheet for the group's binder, with the date, the steps and a QR code for the calendar." },
   "fix.overview": { title: "Fix pack", what: "A helper that prepares what you need to file, step by step, and shows its sources." },

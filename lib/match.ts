@@ -2,28 +2,18 @@ import "server-only";
 import { query } from "./db";
 import { SAMPLE_EIN, looksLikeEin } from "./format";
 import { ORG_COLS, type Org } from "./org";
+import { confidenceFor, normName, type Confidence } from "./match-confidence";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
 // Used by POST /api/v1/batch and by the "Check a whole list" page.
 
 export type MatchInput = { ein?: string | number | null; name?: string | null; city?: string | null; state?: string | null };
-export type Confidence = "exact" | "high" | "medium" | "low" | "none";
+export type { Confidence };
 export type MatchResult = { input_index: number; match: Org | null; confidence: Confidence; candidates: Org[] };
 
 export const MAX_BATCH = 500;
 
-const norm = (s: string) =>
-  s
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/parent teacher association/g, "pta")
-    .replace(/parent teacher organi[sz]ation/g, "pto")
-    .replace(/\bboosters\b/g, "booster")
-    .replace(/\b(inc|incorporated|corp|co|the)\b\.?/g, "")
-    .replace(/[^a-z0-9 ]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+const norm = normName;
 
 function einOf(v: MatchInput["ein"]): number | null {
   if (v === null || v === undefined || v === "") return null;
@@ -34,7 +24,7 @@ function einOf(v: MatchInput["ein"]): number | null {
   return n > 0 ? n : null;
 }
 
-type Scored = Org & { score: number };
+type Scored = Org & { score: number; cityBonus: number };
 
 async function byName(name: string, city: string | null, state: string | null): Promise<Scored[]> {
   const n = norm(name);
@@ -42,25 +32,16 @@ async function byName(name: string, city: string | null, state: string | null): 
   return query<Scored>(
     `with q as (select public.ts_unaccent(lower($1)) as t, plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
      select ${ORG_COLS},
-            extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t)
-              + case when $2::text is not null and lower(o.city) = lower($2) then 0.25 else 0 end as score
-     from public.org o join public.data_release r on r.id = o.release_id, q
+            s.sim + s.bonus as score, s.bonus as "cityBonus"
+     from public.org o join public.data_release r on r.id = o.release_id, q,
+     lateral (select extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) as sim,
+                     case when $2::text is not null and lower(o.city) = lower($2) then 0.25 else 0 end as bonus) s
      where (o.search @@ q.ts or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t)
        and ($3::text is null or o.state = upper($3))
      order by score desc, o.missing desc
      limit 4`,
     [n, city?.trim() || null, state?.trim() || null],
   );
-}
-
-function confidenceFor(best: Scored, second: Scored | undefined, input: MatchInput): Confidence {
-  const sameName = norm(best.display_name) === norm(input.name ?? "") || norm(best.name) === norm(input.name ?? "");
-  const cityOk = !input.city || (best.city ?? "").toLowerCase() === input.city.trim().toLowerCase();
-  const gap = second ? best.score - second.score : 1;
-  if (sameName && cityOk && gap > 0.05) return "high";
-  if (best.score >= 0.55 && gap >= 0.15) return "high";
-  if (best.score >= 0.4) return "medium";
-  return "low";
 }
 
 /** Matches every item. EINs are looked up together; names run a few at a time against the trigram index. */
@@ -90,7 +71,7 @@ export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
         const hits = await byName(it.name!.slice(0, 120), it.city ?? null, it.state ?? null);
         if (!hits.length) continue;
         const conf = confidenceFor(hits[0], hits[1], it);
-        const strip = ({ score: _s, ...o }: Scored): Org => o;
+        const strip = ({ score: _s, cityBonus: _b, ...o }: Scored): Org => o;
         out[i] = {
           input_index: i,
           match: conf === "high" || conf === "medium" ? strip(hits[0]) : null,
