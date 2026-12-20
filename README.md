@@ -111,7 +111,7 @@ To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy`
 | Command | What it checks |
 |---|---|
 | `npm run check` | Route types (`next typegen`), types, lint, and the unit tests below, in one go. Works on a fresh clone. |
-| `npm test` | 83 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the day each form opens, the filled-in e-Postcard answers, the rule in code against the rule in each migration, the CSV reader and column guessing |
+| `npm test` | 88 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the day each form opens, the filled-in e-Postcard answers, the rule in code against the rule in each migration, the CSV reader and column guessing |
 | `node scripts/roles-check.mjs --local` | Who can change an answer or a date: requests as a visitor, tries to become a signed-in user and the site's own connection, then the same writes with each guard switched off (local stack, rolled back) |
 | `npm run check:live` | The six tries against the production site, and the page's own reading of the database. Needs no key. CI runs it on every push. |
 | `npm run test:rules` | The Python date rules (`pipeline/rules.py`) |
