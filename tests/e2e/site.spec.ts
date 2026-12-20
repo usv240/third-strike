@@ -236,3 +236,28 @@ test("a group with a date to file by offers email reminders, and the API checks 
   const bad = await page.request.post("/api/app/remind", { data: { ein: "sample", email: "not-an-email" } });
   expect(bad.status()).toBe(400);
 });
+
+test("a district gathers its school groups from ZIP codes and checks each one", async ({ page }) => {
+  await page.goto("/for-districts");
+  await expect(page.getByRole("heading", { level: 1, name: "For school districts" })).toBeVisible();
+  await page.getByRole("button", { name: "Try a set of DeKalb County ZIP codes" }).click();
+  await expect(page.locator(".district-count")).toContainText("in 11 ZIP codes", { timeout: 15000 });
+  await expect(page.getByRole("link", { name: "Download the gathered list (CSV)" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 20000 });
+  const csv = await page.request.get("/api/app/district?zips=30030&format=csv");
+  expect((await csv.text()).split("\n")[0]).toContain("name,city,zip,ein,kind");
+});
+
+test("Report a wrong date opens the corrections form with that kind chosen", async ({ page }) => {
+  await page.goto("/org/sample");
+  await page.getByRole("link", { name: "Report a wrong date" }).click();
+  await expect(page).toHaveURL(/kind=wrong_date/);
+  await expect(page.getByRole("radio", { name: "The date looks wrong" })).toBeChecked();
+});
+
+test("the home page leads with the exact-day figure from the test", async ({ page }) => {
+  await page.goto("/");
+  const proof = page.locator(".hero-proof");
+  await expect(proof).toContainText(/\d+\.\d%/);
+  await expect(proof).toHaveAttribute("href", "/proof#figures");
+});

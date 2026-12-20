@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 const REPO = "https://github.com/usv240/third-strike";
 
 const TOC = [
+  { id: "one-sentence", label: "In one sentence" },
   { id: "picture", label: "The picture" },
   { id: "screens", label: "What it looks like" },
   { id: "services", label: "Each piece" },
@@ -65,7 +66,7 @@ const SERVICES = [
   },
   {
     name: "GitHub Actions",
-    does: "Five jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day; a daily database read on the free plan; a cache refresh just after midnight Eastern, so wording that follows the calendar changes on the day, signed in to AWS with GitHub's OIDC token and a role that may only refresh this app's cache; and the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
+    does: "Five jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day, then a read of every JavaScript file a visitor gets for keys and server-only settings, and two tries matched by request id to their lines in the CloudWatch runtime log (read-only, through GitHub's OIDC token), with the counts shown on the status page; a daily database read on the free plan; a cache refresh just after midnight Eastern, so wording that follows the calendar changes on the day, signed in to AWS with GitHub's OIDC token and a role that may only refresh this app's cache; and the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
     why: "The live site is tested as visitors use it, and the data says how fresh it is without anyone having to look.",
     see: [{ href: "/status", label: "The IRS watch on Status" }, { href: `${REPO}/actions`, label: "Every run" }],
   },
@@ -79,6 +80,10 @@ export default function StackPage() {
       toc={TOC}
       extra="the stack itself"
     >
+      <ReadSection id="one-sentence" title="In one sentence">
+        <p className="t-lead">Third Strike reads each group&apos;s tax year and latest filed year from the IRS files, counts the yearly forms missing since, and dates the third by the IRS rule (the 15th day of the fifth month after the tax year ends, moved to the next business day); a Postgres trigger works that date out again on every write, so neither the code nor the AI can change it.</p>
+      </ReadSection>
+
       <ReadSection id="picture" title="The picture" wide>
         <ArchDiagram />
       </ReadSection>

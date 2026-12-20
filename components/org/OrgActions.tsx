@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 
-export function OrgActions({ icsHref }: { icsHref: string | null }) {
+export function OrgActions({ icsHref, reportHref }: { icsHref: string | null; reportHref: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="flex flex-wrap gap-3 mt-8 no-print">
@@ -31,6 +31,10 @@ export function OrgActions({ icsHref }: { icsHref: string | null }) {
         </button>
         <InfoButton id="card.copy-link" />
       </span>
+      <p className="report-line">
+        <a href={reportHref}>Report a wrong date</a>
+        <InfoButton id="feedback.wrong-date" />
+      </p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { looksLikeEin } from "@/lib/format";
 import { guessMapping, parseDelimited, parsePasted, parseXlsx, toCsv, type Mapping, type Sheet } from "@/lib/sheet";
@@ -48,10 +48,14 @@ function needsPick(r: Row): boolean {
   return !!r.res && !r.picked && r.res.candidates.length > 0 && (r.res.confidence === "medium" || r.res.confidence === "low");
 }
 
-export function ListChecker({ presets }: { presets: Preset[] }) {
-  const [sheet, setSheet] = useState<Sheet | null>(null);
-  const [source, setSource] = useState("");
-  const [map, setMap] = useState<Mapping>({ name: null, city: null, ein: null });
+/** A list handed in ready-made (the school districts page): the add and column steps are skipped and the check starts at once. */
+export type ListSeed = { title: string; rows: { name: string; city: string; ein: string }[] };
+
+export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?: ListSeed }) {
+  const seedSheet = useMemo<Sheet | null>(() => (seed ? { headers: ["name", "city", "ein"], rows: seed.rows.map((x) => [x.name, x.city, x.ein]) } : null), [seed]);
+  const [sheet, setSheet] = useState<Sheet | null>(seedSheet);
+  const [source, setSource] = useState(seed?.title ?? "");
+  const [map, setMap] = useState<Mapping>(seedSheet ? guessMapping(seedSheet) : { name: null, city: null, ein: null });
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [done, setDone] = useState(0);
@@ -62,6 +66,13 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (!seedSheet || seeded.current) return;
+    seeded.current = true;
+    void check(seedSheet, guessMapping(seedSheet));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedSheet]);
 
   function load(s: Sheet, from: string) {
     setError(null);
@@ -113,7 +124,7 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
     const all: Row[] = s.rows.map((r) => ({ input: r, res: null, picked: null }));
     setRows([...all]);
     setDone(0);
-    requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    if (!seed) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     for (let i = 0; i < all.length; i += CHUNK) {
       const part = all.slice(i, i + CHUNK);
       const items = part.map((r) => ({
@@ -201,6 +212,7 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
 
   return (
     <div className="list-tool">
+      {seed ? null : (
       <section aria-labelledby="add-h" className="list-step">
         <h2 id="add-h" className="list-h">Add your list<InfoButton id="byod.formats" /></h2>
         <div className="list-add">
@@ -276,8 +288,9 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
           </ul>
         </div>
       </section>
+      )}
 
-      {sheet && (
+      {sheet && !seed && (
         <section aria-labelledby="map-h" className="list-step">
           <h2 id="map-h" className="list-h">Check the columns<InfoButton id="byod.mapping" /></h2>
           <p className="measure">

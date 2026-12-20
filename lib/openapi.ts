@@ -81,7 +81,7 @@ export function openapi(server: string) {
             group_exemption: { type: ["string", "null"] }, ruling_year: { type: ["integer", "null"] },
             links: {
               type: "object",
-              properties: { page: { type: "string" }, calendar: { type: ["string", "null"] }, subscribe: { type: ["string", "null"] }, irs_teos: { type: ["string", "null"] } },
+              properties: { page: { type: "string" }, calendar: { type: ["string", "null"] }, subscribe: { type: ["string", "null"] }, report: { type: "string", description: "Where a person reports a date that looks wrong; we check it against the next IRS files." }, irs_teos: { type: ["string", "null"] } },
             },
             release: { type: "object", properties: { id: { type: "integer" }, as_of: { type: "string", format: "date" } } },
           },

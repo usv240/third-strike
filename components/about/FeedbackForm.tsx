@@ -8,18 +8,20 @@ const KINDS = [
   { id: "already_filed", label: "The group already filed" },
   { id: "different_name", label: "The group uses a different name" },
   { id: "closed", label: "The group has closed" },
+  { id: "wrong_date", label: "The date looks wrong" },
   { id: "other", label: "Something else" },
 ] as const;
 
 export function FeedbackForm() {
-  // A link from a group page carries ?ein=.
+  // A link from a group page carries ?ein=, and "Report a wrong date" adds &kind=wrong_date.
   const search = useBrowser(() => window.location.search, "");
   const params = new URLSearchParams(search);
   const fromLink = params.get("ein") ?? "";
   const [typedEin, setEin] = useState<string | null>(null);
   const ein = typedEin ?? (fromLink === "sample" ? "sample" : fromLink.replace(/^(\d{2})(\d{7})$/, "$1-$2"));
   const [pickedKind, setKind] = useState<(typeof KINDS)[number]["id"] | null>(null);
-  const kind = pickedKind ?? "already_filed";
+  const linkedKind = KINDS.find((k) => k.id === params.get("kind"))?.id;
+  const kind = pickedKind ?? linkedKind ?? "already_filed";
   const [message, setMessage] = useState("");
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
@@ -63,7 +65,7 @@ export function FeedbackForm() {
         </div>
       </fieldset>
       <div className="field-col">
-        <textarea id="fb-msg" className="console-input" rows={3} maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="For example: filed the e-Postcard for 2025 in March." />
+        <textarea id="fb-msg" className="console-input" rows={3} maxLength={280} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={kind === "wrong_date" ? "For example: our tax year ends in June, so the date should be in November." : "For example: filed the e-Postcard for 2025 in March."} />
         <label htmlFor="fb-msg" className="console-label first">A short note, if it helps<InfoButton id="feedback.note" /></label>
         <p className="t-small mt-2 tnum">{280 - message.length} characters left. Please leave out names and contact details.</p>
       </div>

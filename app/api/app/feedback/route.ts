@@ -8,7 +8,7 @@ import { visitorHash } from "@/lib/visitor";
 // Corrections from the About page. Only the EIN, a reason and a short note are kept: no names, no contact details.
 const Body = z.object({
   ein: z.string().max(20),
-  kind: z.enum(["already_filed", "different_name", "closed", "other"]),
+  kind: z.enum(["already_filed", "different_name", "closed", "wrong_date", "other"]),
   message: z.string().max(280).optional(),
 });
 const PER_VISITOR_PER_DAY = 10;

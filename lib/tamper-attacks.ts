@@ -60,6 +60,16 @@ export const HELD_BY: Record<HeldBy, string> = {
 
 export const VERDICT_WORDS: Record<string, string> = { file_now: "File now", check_first: "Check this first" };
 
+/** Postgres names for the codes a try can come back with (SQLSTATE, from the Postgres manual's Appendix A). */
+export const CODE_NAMES: Record<string, string> = {
+  "42501": "insufficient_privilege",
+  P0001: "raise_exception",
+  "23514": "check_violation",
+  "23502": "not_null_violation",
+  "42P01": "undefined_table",
+  "25006": "read_only_sql_transaction",
+};
+
 export type Attempt = {
   attack: AttackId;
   /** What was sent: the SQL, the HTTP request, or the note the AI read. */
@@ -81,6 +91,8 @@ export type Attempt = {
   changed: boolean;
   ms: number;
   log_id: number | null;
+  /** One id per live try, written to the site's runtime log (CloudWatch) beside the outcome, so a reply on the page can be found in the log. */
+  request_id?: string;
   /** Set when today's live tries are used up and this is the most recent logged result, shown in their place. */
   recorded_at?: string;
 };

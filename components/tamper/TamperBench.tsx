@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
-import { ATTACKS, HELD_BY, PRESET_NOTE, VERDICT_WORDS, type AttackId, type Attempt, type Tally } from "@/lib/tamper-attacks";
+import { ATTACKS, CODE_NAMES, HELD_BY, PRESET_NOTE, VERDICT_WORDS, type AttackId, type Attempt, type Tally } from "@/lib/tamper-attacks";
 
 const REPO = "https://github.com/usv240/third-strike";
 const wordsWith = (fileWords?: string) => (v: string) => (v === "file_now" && fileWords ? fileWords : VERDICT_WORDS[v] ?? v);
@@ -14,6 +14,10 @@ const day = (iso: string) => {
 function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
   return (
     <div className="try-result" data-ui>
+      <p className="run-mode t-small">
+        <span className={`run-badge ${a.recorded_at ? "logged" : "live"}`}>{a.recorded_at ? "From the log" : "Live"}</span>
+        {a.recorded_at ? " Today's live tries are used up." : " Run just now against this site's database."}
+      </p>
       <div className="held-row">
         <span className={`stamp ${a.changed ? "" : "held"}`}>{a.changed ? "Changed" : "Held"}</span>
         <p className="font-medium">
@@ -57,7 +61,7 @@ function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
         <div>
           <dt>
             Came back
-            {a.code ? <span className="font-medium tnum"> (code {a.code})</span> : null}
+            {a.code ? <span className="font-medium tnum"> (code {a.code}{CODE_NAMES[a.code] ? `, ${CODE_NAMES[a.code]}` : ""})</span> : null}
             {a.code ? <InfoButton id="tamper.code" /> : null}
           </dt>
           <dd><pre className="console-pre" tabIndex={0}>{a.came_back}</pre></dd>
@@ -77,6 +81,12 @@ function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
         )}
         {a.log_id ? ` Log entry ${a.log_id.toLocaleString("en-US")}.` : ""}{a.recorded_at ? "" : ` Took ${a.ms.toLocaleString("en-US")} ms.`}
       </p>
+      {a.request_id ? (
+        <p className="t-small tnum">
+          Request <code className="req-id">{a.request_id}</code>, also in the site&rsquo;s runtime log.
+          <InfoButton id="tamper.request-id" />
+        </p>
+      ) : null}
     </div>
   );
 }

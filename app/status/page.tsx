@@ -5,6 +5,7 @@ import { BuiltWith } from "@/components/shell/BuiltWith";
 import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
 import { longDate, longDateTime } from "@/lib/format";
+import { latestLiveRun } from "@/lib/ci";
 import { latestWatch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
 import { guardNow, type GuardNow } from "@/lib/tamper";
@@ -88,8 +89,8 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
 }
 
 export default async function StatusPage() {
-  const [rel, counts, l, g, watch] = await Promise.all([
-    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(),
+  const [rel, counts, l, g, watch, ci] = await Promise.all([
+    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(),
   ]);
   const waiting = watch?.files.filter((f) => f.newer) ?? [];
   // The watch compares counts per status, not rows, so each moved group shows once as a gain and once as a loss.
@@ -216,6 +217,26 @@ export default async function StatusPage() {
             Anonymous counts{l.useSince ? ` since ${longDate(l.useSince)}` : ""}, from every caller, our own test runs included. No
             address or name is stored: each count sits under a salted hash that changes every day.
           </p>
+        </section>
+
+        <section aria-labelledby="tests-h" className="status-group">
+          <h2 id="tests-h" className="list-h">Tested against this site<InfoButton id="status.live-tests" /></h2>
+          {ci ? (
+            <dl data-ui>
+              <Row
+                label="Latest run"
+                value={ci.conclusion === "success" ? "Passed" : ci.conclusion === "failure" ? "Needs a look" : ci.conclusion}
+                note={<>Finished {longDateTime(ci.finished)}, on commit {ci.commit}. <a href={ci.url}>The run on GitHub</a></>}
+              />
+              <Row label="Browser tests, desktop and phone" value={ci.browser ?? "Counted from the next run"} note="Chrome, run against this production site." />
+              <Row label="Browser bundle" value={ci.bundle ? "Nothing server-only" : "Checked from the next run"} note={ci.bundle ?? "Every JavaScript file a visitor gets, read for keys and server-only settings."} />
+              <Row label="Runtime log in CloudWatch" value={ci.logs ? ci.logs.replace(/ replies.*$/, " matched") : "Matched from the next run"} note={ci.logs ?? "Two tries on Try to change the answer, each found in the log by its request id."} />
+            </dl>
+          ) : (
+            <p className="measure">
+              The latest run is on <a href="https://github.com/usv240/third-strike/actions/workflows/live.yml">GitHub Actions</a>.
+            </p>
+          )}
         </section>
 
         <section aria-labelledby="api-h" className="status-group">

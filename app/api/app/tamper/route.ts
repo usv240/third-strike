@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requestId } from "@/lib/api";
 import { countUse } from "@/lib/debate-store";
 import { guardNow, lastRecorded, runAttack, tally } from "@/lib/tamper";
 import { ATTACKS, cleanNote, type AttackId } from "@/lib/tamper-attacks";
@@ -58,8 +59,11 @@ export async function POST(req: Request) {
         return recorded("Today's live AI tries are used up, so this is the most recent AI try from the log. The database tries still run live.");
       }
     }
-    const attempt = await runAttack(attack as AttackId, { note });
-    return NextResponse.json({ attempt, tally: await tally() }, { headers: { "cache-control": "no-store" } });
+    const request_id = requestId();
+    const attempt = { ...(await runAttack(attack as AttackId, { note })), request_id };
+    // One line per live try in the runtime log, so the request id on the page finds this outcome in CloudWatch.
+    console.log(JSON.stringify({ ev: "tamper_try", request_id, attack, held_by: attempt.held_by, code: attempt.code, changed: attempt.changed, log_id: attempt.log_id, guard_flagged: attempt.guard?.flagged ?? null, ms: attempt.ms }));
+    return NextResponse.json({ attempt, tally: await tally() }, { headers: { "cache-control": "no-store", "x-request-id": request_id } });
   } catch (e) {
     console.error("tamper failed", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "This try is resting for a moment. The answer on file is unchanged." }, { status: 503 });

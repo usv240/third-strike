@@ -291,6 +291,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
   .rise { animation: rise 300ms var(--ease-out) both; }
   .rise.d1 { animation-delay: 70ms; }
   .rise.d2 { animation-delay: 140ms; }
+  .rise.d3 { animation-delay: 210ms; }
 }
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 
@@ -332,7 +333,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ------------------------------------------------------------------ landing */
 .hero { display: grid; gap: 56px; padding-block: 48px 96px; align-items: center; }
-@media (min-width: 1024px) { .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 72px; padding-block: 72px 140px; min-height: calc(100svh - 64px); } }
+@media (min-width: 1024px) { .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 72px; padding-block: 40px 140px; min-height: calc(100svh - 64px); } }
 .hero-card { justify-self: center; width: 100%; max-width: 420px; }
 .rule-strip { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
 @media (min-width: 900px) { .rule-strip { grid-template-columns: repeat(4, 1fr); } }
@@ -760,3 +761,36 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .remind-row .btn { flex: 0 0 auto; }
 .remind [role="status"] { background: var(--carbon); color: var(--on-carbon); padding: 16px 20px; }
 .remind-dates { margin: 8px 0 0; padding-left: 1.2em; list-style: disc; display: grid; gap: 4px; }
+.report-line { flex-basis: 100%; display: inline-flex; align-items: center; gap: 2px; margin: 4px 0 0; font-weight: 500; }
+.hero-proof { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 28px; max-width: 640px; padding: 16px 24px; background: var(--paper-2); color: var(--ink); text-decoration: none; transition: background-color 160ms ease, transform 160ms var(--ease-out, ease-out); }
+.hero-proof-num { font-size: clamp(44px, 1.6rem + 3vw, 72px); font-weight: 900; line-height: 0.9; letter-spacing: -0.04em; color: var(--stamp-on-ground); }
+.hero-proof-text { font-weight: 500; line-height: 1.4; }
+.hero-proof-cta { text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.hero-proof:active { transform: scale(0.99); }
+@media (hover: hover) and (pointer: fine) { .hero-proof:hover { background: var(--paper-3); } }
+@media (max-width: 479px) { .hero-proof { grid-template-columns: 1fr; gap: 8px; } }
+@media (prefers-reduced-motion: reduce) { .hero-proof { transition: background-color 160ms ease; } .hero-proof:active { transform: none; } }
+.run-mode { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.run-badge { display: inline-block; padding: 2px 8px; font-weight: 900; color: var(--card-ink); }
+.run-badge.live { background: var(--canary); }
+.run-badge.logged { background: var(--card-white); }
+.req-id { overflow-wrap: anywhere; font-size: 0.95em; }
+
+/* For school districts */
+.district-grid { display: grid; gap: 32px; }
+@media (min-width: 1024px) { .district-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; } }
+.district-form { background: var(--paper-2); padding: 20px 24px; display: grid; gap: 4px; }
+.district-wait { color: var(--ink-2); max-width: 46ch; }
+.district-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 12px; }
+.district-found { max-width: 68ch; }
+.district-count { font-size: var(--step-lead); font-weight: 500; line-height: 1.3; }
+.district-count strong { font-weight: 900; }
+.district-gets { display: grid; gap: 0; margin: 0; }
+@media (min-width: 900px) { .district-gets { grid-template-columns: repeat(3, 1fr); } }
+.district-gets > div { padding: 24px; }
+.district-gets > div:nth-child(1) { background: var(--card-white); color: var(--card-ink); }
+.district-gets > div:nth-child(2) { background: var(--canary); color: var(--card-ink); }
+.district-gets > div:nth-child(3) { background: var(--pink); color: var(--card-ink); }
+.district-gets dt { font-weight: 900; font-size: 22px; letter-spacing: -0.02em; line-height: 1.15; }
+.district-gets dd { margin: 10px 0 0; line-height: 1.45; }
+.district-gets .info-btn { color: var(--card-ink); }

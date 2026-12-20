@@ -28,6 +28,7 @@ export default function BringYourListPage() {
           <h2 id="gtk-h" className="list-h">Good to know</h2>
           <ul className="list-notes">
             <li>Georgia groups are loaded today. Rows from other states show as not found for now.</li>
+            <li>A school district can start from its ZIP codes instead: <Link href="/for-districts">For school districts</Link> gathers every PTA and booster there.</li>
             <li>An EIN always gives an exact match. A name alone may need a quick pick between groups with similar names.</li>
             <li>The IRS files run a few weeks behind, so a group that filed recently may still show a missing year.</li>
             <li>Bigger lists, or a nightly check from your own system, fit the <Link href="/developers">API</Link>: up to 500 groups a call.</li>

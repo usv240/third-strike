@@ -71,7 +71,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
       <div className="wrap grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
         <div className="lg:sticky lg:top-8 self-start min-w-0">
           <CarbonCard org={org} />
-          <OrgActions icsHref={icsHref} />
+          <OrgActions icsHref={icsHref} reportHref={`/about?ein=${slugFor(org.ein)}&kind=wrong_date#feedback`} />
           {qr && (
             <div className="print-only print-qr">
               <div className="print-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />

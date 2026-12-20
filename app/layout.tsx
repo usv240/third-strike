@@ -84,6 +84,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <ul>
                   <li><Link href="/check">Check a group</Link></li>
                   <li><Link href="/bring-your-list">Check a list</Link></li>
+                  <li><Link href="/for-districts">For school districts</Link></li>
                   <li><Link href="/org/sample">Sample group</Link></li>
                   <li><Link href="/tour">Two-minute tour</Link></li>
                 </ul>

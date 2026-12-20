@@ -214,6 +214,7 @@ export function toApiOrg(o: Org, site: string) {
       page: `${site}/org/${slug}`,
       calendar: o.file_by ? `${site}/feeds/org/${slug}.ics` : null,
       subscribe: o.file_by ? `webcal://${host}/feeds/org/${slug}.ics` : null,
+      report: `${site}/about?ein=${slug}&kind=wrong_date#feedback`,
       irs_teos: o.ein === SAMPLE_EIN ? null : `https://apps.irs.gov/app/eos/details/?ein=${String(o.ein).padStart(9, "0")}`,
     },
     release: { id: releaseId(o.as_of), as_of: o.as_of },

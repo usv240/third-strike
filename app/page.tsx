@@ -32,6 +32,9 @@ export default async function Home() {
   const recallLo = Math.min(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
   const recallHi = Math.max(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
   const precision = pct(b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB, b24.flaggedA + b24.flaggedB + b25.flaggedA + b25.flaggedB);
+  const flaggedRevoked = b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB;
+  const onDate = b24.onDateA + b24.onDateB + b25.onDateA + b25.onDateB;
+  const exactDay = ((100 * onDate) / flaggedRevoked).toFixed(1);
   const neverLo = pct(STATS.neverFiled[0].never, STATS.neverFiled[0].n);
   const neverHi = pct(STATS.neverFiled[1].never, STATS.neverFiled[1].n);
 
@@ -54,6 +57,13 @@ export default async function Home() {
             <span className="muted"> or </span>
             <Link href="/bring-your-list">check a whole list</Link>
           </p>
+          <Link href="/proof#figures" className="hero-proof rise d3">
+            <span className="hero-proof-num tnum">{exactDay}%</span>
+            <span className="hero-proof-text">
+              of the cancellations it flagged fell on the exact day it showed: {fmt(onDate)} of {fmt(flaggedRevoked)}, tested on two
+              past years of Georgia IRS files. <span className="hero-proof-cta">See the test</span>
+            </span>
+          </Link>
         </div>
         <div className="hero-card">
           {sample ? <CarbonCard org={sample} headingLevel={2} /> : null}
@@ -240,6 +250,7 @@ export default async function Home() {
             </p>
             <ul className="mt-8 grid gap-3">
               <li><Link href="/bring-your-list">Check a whole list</Link></li>
+              <li><Link href="/for-districts">For school districts</Link></li>
               <li><Link href="/developers">Build with the API</Link></li>
               <li><Link href="/learn">Learn the rules</Link></li>
             </ul>

@@ -1,7 +1,8 @@
 name: live
 
-# Tests the deployed site itself, with no secret: the public demo key, a browser,
-# and the six tries on "Try to change the answer". Runs after every push to main
+# Tests the deployed site itself: the public demo key, a browser, the six tries on
+# "Try to change the answer", the browser bundle, and the runtime log in CloudWatch
+# (read-only, through GitHub's OIDC role). Runs after every push to main
 # and once a day through judging.
 
 on:
@@ -13,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: live
@@ -38,9 +40,30 @@ jobs:
       - name: Six tries to change an answer, and the live reading
         run: node scripts/roles-check.mjs --site-only --site "$SITE"
       - name: Browser tests in Chrome, desktop and phone
-        run: npx playwright test
+        run: npx playwright test --reporter=list,json
         env:
           BASE_URL: ${{ env.SITE }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: playwright-results.json
+      # The counts go on the run as a notice; the site's status page reads it back from GitHub's public API.
+      - name: Report the browser test counts
+        if: always()
+        run: |
+          node -e '
+            const s = require("./playwright-results.json").stats;
+            console.log(`::notice title=Browser tests on production::${s.expected} passed, ${s.skipped} skipped, ${s.unexpected} failed, ${s.flaky} flaky, in ${Math.round(s.duration / 1000)} s`);
+          ' || echo "::warning title=Browser tests on production::No results file"
+      - name: AWS credentials to read the runtime log (OIDC, read-only)
+        if: always()
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CACHE_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Replies on the page match their lines in CloudWatch
+        if: always()
+        run: node scripts/log-reconcile.mjs --site "$SITE" --env production
+      - name: Nothing server-only in the browser bundle
+        if: always()
+        run: node scripts/bundle-secrets.mjs --site "$SITE" | tee bundle.txt && echo "::notice title=Browser bundle on production::$(head -1 bundle.txt) None found."
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
