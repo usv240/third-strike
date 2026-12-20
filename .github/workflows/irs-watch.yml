@@ -1,14 +1,20 @@
 name: irs-watch
 
 # Every Monday: checks whether the IRS has posted newer files than the ones loaded on the live site. When it has,
-# downloads them, rebuilds the full Georgia table, runs the rule tests as a gate and publishes the result as
-# watch.json on the irs-watch release, which the site's /status page reads. Loading a build into production stays
+# downloads them, rebuilds the full Georgia table, runs the rule tests as a gate, loads the rebuild into a clean
+# Postgres where the SQL copy of the date rule checks every row, and publishes the result as watch.json on the
+# irs-watch release, which the site's /status page reads. Loading a build into production stays
 # a reviewed step.
 
 on:
   schedule:
     - cron: "17 13 * * 1"
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Rebuild even when no IRS file is newer"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +29,18 @@ env:
 jobs:
   watch:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: watch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -39,14 +57,23 @@ jobs:
           npm run test:rules
           npx vitest run tests/unit/date-rule.test.ts
       - name: Gate, part 2. Check the IRS files, rebuild when newer, and compare with the live counts
-        run: python -I pipeline/irs_watch.py --site "$SITE" --work "$RUNNER_TEMP/irs" --out watch.json
+        run: python -I pipeline/irs_watch.py --site "$SITE" --work "$RUNNER_TEMP/irs" --out watch.json ${{ inputs.force && '--force' || '' }}
+      - name: Gate, part 3. Load the rebuild into a clean Postgres, where the SQL copy of the rule checks every row
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          PGPASSWORD: watch
+          PGDATABASE: postgres
+        run: python -I pipeline/sql_parity.py --sql "$RUNNER_TEMP/irs/georgia-full.sql" --watch watch.json
       - name: Publish watch.json
+        if: ${{ !cancelled() && hashFiles('watch.json') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view irs-watch >/dev/null 2>&1 || gh release create irs-watch --title "IRS watch" --notes "Written by the irs-watch workflow every Monday. watch.json says whether the IRS has posted newer files than the live site's, and what a rebuild would change." --latest=false
           gh release upload irs-watch watch.json --clobber
       - name: Summary
+        if: ${{ !cancelled() && hashFiles('watch.json') != '' }}
         run: |
           echo '## IRS watch' >> "$GITHUB_STEP_SUMMARY"
           echo '```json' >> "$GITHUB_STEP_SUMMARY"

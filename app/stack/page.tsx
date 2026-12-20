@@ -53,7 +53,7 @@ const SERVICES = [
   },
   {
     name: "GitHub Actions",
-    does: "Four jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day; a daily database read on the free plan; and the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file and publishes what would change.",
+    does: "Four jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day; a daily database read on the free plan; and the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
     why: "The live site is tested as visitors use it, and the data says how fresh it is without anyone having to look.",
     see: [{ href: "/status", label: "The IRS watch on Status" }, { href: `${REPO}/actions`, label: "Every run" }],
   },

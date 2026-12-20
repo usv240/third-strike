@@ -110,7 +110,7 @@ describe("advice check", () => {
     expect(checkClaim({ text: CLAIM, cites: [due.id], side: "file_now" }, facts)).toMatch(/^Names nonprofit status/);
   });
   it("catches each way of asking for back years, and passes the site's own advice", () => {
-    for (const t of ["File the back years too.", "File all missing forms.", "Start with the oldest year.", "File the overdue e-Postcards first.", "Nothing in the record suggests it is out of date, so file the missing ones now.", "File both years today.", "Start by catching up on the past years."])
+    for (const t of ["File the back years too.", "File all missing forms.", "Start with the oldest year.", "File the overdue e-Postcards first.", "Nothing in the record suggests it is out of date, so file the missing ones now.", "File both years today.", "Start by catching up on the past years.", "Please file that form, and then bring the older missing years to a tax adviser.", "Ask an accountant about the missing years.", "Then deal with the earlier missed returns."])
       expect(checkAdvice(t)).not.toBeNull();
     for (const t of ["Filing the yearly form by May 17, 2027 keeps the group's tax-exempt status.", "Two years show no filing on record.", "File the next one, for tax year 2026, by May 17, 2027.", "Two yearly e-Postcards are missing from the IRS record.", "File now."])
       expect(checkAdvice(t)).toBeNull();

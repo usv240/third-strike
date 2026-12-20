@@ -10,6 +10,8 @@ export type Watch = {
   files: WatchFile[];
   newer: string[];
   rebuild: null | { as_of: string; rows: number; live_rows: number; change_vs_live: Record<string, number>; row_gate: boolean; sample_gate: boolean };
+  /** Gate, part 3: the rebuild loaded into a clean Postgres through the SQL date rule. Absent on runs before it existed. */
+  sql_rule?: null | { ok: boolean; rows?: number; agree?: number; failed_at?: string; seconds: number };
 };
 
 export async function latestWatch(): Promise<Watch | null> {

@@ -59,10 +59,13 @@ const claimsFine = (t: string) => PENALTY.test(t) && !DENIED.test(t);
 // have to be filed for that. And the third missed year costs tax-exempt status, which is a different thing from
 // being a nonprofit. A point or summary that says otherwise falls back to code.
 const OLD_YEARS = /\b(?:oldest|back[- ]years?|all (?:the |of the |its )?missing|missing returns?|(?:file|filing|submit|send)\s+(?:the\s+|both\s+|those\s+|these\s+|each\s+|every\s+|all\s+)?(?:two\s+)?(?:missing|missed|overdue|past|earlier|older|unfiled)\b|(?:file|filing|submit|send)\s+(?:both|the two|those two)\s+(?:years?|returns?|forms?|filings?|e-?postcards?)\b|catch(?:ing)? up on)/i;
+// The older years named as a thing to act on, with or without a filing verb: "bring the older missing years to a
+// tax adviser", "deal with the earlier missing years". Plain counts ("Two years show no filing") still pass.
+const OLD_YEARS_ANY = /\b(?:older|earlier|previous|prior|past|other|remaining)\s+(?:two\s+)?(?:missing|missed|unfiled|overdue)\s+(?:years?|returns?|forms?|filings?|e-?postcards?)\b|\b(?:missing|missed|unfiled|overdue)\s+(?:years?|returns?|forms?|filings?)\b[^.]{0,60}\b(?:adviser|advisor|accountant|CPA|lawyer|attorney|preparer|resolve|sort out|deal with|take care of|fix)\b|\b(?:adviser|advisor|accountant|CPA|lawyer|attorney|preparer)\b[^.]{0,60}\b(?:missing|missed|unfiled|overdue)\s+(?:years?|returns?|forms?|filings?)\b/i;
 const WRONG_STATUS = /\bnonprofit status\b/i;
 /** The advice check on a point or summary. Returns the reason it fails, or null when it stands. */
 export function checkAdvice(text: string): string | null {
-  if (OLD_YEARS.test(text)) return "Asks for the older missing years, and filing the next form on time is what keeps the status";
+  if (OLD_YEARS.test(text) || OLD_YEARS_ANY.test(text)) return "Asks for the older missing years, and filing the next form on time is what keeps the status";
   if (WRONG_STATUS.test(text)) return "Names nonprofit status, and the third missed year costs tax-exempt status";
   return null;
 }
