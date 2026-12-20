@@ -242,10 +242,33 @@ test("a district gathers its school groups from ZIP codes and checks each one", 
   await expect(page.getByRole("heading", { level: 1, name: "For school districts" })).toBeVisible();
   await page.getByRole("button", { name: "Try a set of DeKalb County ZIP codes" }).click();
   await expect(page.locator(".district-count")).toContainText("in 11 ZIP codes", { timeout: 15000 });
-  await expect(page.getByRole("link", { name: "Download the gathered list (CSV)" })).toBeVisible();
+  await expect(page.getByText(/read clearly as school groups and start ticked/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 20000 });
+  // Clear school names start ticked and unclear ones unticked; letters and the CSV follow the ticks.
+  await expect(page.getByText(/ticked for the letters and the CSV/)).toBeVisible({ timeout: 30000 });
+  const boxes = page.getByRole("checkbox", { name: /^Include / });
+  expect(await boxes.count()).toBeGreaterThan(10);
+  const first = boxes.first();
+  const before = await first.isChecked();
+  await first.click();
+  expect(await first.isChecked()).toBe(!before);
+  const bad = await page.request.get("/api/app/district?zips=30030,abcde,3003");
+  expect((await bad.json()).skipped).toEqual(["abcde", "3003"]);
   const csv = await page.request.get("/api/app/district?zips=30030&format=csv");
-  expect((await csv.text()).split("\n")[0]).toContain("name,city,zip,ein,kind");
+  expect((await csv.text()).split("\n")[0]).toContain("name,city,zip,ein,kind,clearly_school");
+});
+
+test("the tamper log reads one stored try back from the database", async ({ page }) => {
+  const bad = await page.request.get("/api/app/tamper?log=abc");
+  expect(bad.status()).toBe(400);
+  const one = await page.request.get("/api/app/tamper?log=1");
+  expect([200, 404]).toContain(one.status());
+  if (one.status() === 200) expect((await one.json()).stored).toMatchObject({ log_id: 1 });
+});
+
+test("the site says which source it was built from", async ({ page }) => {
+  const r = await page.request.get("/api/version");
+  expect((await r.json()).source).toMatch(/^[0-9a-f]{16}$/);
 });
 
 test("Report a wrong date opens the corrections form with that kind chosen", async ({ page }) => {

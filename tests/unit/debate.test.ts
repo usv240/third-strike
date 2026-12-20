@@ -128,6 +128,9 @@ describe("advice check", () => {
     for (const t of [
       "File the next form by May 17, 2027. Then file the older missing years with an accountant.",
       "The status is safe; file the earlier missing years first.",
+      "File the older missing years too, so a later IRS file shows a clean record.",
+      "File all the missing years now, and the IRS will update its records later.",
+      "The group should also file the earlier missing years after that.",
     ]) expect(checkAdvice(t)).not.toBeNull();
   });
   it("runs the check again on a stored run, so the code summary replaces the referee's words", () => {

@@ -33,6 +33,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # A push can land before its deploy: wait until the live site was built from this source, then test it.
+      - name: Wait for the deployment of this source
+        if: github.event_name == 'push'
+        run: node scripts/wait-for-deploy.mjs --site "$SITE" --minutes 20
       - name: Public API and MCP contract tests
         run: npm run test:api
         env:
@@ -61,9 +65,18 @@ jobs:
       - name: Replies on the page match their lines in CloudWatch
         if: always()
         run: node scripts/log-reconcile.mjs --site "$SITE" --env production
+      # The check is shown to fail first: a fake key planted in a scratch folder must be found (exit 1),
+      # or the step stops here. Then the live bundle is read; the script writes its own notice or error.
+      - name: The bundle check finds a planted key
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/planted && echo 'const k = "AKIAABCDEFGHIJKLMNOP";' > /tmp/planted/probe.js
+          if node scripts/bundle-secrets.mjs --dir /tmp/planted; then echo "::error title=Browser bundle check::A planted key was not found"; exit 1; fi
       - name: Nothing server-only in the browser bundle
         if: always()
-        run: node scripts/bundle-secrets.mjs --site "$SITE" | tee bundle.txt && echo "::notice title=Browser bundle on production::$(head -1 bundle.txt) None found."
+        shell: bash
+        run: node scripts/bundle-secrets.mjs --site "$SITE" --notice "Browser bundle on production"
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

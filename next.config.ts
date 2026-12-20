@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { sourceHash } from "./scripts/source-hash.mjs";
 
 // The browser only talks to this site: the database and Bedrock are reached from
 // server code. Inline scripts cover the theme boot script and Next's hydration data.
@@ -28,6 +29,7 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  env: { SOURCE_HASH: sourceHash(process.cwd()) },
   turbopack: {
     rules: {
       "*.css": {

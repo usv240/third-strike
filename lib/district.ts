@@ -14,11 +14,21 @@ export const SAMPLE_ZIPS = ["30002", "30030", "30032", "30033", "30034", "30035"
 // NTEE B94 is "Parent/Teacher Group". The name test catches the many school groups filed without that code.
 const SCHOOL_NAME = String.raw`\mPTA\M|\mPTO\M|\mPTSA\M|parent.teacher|booster|band parents|athletic (association|club)|school foundation|education foundation|project graduation|grad night`;
 
-export type DistrictRow = { name: string; city: string; zip: string; ein: string; kind: string };
+export type DistrictRow = { name: string; city: string; zip: string; ein: string; kind: string; sure: boolean };
+
+// A name that says school, or a parent and teacher group, or the IRS parent and teacher code, reads clearly as a school
+// group. "Booster club", "athletic association" or "foundation" alone could be a church team or a city league.
+const CLEARLY_SCHOOL = /\bPT(S)?A\b|\bPTO\b|parent.teacher|band parents|school|elementary|middle|high\b|academy|magnet|graduation|grad night|education foundation/i;
+export const clearlySchool = (name: string, ntee: string | null) => Boolean(ntee?.startsWith("B94")) || CLEARLY_SCHOOL.test(name);
 
 /** Five-digit ZIP codes from whatever was typed: commas, spaces or new lines between them; duplicates dropped. */
 export function parseZips(raw: string): string[] {
   return [...new Set(raw.match(/\b\d{5}\b/g) ?? [])].slice(0, MAX_ZIPS).sort();
+}
+
+/** Entries in what was typed that are not five-digit ZIP codes, so the page can say they were left out. */
+export function notZips(raw: string): string[] {
+  return [...new Set(raw.split(/[\s,;]+/).map((t) => t.trim()).filter((t) => t && !/^\d{5}$/.test(t)))].slice(0, 20);
 }
 
 /** What sort of school group a name reads as, for the list's "kind" column. */
@@ -45,9 +55,9 @@ export function districtGroups(zips: string[]): Promise<DistrictRow[]> {
           limit ${MAX_GROUPS}`,
         [zips, SCHOOL_NAME, SAMPLE_EIN],
       );
-      return rows.map(({ ntee, ...r }) => ({ ...r, kind: schoolKind(r.name, ntee) }));
+      return rows.map(({ ntee, ...r }) => ({ ...r, kind: schoolKind(r.name, ntee), sure: clearlySchool(r.name, ntee) }));
     },
-    ["district-v1", ...zips],
+    ["district-v2", ...zips],
     { tags: ["release"], revalidate: 86400 },
   )();
 }

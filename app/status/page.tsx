@@ -228,9 +228,17 @@ export default async function StatusPage() {
                 value={ci.conclusion === "success" ? "Passed" : ci.conclusion === "failure" ? "Needs a look" : ci.conclusion}
                 note={<>Finished {longDateTime(ci.finished)}, on commit {ci.commit}. <a href={ci.url}>The run on GitHub</a></>}
               />
-              <Row label="Browser tests, desktop and phone" value={ci.browser ?? "Counted from the next run"} note="Chrome, run against this production site." />
-              <Row label="Browser bundle" value={ci.bundle ? "Nothing server-only" : "Checked from the next run"} note={ci.bundle ?? "Every JavaScript file a visitor gets, read for keys and server-only settings."} />
-              <Row label="Runtime log in CloudWatch" value={ci.logs ? ci.logs.replace(/ replies.*$/, " matched") : "Matched from the next run"} note={ci.logs ?? "Two tries on Try to change the answer, each found in the log by its request id."} />
+              <Row label="Browser tests, desktop and phone" value={ci.browser?.text ?? "Counted from the next run"} note="Chrome, run against this production site." />
+              <Row
+                label="Browser bundle"
+                value={ci.bundle ? (ci.bundle.ok ? "Nothing server-only" : "Flagged on the latest run") : "Checked from the next run"}
+                note={ci.bundle ? `${ci.bundle.text} Each run first plants a fake key in a scratch folder and stops unless the check finds it.` : "Every JavaScript file a visitor gets, read for keys and server-only settings."}
+              />
+              <Row
+                label="Runtime log and database"
+                value={ci.logs ? (ci.logs.ok ? ci.logs.text.replace(/ tries.*$/, " agreed") : "Flagged on the latest run") : "Matched from the next run"}
+                note={ci.logs?.text ?? "Two tries on Try to change the answer, each read three ways: the reply, its CloudWatch line, and the database's own row."}
+              />
             </dl>
           ) : (
             <p className="measure">

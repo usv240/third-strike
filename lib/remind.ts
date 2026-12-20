@@ -20,7 +20,7 @@ export function remindersReady(): boolean {
   return !!(process.env.REMINDER_ROLE_ARN && process.env.REMINDER_ENV);
 }
 
-export async function subscribe(ein: number, email: string, plan: Reminder[]): Promise<{ scheduled: number; existing: number }> {
+export async function subscribe(ein: number, email: string, plan: Reminder[]): Promise<{ scheduled: number; existing: number; missed: number }> {
   const env = process.env.REMINDER_ENV!;
   sns ??= new SNSClient({ region: REGION });
   scheduler ??= new SchedulerClient({ region: REGION });
@@ -29,6 +29,7 @@ export async function subscribe(ein: number, email: string, plan: Reminder[]): P
   await sns.send(new SubscribeCommand({ TopicArn, Protocol: "email", Endpoint: email }));
   let scheduled = 0;
   let existing = 0;
+  let missed = 0;
   for (const r of plan) {
     try {
       await scheduler.send(new CreateScheduleCommand({
@@ -48,9 +49,13 @@ export async function subscribe(ein: number, email: string, plan: Reminder[]): P
       }));
       scheduled += 1;
     } catch (e) {
+      // The subscription already stands at this point, so a date that does not save is counted, not thrown.
       if (e instanceof ConflictException) existing += 1;
-      else throw e;
+      else {
+        missed += 1;
+        console.error("remind schedule", r.kind, (e as Error).name, (e as Error).message);
+      }
     }
   }
-  return { scheduled, existing };
+  return { scheduled, existing, missed };
 }

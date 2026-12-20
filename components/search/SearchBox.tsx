@@ -10,7 +10,7 @@ type Hit = {
 };
 const TAG: Record<string, [string, string]> = {
   one: ["1 year missing", "s-one"], two: ["2 years missing", "s-two"], two_recent: ["2 years missing", "s-two"],
-  three_pending: ["Cancelled", "s-cancelled"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
+  three_pending: ["Last day passed", "s-cancelled"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
   not_required: ["No yearly form needed", "s-none"],
 };
 const NONE = "No match in the Georgia files yet. Try the EIN, or fewer words such as the school's name. Georgia is loaded today; a group in any other state can work out its date on the Check page.";

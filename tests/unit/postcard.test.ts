@@ -29,6 +29,13 @@ describe("postcardAnswers", () => {
     expect(a.taxYear).toBe("2025");
     expect(a.opensLater).toBeNull();
   });
+  it("fills the year whose due date passed since the IRS file date, since that form may still need filing", () => {
+    const a = postcardAnswers({ ...base, status: "clear", missing: 0, next_due: "2027-12-15", file_by: "2027-12-15", cancel_on: "2028-12-15" }, new Date("2026-12-20T15:00:00Z"))!;
+    expect(a.passedDue).toBe("2026-12-15");
+    expect(a.taxYear).toBe("2025");
+    expect(a.ends).toBe("2026-07-31");
+    expect(a.opensLater).toBeNull();
+  });
   it("handles a fiscal year ending in June", () => {
     const a = postcardAnswers({ ...base, status: "clear", missing: 0, next_due: "2027-11-15", cancel_on: null }, DEC)!;
     expect(a.taxYear).toBe("2026");

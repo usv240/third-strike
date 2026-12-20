@@ -4,14 +4,14 @@ import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { ListChecker, type ListSeed } from "@/components/list/ListChecker";
 
-type Group = { name: string; city: string; zip: string; ein: string; kind: string };
+type Group = { name: string; city: string; zip: string; ein: string; kind: string; sure: boolean };
 
 /** Type the ZIP codes a district serves; get every school parent group and booster there, checked one by one. */
 export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
   const [zips, setZips] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [found, setFound] = useState<{ zips: string[]; groups: Group[] } | null>(null);
+  const [found, setFound] = useState<{ zips: string[]; skipped?: string[]; groups: Group[] } | null>(null);
   const [seed, setSeed] = useState<{ key: string; seed: ListSeed } | null>(null);
 
   async function gather(text: string) {
@@ -89,13 +89,17 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
               <strong className="tnum">{found.groups.length.toLocaleString()}</strong> school group{found.groups.length === 1 ? "" : "s"} in{" "}
               {found.zips.length} ZIP code{found.zips.length === 1 ? "" : "s"}
             </p>
+            {found.skipped?.length ? (
+              <p className="mt-2">
+                {found.skipped.length === 1 ? "One entry was" : `${found.skipped.length} entries were`} not a five-digit ZIP code and {found.skipped.length === 1 ? "was" : "were"} left out: {found.skipped.join(", ")}.
+              </p>
+            ) : null}
             {found.groups.length ? (
               <>
-                <p className="mt-2">{kinds}. Each one is checked below, and the results keep only the ones you confirm.</p>
-                <p className="mt-3">
-                  <a className="link-btn" href={`/api/app/district?zips=${found.zips.join(",")}&format=csv`} download>
-                    Download the gathered list (CSV)
-                  </a>
+                <p className="mt-2">{kinds}.</p>
+                <p className="mt-2">
+                  <span className="tnum">{found.groups.filter((g) => g.sure).length}</span> read clearly as school groups and start ticked below. The other{" "}
+                  <span className="tnum">{found.groups.filter((g) => !g.sure).length}</span> could be a church team or a city league, so they start unticked for you to decide.
                   <InfoButton id="district.csv" />
                 </p>
               </>

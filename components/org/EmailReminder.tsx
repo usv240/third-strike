@@ -12,6 +12,7 @@ export function EmailReminder({ ein }: { ein: string }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ kind: string; day: string }[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -20,7 +21,7 @@ export function EmailReminder({ ein }: { ein: string }) {
     try {
       const r = await fetch("/api/app/remind", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ein, email }) });
       const d = await r.json();
-      if (r.ok) { setDone(d.dates); setEmail(""); } else setError(d.error);
+      if (r.ok) { setDone(d.dates); setNote(d.note ?? null); setEmail(""); } else setError(d.error);
     } catch {
       setError("The connection dropped. Please try again.");
     } finally {
@@ -45,6 +46,7 @@ export function EmailReminder({ ein }: { ein: string }) {
               </li>
             ))}
           </ul>
+          {note ? <p className="mt-3">{note}</p> : null}
           <p className="mt-3">Each one has a link that stops them.</p>
         </div>
       ) : (

@@ -23,7 +23,7 @@ export const remindable = (o: { status: string; file_by?: string | null; next_du
   Boolean(o.file_by && o.next_due && REMINDABLE.includes(o.status));
 
 export function reminderPlan(
-  o: OrgLike & { ein: number },
+  o: OrgLike & { ein: number; as_of?: string | null },
   page: string,
   now: Date = new Date(),
 ): Reminder[] {
@@ -32,14 +32,16 @@ export function reminderPlan(
   const form = formName(o);
   const ty = taxYearOfDue(o.next_due);
   const last = `${weekday(o.file_by)}, ${longDate(o.file_by)}`;
+  // Each message is written at sign-up, so it names the IRS file it was read from.
+  const file = o.as_of ? `the IRS file of ${longDate(o.as_of)}` : "the IRS file";
   const why = two
-    ? `Two yearly forms are missing in the IRS file, so filing this one by then is what keeps the group's tax-exempt status.`
+    ? `In ${file}, two yearly forms are missing, so filing this one by then is what keeps the group's tax-exempt status.`
     : o.status === "one"
-      ? `One yearly form is missing in the IRS file. Filing by then keeps the group on track.`
-      : `The group is on track, and filing by then keeps it that way.`;
+      ? `In ${file}, one yearly form is missing. Filing by then keeps the group on track.`
+      : `In ${file}, the group is on track, and filing by then keeps it that way.`;
   const foot = [
     `Steps, and the form's answers filled in from the IRS record: ${page}`,
-    `The IRS file can change. The page always shows the current date, so check it before you file.`,
+    `This note was written from ${file}. The page always shows the newest file, so open it before you file. If the group has filed since, the page shows that once the IRS posts it, and this note can be set aside.`,
     `From public IRS data, via Third Strike. The IRS makes every decision.`,
     `You get this because someone asked for reminders for this group on Third Strike and confirmed by email. The link below stops them.`,
   ].join("\n\n");

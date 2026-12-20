@@ -11,7 +11,7 @@ type ApiOrg = {
   links: { page: string; calendar: string | null };
 };
 type Res = { confidence: "exact" | "high" | "medium" | "low" | "none"; match: ApiOrg | null; candidates: ApiOrg[] };
-type Row = { input: string[]; res: Res | null; picked: string | null };
+type Row = { input: string[]; res: Res | null; picked: string | null; keep: boolean };
 type Preset = { id: string; title: string; what: string };
 
 const CHUNK = 50;
@@ -20,6 +20,7 @@ const FILTERS = [
   { id: "all", label: "All" },
   { id: "two_years_missing", label: "2 years missing" },
   { id: "one_year_missing", label: "1 year missing" },
+  { id: "last_day_passed", label: "Last day passed" },
   { id: "cancelled", label: "Cancelled" },
   { id: "all_good", label: "All good" },
   { id: "no_form_needed", label: "No form needed" },
@@ -29,7 +30,7 @@ const FILTERS = [
 type FilterId = (typeof FILTERS)[number]["id"];
 
 const PAPER: Record<string, string> = {
-  all_good: "s-good", one_year_missing: "s-one", two_years_missing: "s-two", cancelled: "s-cancelled", no_form_needed: "s-none",
+  all_good: "s-good", one_year_missing: "s-one", two_years_missing: "s-two", last_day_passed: "s-cancelled", cancelled: "s-cancelled", no_form_needed: "s-none",
 };
 
 function longDate(d: string | null): string {
@@ -49,7 +50,11 @@ function needsPick(r: Row): boolean {
 }
 
 /** A list handed in ready-made (the school districts page): the add and column steps are skipped and the check starts at once. */
-export type ListSeed = { title: string; rows: { name: string; city: string; ein: string }[] };
+// Each seeded row says whether it reads clearly as a school group ("sure"); the rest start unticked, for the office to decide.
+export type ListSeed = { title: string; rows: { name: string; city: string; ein: string; kind?: string; sure?: boolean }[] };
+
+// Seeded lists are shown most urgent first, so the groups that need a call this month sit at the top.
+const URGENCY: Record<string, number> = { two_years_missing: 0, one_year_missing: 1, last_day_passed: 2, cancelled: 3, all_good: 4, no_form_needed: 5 };
 
 export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?: ListSeed }) {
   const seedSheet = useMemo<Sheet | null>(() => (seed ? { headers: ["name", "city", "ein"], rows: seed.rows.map((x) => [x.name, x.city, x.ein]) } : null), [seed]);
@@ -121,7 +126,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
     if (!s || (m.name === null && m.ein === null)) return;
     setRunning(true);
     setError(null);
-    const all: Row[] = s.rows.map((r) => ({ input: r, res: null, picked: null }));
+    const all: Row[] = s.rows.map((r, idx) => ({ input: r, res: null, picked: null, keep: seed ? seed.rows[idx]?.sure ?? true : true }));
     setRows([...all]);
     setDone(0);
     if (!seed) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -163,8 +168,14 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
 
   const found = rows.filter((r) => chosen(r) && !needsPick(r)).length;
   const checked = rows.filter((r) => r.res).length;
+  const rank = (r: Row) => {
+    const o = needsPick(r) ? null : chosen(r);
+    return o ? URGENCY[o.visible_status] ?? 6 : r.res ? 7 : 8;
+  };
+  const kept = rows.filter((r) => r.keep);
   const shown = rows
     .map((r, i) => ({ r, i }))
+    .sort((a, b) => (seed ? rank(a.r) - rank(b.r) || a.i - b.i : a.i - b.i))
     .filter(({ r }) => {
       if (!r.res) return filter === "all";
       if (filter === "all") return true;
@@ -174,16 +185,21 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
       return !needsPick(r) && o?.visible_status === filter;
     });
   // Letters go only to confirmed groups: a row that still needs a pick has no letter until someone picks.
-  const letters = rows.filter((r) => !needsPick(r)).map(chosen).filter((o): o is ApiOrg => !!o && (o.visible_status === "one_year_missing" || o.visible_status === "two_years_missing"));
+  const letters = kept.filter((r) => !needsPick(r)).map(chosen).filter((o): o is ApiOrg => !!o && (o.visible_status === "one_year_missing" || o.visible_status === "two_years_missing"));
 
   function pick(i: number, ein: string) {
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, picked: ein } : r)));
   }
 
+  function toggle(i: number, keep: boolean) {
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, keep } : r)));
+  }
+
   function download() {
     if (!sheet) return;
     const head = [...sheet.headers, "Matched EIN", "Matched name", "Matched city", "Status", "File by", "Match", "Page"];
-    const body = rows.map((r) => {
+    // On a seeded list the CSV holds the ticked rows, most urgent first, as on screen.
+    const body = (seed ? shown.filter(({ r }) => r.keep).map(({ r }) => r) : rows).map((r) => {
       // A row that still needs a pick leaves the matched columns empty, as the table on screen does.
       const o = needsPick(r) ? null : chosen(r);
       return [...r.input, o?.ein ?? "", o?.name ?? "", o?.city ?? "", o?.status_label ?? (needsPick(r) ? "Pick the right group" : "Not found"), o?.filing.file_by ?? "", r.res?.confidence ?? "", o?.links.page ?? ""];
@@ -324,6 +340,12 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
             {running ? `Checked ${checked.toLocaleString()} of ${rows.length.toLocaleString()}` : `${found.toLocaleString()} of ${rows.length.toLocaleString()} groups found`}
             <InfoButton id="byod.counts" />
           </p>
+          {seed && !running ? (
+            <p className="mt-2">
+              <span className="tnum">{kept.length.toLocaleString()}</span> of <span className="tnum">{rows.length.toLocaleString()}</span> ticked for the letters and the CSV.
+              Names that read clearly as school groups start ticked; tick any other that belongs, and untick any that does not.
+            </p>
+          ) : null}
 
           <div className="seg-control mt-4" role="group" aria-label="Show">
             {FILTERS.filter((f) => f.id === "all" || counts[f.id]).map((f) => (
@@ -344,15 +366,21 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
           <div className="table-wrap" data-ui>
             <table className="table results">
               <thead>
-                <tr><th scope="col">Your row</th><th scope="col">Group in the IRS files</th><th scope="col">Status</th><th scope="col">File by</th></tr>
+                <tr>{seed ? <th scope="col">Include</th> : <th scope="col">Your row</th>}<th scope="col">Group in the IRS files</th><th scope="col">Status</th><th scope="col">File by</th></tr>
               </thead>
               <tbody>
                 {shown.slice(0, 500).map(({ r, i }) => {
                   const o = chosen(r);
                   const yours = [map.name, map.city, map.ein].filter((c): c is number => c !== null).map((c) => r.input[c]).filter(Boolean).join(", ");
                   return (
-                    <tr key={i}>
-                      <td>{yours || <span className="muted">Empty row</span>}</td>
+                    <tr key={i} className={seed && !r.keep ? "row-out" : undefined}>
+                      {seed ? (
+                        <td className="include-cell">
+                          <input type="checkbox" className="include-box" checked={r.keep} onChange={(e) => toggle(i, e.target.checked)} aria-label={`Include ${seed.rows[i]?.name ?? "this group"}`} />
+                        </td>
+                      ) : (
+                        <td>{yours || <span className="muted">Empty row</span>}</td>
+                      )}
                       <td>
                         {!r.res ? <span className="muted">Checking</span> : needsPick(r) ? (
                           <label className="pick">
@@ -363,7 +391,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                             </select>
                           </label>
                         ) : o ? (
-                          <><a href={o.links.page} target="_blank" rel="noopener">{o.name}</a><br /><span className="t-small">{o.city}, EIN {o.ein}</span></>
+                          <><a href={o.links.page} target="_blank" rel="noopener">{o.name}</a><br /><span className="t-small">{o.city}, EIN {o.ein}{seed?.rows[i]?.kind ? `, ${seed.rows[i].kind}` : ""}</span></>
                         ) : (
                           looksLikeEin(yours) ? (
                             <span>Not in the Georgia files yet. Georgia is loaded today, and a group from another state is on the IRS search.</span>
@@ -373,7 +401,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                         )}
                       </td>
                       <td>{o && !needsPick(r) ? <span className={`tag ${PAPER[o.visible_status] ?? ""}`}>{o.status_label}</span> : null}</td>
-                      <td className="tnum">{o && !needsPick(r) && o.missing_years > 0 && o.visible_status !== "cancelled" ? longDate(o.filing.file_by) : ""}</td>
+                      <td className="tnum">{o && !needsPick(r) && o.filing.file_by && o.visible_status !== "cancelled" && o.visible_status !== "last_day_passed" ? longDate(o.filing.file_by) : ""}</td>
                     </tr>
                   );
                 })}

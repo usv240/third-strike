@@ -34,6 +34,13 @@ describe("reminderPlan", () => {
     }
   });
 
+  it("names the IRS file each message was written from, and says the page has the newest one", () => {
+    for (const r of reminderPlan({ ...ORG, as_of: "2026-11-10" }, PAGE, DEC20)) {
+      expect(r.message).toContain("the IRS file of November 10, 2026");
+      expect(r.message).toContain("The page always shows the newest file");
+    }
+  });
+
   it("gives the Form 8868 date to Form 990 filers", () => {
     expect(reminderPlan(ORG, PAGE, DEC20)[1].message).toContain("Form 8868");
     expect(reminderPlan({ ...ORG, filing_req: 2 }, PAGE, DEC20)[1].message).not.toContain("Form 8868");

@@ -13,10 +13,13 @@ export type LiveRun = {
   conclusion: string;
   finished: string;
   commit: string;
-  browser: string | null;
-  bundle: string | null;
-  logs: string | null;
+  browser: Note | null;
+  bundle: Note | null;
+  logs: Note | null;
 };
+
+/** One annotation on the run: its text, and whether it was a plain notice (true) or a warning or error (false). */
+export type Note = { text: string; ok: boolean };
 
 async function get<T>(path: string): Promise<T> {
   const r = await fetch(`${API}${path}`, { headers: H, signal: AbortSignal.timeout(4000) });
@@ -32,7 +35,10 @@ async function read(): Promise<LiveRun | null> {
   if (!run) return null;
   const jobs = await get<{ jobs: { id: number }[] }>(`/actions/runs/${run.id}/jobs`);
   const notes = jobs.jobs[0] ? await get<{ title: string; message: string; annotation_level: string }[]>(`/check-runs/${jobs.jobs[0].id}/annotations`) : [];
-  const note = (t: string) => notes.find((n) => n.title === t)?.message ?? null;
+  const note = (t: string): Note | null => {
+    const n = notes.find((x) => x.title === t);
+    return n ? { text: n.message, ok: n.annotation_level === "notice" } : null;
+  };
   return {
     url: run.html_url,
     conclusion: run.conclusion,
@@ -44,4 +50,4 @@ async function read(): Promise<LiveRun | null> {
   };
 }
 
-export const latestLiveRun = unstable_cache(() => read().catch(() => null), ["live-run-v1"], { revalidate: 900 });
+export const latestLiveRun = unstable_cache(() => read().catch(() => null), ["live-run-v2"], { revalidate: 900 });

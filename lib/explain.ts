@@ -118,10 +118,11 @@ export function taxYearOfDue(due: string): string {
 /**
  * The answers the IRS e-Postcard asks for, filled in from the IRS record. The tax year is the one the card's date
  * belongs to, the year of the next due date, so the answers and the steps name the same year. The street address, the
- * principal officer and the website are not in the IRS files, so the group adds those.
+ * principal officer and the website are not in the IRS files, so the group adds those. When a due date has passed
+ * since the IRS file date, the answers are for that year instead: it is the form that may still need filing today.
  */
 export type PostcardAnswers = {
-  taxYear: string; begins: string; ends: string; opensLater: string | null;
+  taxYear: string; begins: string; ends: string; opensLater: string | null; passedDue: string | null;
   rows: { label: string; value: string; copy: boolean }[];
 };
 
@@ -131,17 +132,18 @@ export function postcardAnswers(
 ): PostcardAnswers | null {
   if (o.filing_req !== 2 || !o.next_due) return null;
   if (["revoked", "revoked_window", "not_required"].includes(o.status)) return null;
-  const due = o.next_due;
+  const passedDue = passedSinceFile(o, now)[0] ?? null;
+  const due = passedDue ?? o.next_due;
   const endMonth = parseDay(addMonthsDay(due, -5));
   const endY = endMonth.getUTCFullYear(), endM = endMonth.getUTCMonth() + 1;
   const ends = new Date(Date.UTC(endY, endM, 0)).toISOString().slice(0, 10);
   const begins = new Date(Date.UTC(endY - 1, endM, 1)).toISOString().slice(0, 10);
   const ty = taxYear(endY, endM).year;
-  const opensLater = opensAhead(o, now);
+  const opensLater = passedDue ? null : opensAhead(o, now);
   const place = [o.city, [o.state, o.zip5].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const ein = String(o.ein).padStart(9, "0");
   return {
-    taxYear: ty, begins, ends, opensLater,
+    taxYear: ty, begins, ends, opensLater, passedDue,
     rows: [
       { label: "EIN", value: `${ein.slice(0, 2)}-${ein.slice(2)}`, copy: true },
       { label: "Tax year", value: ty, copy: false },

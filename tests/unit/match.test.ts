@@ -25,6 +25,10 @@ describe("list matching confidence", () => {
     expect(confidenceFor(cand("Riverside Elementary PTA", 0.75), cand("Riverside Middle PTA", 0.5), { name: "Riverside Elementary School PTA" })).toBe("high");
   });
 
+  it("answers a name made only of shared words with low, so one football boosters club is never picked for it (audit 12, gap 239)", () => {
+    expect(confidenceFor(cand("Football Boosters Club", 0.95), cand("Lakeside Football Boosters", 0.5), { name: "football boosters" })).toBe("low");
+  });
+
   it("answers a made-up name with low, so nothing is reported as found", () => {
     expect(confidenceFor(cand("Unity Booster Club", 0.45), undefined, { name: "Zorblax Unicorn Booster Club" })).toBe("low");
   });

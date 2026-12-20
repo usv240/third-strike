@@ -119,9 +119,9 @@ export default async function Home() {
                 <InfoButton id="stat.never-filed-share" />
               </p>
               <p className="mt-6">
-                Across the country today, {fmt(STATS.national.twoMissing)} groups that must file have two years missing. At
-                schools that serve free meals to every student, parent groups are more often among them:{" "}
-                {STATS.schools.ptaShare}% against {STATS.schools.ptaAll}% for parent groups at all schools.
+                Across the country today, {fmt(STATS.national.twoMissing)} groups that must file have two years missing. Of the parent groups among them,{" "}
+                {STATS.schools.ptaShare}% are at schools that serve free meals to every student, against {STATS.schools.ptaAll}% of
+                parent groups overall.
                 <InfoButton id="proof.school" />
               </p>
               <p className="t-small muted mt-6">

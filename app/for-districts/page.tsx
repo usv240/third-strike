@@ -35,11 +35,11 @@ export default function ForDistrictsPage() {
             </div>
             <div>
               <dt>Each group&apos;s date, checked</dt>
-              <dd>Every row goes through the same match as a list you upload. You confirm each group, and only confirmed rows reach the results.</dd>
+              <dd>Every group is matched by its EIN and shown most urgent first. Names that read clearly as school groups start ticked; you tick or untick the rest, and only ticked rows go into the letters and the CSV.</dd>
             </div>
             <div>
               <dt>Something to send</dt>
-              <dd>A CSV with each status and file-by date, and a short letter for each group with a missing year, written for the volunteer treasurer.</dd>
+              <dd>One CSV of the ticked groups with each status and file-by date, and a short letter for each ticked group with a missing year, written for the volunteer treasurer.</dd>
             </div>
           </dl>
         </section>
@@ -54,8 +54,9 @@ export default function ForDistrictsPage() {
               office stays put, so it is well placed to pass the date on.
             </p>
             <p>
-              Across the country, parent groups at schools that serve free meals to every student are more often among the groups with two
-              years missing: {STATS.schools.ptaShare}% against {STATS.schools.ptaAll}% for parent groups at all schools.
+              Across the country, {STATS.schools.ptaShare}% of the parent groups with two years missing are at schools that serve free meals
+              to every student, against {STATS.schools.ptaAll}% of parent groups overall. The groups closest to the line are often at the
+              schools with the least to spare.
               <InfoButton id="proof.school" />
             </p>
           </div>
@@ -65,7 +66,7 @@ export default function ForDistrictsPage() {
           <h2 id="gtk-d-h" className="list-h">Good to know</h2>
           <ul className="list-notes">
             <li>Georgia groups are loaded today. A ZIP code list is the quickest start; a district&apos;s own roster works on <Link href="/bring-your-list">Check a whole list</Link>.</li>
-            <li>The name test reads names, so a booster club for a church team can appear. Leave it out when you confirm.</li>
+            <li>The name test reads names, so a booster club for a church team can appear. Those start unticked, so nothing goes out for them unless you tick it.</li>
             <li>The IRS files run a few weeks behind, so a group that filed recently may still show a missing year.</li>
             <li>A nightly check from the district&apos;s own system fits the <Link href="/developers">API</Link>: up to 500 groups a call.</li>
             <li>Please contact groups gently, and keep lists of groups with missing years inside the office.</li>

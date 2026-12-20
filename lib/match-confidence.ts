@@ -81,6 +81,8 @@ export type Candidate = { display_name: string; name: string; sort_name?: string
 export function confidenceFor(best: Candidate, second: Candidate | undefined, input: { name?: string | null; city?: string | null }): Confidence {
   const typed = input.name ?? "";
   const names = [best.display_name, best.name, best.sort_name];
+  // A name made only of shared words ("football boosters") says what kind of group, not which one: never a match.
+  if (!distinctiveWords(typed).length) return "low";
   if (!keepsDistinctiveWords(typed, names)) return "low";
   const kind = kindCheck(typed, names);
   if (kind === "clash") return "low";

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requestId } from "@/lib/api";
 import { countUse } from "@/lib/debate-store";
-import { guardNow, lastRecorded, runAttack, tally } from "@/lib/tamper";
+import { guardNow, lastRecorded, runAttack, storedTry, tally } from "@/lib/tamper";
 import { ATTACKS, cleanNote, type AttackId } from "@/lib/tamper-attacks";
 import { visitorHash as visitor } from "@/lib/visitor";
 
@@ -16,7 +16,21 @@ const SITE_AI = 300;
 export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  // ?log=<id> reads one stored try back from the database, so a reply can be checked against what Postgres kept.
+  const log = new URL(req.url).searchParams.get("log");
+  if (log !== null) {
+    const id = Number(log);
+    if (!Number.isSafeInteger(id) || id < 1) return NextResponse.json({ error: "Pass a log number, for example ?log=12." }, { status: 400 });
+    try {
+      const row = await storedTry(id);
+      return row
+        ? NextResponse.json({ stored: row }, { headers: { "cache-control": "no-store" } })
+        : NextResponse.json({ error: `The log has no try number ${id} yet.` }, { status: 404 });
+    } catch {
+      return NextResponse.json({ error: "The log is resting for a moment." }, { status: 503 });
+    }
+  }
   try {
     const [t, guard] = await Promise.all([tally(), guardNow().catch(() => null)]);
     return NextResponse.json({ tally: t, guard }, { headers: { "cache-control": "no-store" } });

@@ -66,8 +66,9 @@ const WRONG_STATUS = /\bnonprofit status\b/i;
 /** The advice check on a point or summary. Returns the reason it fails, or null when it stands. */
 // A sentence that says the older years are not needed, or can wait, is the site's own advice: "Older missing years do
 // not need to be filed to keep the status", "The IRS does not require the older years first", "deal with them later",
-// "keeps the status while the older missing years are sorted out".
-const DENIES_NEED = /\b(?:do(?:es)?\s+not|don't|doesn't|need\s+not|never|no)\s+(?:\w+\s+){0,2}?(?:need|needs|needed|have to|has to|required?|requires?|necessary)\b|\bnot\s+(?:required|necessary|needed)\b|\bno need\b|\bneed(?:s)?\s+not\b|\bneed no\b|\bno action\b|\bcan wait\b|\bwhile\b[^.]{0,40}\b(?:sorted out|handled|dealt with|resolved)\b|\b(?:later|afterwards?)\b|\bafter (?:that|this|the next|filing the next)\b/i;
+// "keeps the status while the older missing years are sorted out". A bare "later" is not a denial: "file the older
+// years too, so a later IRS file shows a clean record" still asks for them.
+const DENIES_NEED = /\b(?:do(?:es)?\s+not|don't|doesn't|need\s+not|never|no)\s+(?:\w+\s+){0,2}?(?:need|needs|needed|have to|has to|required?|requires?|necessary)\b|\bnot\s+(?:required|necessary|needed)\b|\bno need\b|\bneed(?:s)?\s+not\b|\bneed no\b|\bno action\b|\bcan wait\b|\bwhile\b[^.]{0,40}\b(?:sorted out|handled|dealt with|resolved)\b|\b(?:can|could|may)\s+(?:\w+\s+){0,4}?(?:later|afterwards?|after (?:that|this|the next|filing the next))\b|\b(?:deal(?:t)? with|handled?|sort(?:ed)? out)\s+(?:\w+\s+){0,2}?(?:later|afterwards?)\b/i;
 const asksForOldYears = (text: string) =>
   text.split(/(?<=[.!?;])\s+/).some((s) => (OLD_YEARS.test(s) || OLD_YEARS_ANY.test(s)) && !DENIES_NEED.test(s));
 export function checkAdvice(text: string): string | null {

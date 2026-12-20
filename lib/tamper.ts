@@ -236,6 +236,16 @@ export async function lastRecorded(attack: AttackId): Promise<Attempt | null> {
   };
 }
 
+/** One stored try, read back from the database by its id: what Postgres holds, including its own computed "changed". */
+export async function storedTry(id: number) {
+  const rows = await query<{ id: string; attack: string; held_by: string; sqlstate: string | null; changed: boolean; created_at: string }>(
+    `select id::text, attack, held_by, sqlstate, changed, created_at::text from public.tamper_attempt where id = $1`,
+    [id],
+  );
+  const r = rows[0];
+  return r ? { log_id: Number(r.id), attack: r.attack, held_by: r.held_by, code: r.sqlstate, changed: r.changed, recorded_at: r.created_at } : null;
+}
+
 export type GuardNow = { verdicts: number; verdicts_off: number; cards: number; cards_off: number; read_at: string };
 let lastGuard: { at: number; value: GuardNow } | null = null;
 

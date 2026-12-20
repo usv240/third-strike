@@ -2,7 +2,7 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { query } from "./db";
 
-export type VisibleStatus = "All good" | "1 year missing" | "2 years missing" | "Cancelled" | "No yearly form needed";
+export type VisibleStatus = "All good" | "1 year missing" | "2 years missing" | "Last day passed" | "Cancelled" | "No yearly form needed";
 
 export type Org = {
   ein: number;
@@ -39,7 +39,7 @@ export const VISIBLE: Record<string, VisibleStatus> = {
   one: "1 year missing",
   two: "2 years missing",
   two_recent: "2 years missing",
-  three_pending: "Cancelled",
+  three_pending: "Last day passed",
   revoked: "Cancelled",
   revoked_window: "Cancelled",
 };
@@ -48,7 +48,7 @@ export function statusClass(status: string): string {
   const v = VISIBLE[status];
   if (v === "1 year missing") return "s-one";
   if (v === "2 years missing") return "s-two";
-  if (v === "Cancelled") return "s-cancelled";
+  if (v === "Cancelled" || v === "Last day passed") return "s-cancelled";
   if (v === "No yearly form needed") return "s-none";
   return "s-good";
 }

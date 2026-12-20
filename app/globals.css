@@ -267,6 +267,16 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .timeline .cell.last { background: var(--card-white); box-shadow: inset 0 0 0 3px var(--stamp); }
 .timeline .y { font-weight: 900; margin-top: 6px; font-size: 16px; }
 .timeline .l { font-size: var(--step-small); color: var(--ink-2); }
+/* Credit links are short words in small type, so each gets a 24 px tall target. */
+.credit figcaption a { display: inline-block; min-height: 24px; padding-block: 4px; }
+
+/* On a phone the years stack, each with its square on the left, so a long line has the full width to wrap in. */
+@media (max-width: 560px) {
+  .timeline { flex-direction: column; gap: 12px; overflow-x: visible; scroll-snap-type: none; }
+  .timeline li { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 14px; align-items: start; }
+  .timeline .cell { grid-row: 1 / span 2; }
+  .timeline .y { margin-top: 0; }
+}
 
 /* ------------------------------------------------------------------ table */
 
@@ -546,6 +556,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .answers dd { margin: 0; font-weight: 800; font-size: 18px; line-height: 1.35; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; overflow-wrap: anywhere; }
 .answers-add { margin: 20px 0 0; max-width: 68ch; }
 .answers-foot { margin: 20px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+/* The answers sit on paper-2, so their button steps back to the page's own paper to keep a visible shape. */
+.answers .btn-secondary { background: var(--paper); }
+@media (hover: hover) and (pointer: fine) { .answers .btn-secondary:hover { background: var(--paper-3); } }
 .copy-chip { font: inherit; font-size: 15px; font-weight: 600; color: var(--carbon); background: var(--paper); border: 0; padding: 8px 14px; min-height: 40px; cursor: pointer; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
 .copy-chip:active { transform: scale(0.97); }
 @media (max-width: 640px) { .answers { padding: 16px; } .answers-row { grid-template-columns: minmax(0, 1fr); } }
@@ -594,6 +607,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .progress span { display: block; height: 100%; background: var(--carbon); transform-origin: left; transition: transform 300ms var(--ease-out); }
 .list-actions { display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
 .results td:first-child { max-width: 280px; overflow-wrap: anywhere; }
+.results .include-cell { width: 64px; max-width: 64px; vertical-align: top; }
+.include-box { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--carbon); cursor: pointer; }
+.results tr.row-out td:not(.include-cell) { opacity: 0.6; }
 .pick { display: grid; gap: 6px; }
 .pick select { max-width: 360px; }
 .list-notes { max-width: 68ch; display: grid; gap: 8px; padding-left: 20px; }
@@ -602,6 +618,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
   .results, .results tbody, .results tr, .results td { display: block; }
   .results tr { padding: 12px 0; border-bottom: 1px solid var(--rule); }
   .results td { border: 0; padding: 2px 0; background: transparent !important; max-width: none; }
+  .results tr:has(.include-cell) { display: grid; grid-template-columns: 44px 1fr; column-gap: 4px; }
+  .results tr:has(.include-cell) td:not(.include-cell) { grid-column: 2; }
+  .results .include-cell { grid-row: 1 / span 3; width: auto; }
 }
 .letters { display: none; }
 @media print {

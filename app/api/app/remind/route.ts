@@ -37,8 +37,16 @@ export async function POST(req: Request) {
     const use = await countUse(visitorHash(req), "remind");
     if (use.mine > PER_VISITOR_PER_DAY) return NextResponse.json({ error: "That is all the reminders for today from here. Please try again tomorrow." }, { status: 429 });
     if (use.site > SITE_PER_DAY) return NextResponse.json({ error: "The site has sent all its reminder sign-ups for today. The calendar file has the same reminders." }, { status: 429 });
-    await subscribe(org.ein, p.data.email, plan);
-    return NextResponse.json({ ok: true, dates: plan.map((r) => ({ kind: r.kind, day: r.day })) }, { headers: { "cache-control": "private, no-store" } });
+    const done = await subscribe(org.ein, p.data.email, plan);
+    console.log(JSON.stringify({ ev: "remind_signup", ein: org.ein, scheduled: done.scheduled, existing: done.existing, missed: done.missed }));
+    return NextResponse.json(
+      {
+        ok: true,
+        dates: plan.map((r) => ({ kind: r.kind, day: r.day })),
+        ...(done.missed ? { note: `The confirmation email is on its way. ${done.missed} of ${plan.length} dates did not save just now; signing up again in a minute adds them, and the calendar file has every date.` } : {}),
+      },
+      { headers: { "cache-control": "private, no-store" } },
+    );
   } catch (e) {
     console.error("remind", (e as Error).name, (e as Error).message);
     return NextResponse.json({ error: "The reminder service did not answer. Please try again in a minute." }, { status: 503 });

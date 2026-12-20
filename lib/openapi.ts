@@ -58,7 +58,7 @@ export function openapi(server: string) {
             name: { type: "string" }, legal_name: { type: "string" },
             city: { type: ["string", "null"] }, state: { type: ["string", "null"] }, zip: { type: ["string", "null"] },
             status: { enum: ["not_required", "new", "clear", "reinstated", "one", "two", "two_recent", "three_pending", "revoked", "revoked_window"] },
-            visible_status: { enum: ["all_good", "one_year_missing", "two_years_missing", "cancelled", "no_form_needed"], description: "Show this one in apps" },
+            visible_status: { enum: ["all_good", "one_year_missing", "two_years_missing", "last_day_passed", "cancelled", "no_form_needed"], description: "Show this one in apps. last_day_passed: the third due date has passed in the IRS file but the IRS has not posted a cancellation; a form filed in time still counts, so ask the treasurer first." },
             status_label: { type: "string" },
             missing_years: { type: "integer", minimum: 0, maximum: 3 },
             verdict: { enum: ["file_now", "check_first", null], description: "For a group with missing years, what to do first, from the measured rule. The database holds the stored copy of this answer to the rule. Null for every other group." },
