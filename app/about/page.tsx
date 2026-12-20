@@ -64,6 +64,7 @@ export default async function AboutPage() {
           <li>A list you check is read on your device. Only the names, cities and EINs are sent to be matched, and they are kept only for the match.</li>
           <li>Daily limits use a salted hash of the address and the date, so no address is stored and no hash links one day to the next.</li>
           <li>API keys are stored as hashes; the full key is shown once, to you.</li>
+          <li>An email address for reminders goes to Amazon SNS, which asks the owner to confirm and puts a stop link in every email. Third Strike&apos;s database never stores it.</li>
           <li>A correction keeps the EIN, the reason and your short note. Please leave out names and contact details.</li>
         </ul>
       </ReadSection>

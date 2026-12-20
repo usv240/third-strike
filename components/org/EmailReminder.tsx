@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import { InfoButton } from "@/components/info/InfoButton";
+
+const WHEN: Record<string, string> = { opens: "the day the form opens", d30: "30 days before the last day", d7: "7 days before", d1: "the day before" };
+const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
+
+/** "Email me before the date": Amazon SNS holds the address, EventBridge Scheduler sends each reminder. */
+export function EmailReminder({ ein }: { ein: string }) {
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ kind: string; day: string }[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await fetch("/api/app/remind", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ein, email }) });
+      const d = await r.json();
+      if (r.ok) { setDone(d.dates); setEmail(""); } else setError(d.error);
+    } catch {
+      setError("The connection dropped. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="remind-h" className="remind mt-16 no-print">
+      <h2 id="remind-h" className="text-2xl font-black tracking-tight">
+        Email me before the date
+        <InfoButton id="remind.email" />
+      </h2>
+      {done ? (
+        <div role="status" className="mt-3">
+          <p className="font-medium">Almost there: open the email from Third Strike and choose Confirm subscription.</p>
+          <p className="mt-3">Then reminders arrive at 9 a.m. Eastern on:</p>
+          <ul className="remind-dates">
+            {done.map((d) => (
+              <li key={d.kind}>
+                <strong>{day(d.day)}</strong>, {WHEN[d.kind]}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3">Each one has a link that stops them.</p>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="remind-form mt-3" data-ui>
+          <label htmlFor="remind-email" className="console-label">Email address</label>
+          <div className="remind-row">
+            <input id="remind-email" className="console-input" type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="treasurer@example.org" />
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Setting up" : "Send me reminders"}</button>
+          </div>
+          <p className="t-small mt-2">The address goes to Amazon SNS, which asks you to confirm. Third Strike&apos;s database never stores it.</p>
+          {error ? <p className="list-error mt-2" role="alert">{error}</p> : null}
+        </form>
+      )}
+    </section>
+  );
+}

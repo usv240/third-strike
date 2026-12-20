@@ -52,8 +52,14 @@ const SERVICES = [
     see: [{ href: "/change-the-answer", label: "Try to change the answer" }],
   },
   {
+    name: "Amazon SNS and Amazon EventBridge Scheduler",
+    does: "\"Email me before the date\" on each group's page. SNS keeps one topic per group, holds the address as a subscription and sends the confirmation email; EventBridge Scheduler creates a one-time schedule for each reminder, at 9 a.m. Eastern on the day the form opens and 30, 7 and 1 days before the last day, which publishes to the topic and then deletes itself.",
+    why: "Reminders that reach a treasurer who never opens the site again, with no table of email addresses: the address lives only in SNS, nothing goes out before the owner confirms, and every email carries a link that stops them.",
+    see: [{ href: "/org/sample", label: "The sample group's page" }],
+  },
+  {
     name: "Amplify environment roles and variables",
-    does: "Each copy of the site runs on an IAM role written for it: build and runtime logs, the cache, its own database, Bedrock models, and the one guardrail, nothing more. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
+    does: "Each copy of the site runs on an IAM role written for it: build and runtime logs, the cache, its own database, Bedrock models, the one guardrail, and its own reminder topics and schedules, nothing more. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
     why: "No AWS key is stored in the code or the browser, and the server holds only the permissions written for it.",
     see: [{ href: REPO, label: "amplify.jsonc on GitHub" }],
   },

@@ -226,3 +226,13 @@ test("the sample card names the day its next form opens, until that day", async 
     await expect(card.getByText(/form opens on/)).toHaveCount(0);
   }
 });
+
+test("a group with a date to file by offers email reminders, and the API checks the address first", async ({ page }) => {
+  await page.goto("/org/sample");
+  const form = page.getByRole("region", { name: /Email me before the date/ });
+  await expect(form.getByLabel("Email address")).toBeVisible();
+  await expect(form.getByRole("button", { name: "Send me reminders" })).toBeVisible();
+  await expect(form).toContainText("Amazon SNS");
+  const bad = await page.request.post("/api/app/remind", { data: { ein: "sample", email: "not-an-email" } });
+  expect(bad.status()).toBe(400);
+});
