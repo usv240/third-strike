@@ -96,7 +96,10 @@ def main() -> None:
         as_of = bmf["posted_on"] if bmf["newer"] else (bmf["loaded_on"] or bmf["posted_on"])
         counts_path = os.path.join(a.work, "counts.json")
         subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "build_seed.py"), "--data", a.work, "--as-of", as_of,
-                        "--out", os.path.join(a.work, "georgia-full.sql"), "--full", "--counts-json", counts_path], check=True)
+                        "--out", os.path.join(a.work, "georgia-full.sql"), "--full", "--counts-json", counts_path,
+                        # Each file keeps its own posting date: a newer file's date when it was downloaded, the loaded one otherwise.
+                        *[x for f in files for x in (f"--{f['key']}-date", (f["posted_on"] if f["newer"] else (f["loaded_on"] or f["posted_on"])))]],
+                       check=True)
         with open(counts_path, encoding="utf-8") as cj:
             built = json.load(cj)
         live = stats.get("counts_by_status", {})
