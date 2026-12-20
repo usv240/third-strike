@@ -60,12 +60,14 @@ export function passedSinceFile(o: Pick<OrgLike, "status" | "cancel_on" | "as_of
 }
 
 /** One note for a due date that passed after the IRS file date, or null when none has. */
-export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing">, now: Date = new Date()): string | null {
+export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): string | null {
   const [d] = passedSinceFile(o, now);
   if (!d) return null;
+  // Form 990, 990-EZ and 990-PF filers can have six more months with Form 8868; the e-Postcard has no extension.
+  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` With Form 8868 filed by then, the group has until ${longDate(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
   return o.status === "one"
-    ? `A second form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing. If not, two years are now missing, and the next form on time keeps the status.`
-    : `A form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it. If not, file it now: one missing year is easy to catch up.`;
+    ? `A second form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing.${more} If not, two years are now missing, and the next form on time keeps the status.`
+    : `A form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it.${more} If not, filing it now keeps the record clear.`;
 }
 
 const monthDay = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
