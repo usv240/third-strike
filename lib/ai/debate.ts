@@ -232,7 +232,7 @@ export async function runDebate(facts: Fact[], status: string, now: Date = new D
   const signIds = facts.filter((f) => f.kind === "possible-mistake").map((f) => f.id);
   const side = (role: Side, system: string) =>
     converseJson<{ claims: { text: string; cites: string[] }[] }>({
-      role, model: MODELS.debate, system, schema: CLAIMS_SCHEMA,
+      role, model: MODELS.debate, backup: MODELS.referee, system, schema: CLAIMS_SCHEMA,
       user: role === "check_first" ? `${sheet}\n\nSigns that the record may be out of date: ${signIds.join(", ")}. Cite at least one in every claim.` : sheet,
     });
   const hasSign = facts.some((f) => f.kind === "possible-mistake") || status === "two_recent";
@@ -254,6 +254,7 @@ export async function runDebate(facts: Fact[], status: string, now: Date = new D
   const r = await converseJson<{ verdict: Verdict; cites: string[]; check_first: string; summary: string }>({
     role: "referee",
     model: MODELS.referee,
+    backup: MODELS.debate,
     system: REFEREE_SYSTEM,
     user: `${sheet}\n\nClaims for "File now":\n${list("file_now")}\n\nClaims for "Could be a mistake":\n${list("check_first")}\n\n${struckN} other claim(s) were crossed out by the citation check and are not shown.`,
     schema: REFEREE_SCHEMA,
@@ -284,7 +285,8 @@ export async function runDebate(facts: Fact[], status: string, now: Date = new D
     verdict,
     guard_reason: guard,
     check_first: check,
-    models: { debate: MODELS.debate, referee: MODELS.referee },
+    // The models that answered: a backup run names the backup.
+    models: { debate: a.usage.model, referee: r.usage.model },
     usage,
     cost_usd: usage.reduce((s, u) => s + u.cost_usd, 0),
     ms: Date.now() - t0,

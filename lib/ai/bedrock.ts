@@ -13,7 +13,7 @@ const PRICE: Record<string, { in: number; out: number }> = {
   "us.anthropic.claude-haiku-5-5": { in: 0.11, out: 0.55 },
 };
 
-export type CallUsage = { role: string; model: string; input_tokens: number; output_tokens: number; ms: number; cost_usd: number };
+export type CallUsage = { role: string; model: string; input_tokens: number; output_tokens: number; ms: number; cost_usd: number; backup?: boolean };
 
 let client: BedrockRuntimeClient | null = null;
 function bedrock(): BedrockRuntimeClient {
@@ -21,14 +21,25 @@ function bedrock(): BedrockRuntimeClient {
   return client;
 }
 
-export async function converseJson<T>(opts: {
-  role: string;
-  model: string;
-  system: string;
-  user: string;
-  schema: object;
-  maxTokens?: number;
-}): Promise<{ data: T; usage: CallUsage }> {
+type Opts = { role: string; model: string; system: string; user: string; schema: object; maxTokens?: number };
+
+/**
+ * One call with a backup: when the first model fails (unavailable, throttled past the SDK's own retries, or no JSON),
+ * the same request goes once to the other model. Both answers face the same code checks, so the backup changes who
+ * writes, never what passes. usage.backup marks the run, and the page names the model that answered.
+ */
+export async function converseJson<T>(opts: Opts & { backup?: string }): Promise<{ data: T; usage: CallUsage }> {
+  try {
+    return await converseOnce<T>(opts);
+  } catch (e) {
+    if (!opts.backup || opts.backup === opts.model) throw e;
+    console.warn(`${opts.role}: ${opts.model} failed, asking ${opts.backup}`, e instanceof Error ? e.name : e);
+    const r = await converseOnce<T>({ ...opts, model: opts.backup });
+    return { data: r.data, usage: { ...r.usage, backup: true } };
+  }
+}
+
+async function converseOnce<T>(opts: Opts): Promise<{ data: T; usage: CallUsage }> {
   const toolConfig: ToolConfiguration = {
     tools: [{ toolSpec: { name: "submit", description: "Submit your answer.", inputSchema: { json: opts.schema as never } } }],
     toolChoice: { tool: { name: "submit" } },

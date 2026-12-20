@@ -56,3 +56,4 @@ __pycache__/
 
 # Written by next dev for coding agents; not part of the project
 /AGENTS.md
+.audit-tmp/
