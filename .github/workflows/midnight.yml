@@ -1,0 +1,34 @@
+name: midnight
+
+# Some words on a group's page follow the calendar: "File from January 1" turns into "File now" on the day a
+# form opens, and a due date that passes after the IRS file date is named the next morning. Just after
+# midnight Eastern this job refreshes the site cache, so no page keeps yesterday's words.
+# It signs in to AWS with GitHub's OIDC token: the role it assumes trusts only this repository's main branch
+# and may only refresh this app's cache. No AWS key is stored here.
+
+on:
+  schedule:
+    - cron: "5 5 * * *"   # 00:05 Eastern standard time; 01:05 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_CACHE_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Use the newest AWS CLI, which has the Amplify Gen 3 commands
+        run: |
+          curl -sSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o "$RUNNER_TEMP/awscli.zip"
+          unzip -q "$RUNNER_TEMP/awscli.zip" -d "$RUNNER_TEMP"
+          sudo "$RUNNER_TEMP/aws/install" --update
+          aws --version
+      - name: Refresh the cache on production
+        run: aws amplifygen3 cache revalidate --app third-strike --tag release -e production
