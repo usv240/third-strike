@@ -139,7 +139,7 @@ export default async function StatusPage() {
                     ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found ${changed.toLocaleString()} status changes to load next. `
                     : null}
                   {watch?.sql_rule?.ok && watch.sql_rule.rows
-                    ? `Loaded into a clean database, the rule written in SQL agreed with the Python pipeline on all ${watch.sql_rule.rows.toLocaleString()} rebuilt rows. `
+                    ? `Loaded into a clean database, the rule written in SQL agreed with the Python pipeline on every rebuilt row: all ${(watch.sql_rule.rows - 1).toLocaleString()} groups and the made-up sample. `
                     : null}
                   <a href="https://github.com/usv240/third-strike/actions/workflows/irs-watch.yml">Every run</a>
                 </>
