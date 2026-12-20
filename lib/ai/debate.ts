@@ -34,6 +34,7 @@ export function scrub(s: string): string {
   return s
     .replace(/\s*\[(?:weak sign|sign|measured rate)\]/gi, "")
     .replace(/\s*\((?:F\d{1,2}(?:,\s*)?)+\)/g, "")
+    .replace(/\s*\[(?:F\d{1,2}(?:,\s*)?)+\]/g, "")
     .replace(/\s{2,}/g, " ")
     .trim();
 }
@@ -41,7 +42,8 @@ const words = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
 
 /** Numbers written in a text, normalised: "1,159" -> "1159", "58%" -> "58". Fact IDs (F3) are skipped. */
 export function numbersIn(s: string): string[] {
-  return (s.match(/(?<![A-Za-z])\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
+  // A digit right after a letter or another digit is part of a fact ID or a longer number ("F10"), never its own number.
+  return (s.match(/(?<![A-Za-z\d])\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, "").replace(/\.0+$/, ""));
 }
 
 // IRS form names hold digits but are vocabulary, not facts. They pass when the sheet names the same form.

@@ -58,7 +58,7 @@ jobs:
           ' || echo "::warning title=Browser tests on production::No results file"
       - name: AWS credentials to read the runtime log (OIDC, read-only)
         if: always()
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_CACHE_ROLE_ARN }}
           aws-region: us-east-1

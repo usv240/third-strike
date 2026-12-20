@@ -1,4 +1,5 @@
 import { EmailReminder } from "@/components/org/EmailReminder";
+import { HandoverNote } from "@/components/org/HandoverNote";
 import { remindable } from "@/lib/remind-plan";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -109,6 +110,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
           <Timeline org={org} />
           <Steps org={org} />
           {remindable(org) ? <EmailReminder ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} /> : null}
+          {remindable(org) ? <HandoverNote ein={org.ein} page={`${site}/org/${slugFor(org.ein)}`} /> : null}
           <PostcardAnswers org={org} />
           {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} fileWords={verdictWords("file_now", org)} /> : null}
 

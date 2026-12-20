@@ -258,6 +258,14 @@ test("a district gathers its school groups from ZIP codes and checks each one", 
   expect((await csv.text()).split("\n")[0]).toContain("name,city,zip,ein,kind,clearly_school");
 });
 
+test("the handover note is offered on a group page, and the API checks the EIN first", async ({ page }) => {
+  const bad = await page.request.post("/api/app/handover", { data: { ein: "x" } });
+  expect(bad.status()).toBe(400);
+  await page.goto("/org/sample");
+  await expect(page.getByRole("heading", { name: "A note for the next treasurer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Write the handover note" })).toBeVisible();
+});
+
 test("the tamper log reads one stored try back from the database", async ({ page }) => {
   const bad = await page.request.get("/api/app/tamper?log=abc");
   expect(bad.status()).toBe(400);

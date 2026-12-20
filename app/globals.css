@@ -410,6 +410,22 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .so-grid .facts li { padding: 2px 4px; transition: background-color 160ms ease; }
 .so-grid .facts li.lit { background: var(--canary); color: var(--card-ink); }
 .so-start { background: var(--paper-2); padding: 28px; }
+
+/* A note for the next treasurer: the note on card paper, the checks and facts beside it. */
+.handover { display: grid; gap: 24px; }
+@media (min-width: 1280px) { .handover { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+.handover-note { background: var(--paper-2); padding: 20px; }
+@media (min-width: 720px) { .handover-note { padding: 28px; } }
+.handover-note p.lit { color: var(--card-ink); }
+.handover-note p { font-size: 18px; line-height: 1.55; max-width: 60ch; margin: 0 0 14px; padding: 2px 4px; transition: background-color 160ms ease; }
+.handover-note p.lit { background: var(--canary); }
+.handover-note .cites { vertical-align: 2px; }
+.handover-note .handover-link { font-size: 16px; overflow-wrap: anywhere; }
+.handover-side .facts li { padding: 2px 4px; transition: background-color 160ms ease; }
+.handover-side .facts li.lit { background: var(--canary); color: var(--card-ink); }
+.handover-side .facts li.unused { color: var(--ink-2); }
+.handover-struck { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.handover-struck .struck-text { text-decoration: line-through; text-decoration-color: var(--stamp-on-ground); text-decoration-thickness: 2px; color: var(--ink-2); }
 .so-sides { display: grid; gap: 20px; }
 @media (min-width: 720px) { .so-sides { grid-template-columns: 1fr 1fr; } }
 .claim { background: var(--paper-2); padding: 14px 16px; animation: claim-in 320ms cubic-bezier(0.23, 1, 0.32, 1) both; }
