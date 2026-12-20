@@ -7,7 +7,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/v1/orgs/[ein]/ti
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   const ein = parseEin((await ctx.params).ein);
-  if (!ein) return apiError(400, "bad_request", "ein must be 9 digits, with or without the dash, or the word sample.");
+  if (!ein) return apiError(400, "bad_request", "ein must be an EIN of 9 digits, with or without the dash (leading zeros may be left off, so 7 or 8 digits also work), or the word sample.");
   try {
     const o = await getOrg(ein);
     if (!o) return apiError(404, "not_found", "No group with that EIN is in the IRS files for the states loaded so far.");

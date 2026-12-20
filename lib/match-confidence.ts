@@ -47,19 +47,51 @@ export function keepsDistinctiveWords(typed: string, candidateNames: (string | n
   return words.every((w) => have.has(w));
 }
 
+// 3. Kind words say which group at a school it is. When both names carry a school level, or both carry an
+//    activity, they have to agree: the football boosters are not the baseball boosters, and a middle school's
+//    band is not the high school's. A typed kind word the candidate lacks keeps the row at "confirm".
+const KINDS: Record<string, string>[] = [
+  { elementary: "elementary", es: "elementary", primary: "primary", middle: "middle", ms: "middle", high: "high", hs: "high" },
+  Object.fromEntries(
+    ("band bands:band football basketball baseball softball soccer volleyball wrestling cheer cheerleading:cheer swim tennis " +
+      "track golf lacrosse chorus:choir choir orchestra drama pta pto ptsa ptso")
+      .split(" ").map((w) => { const [k, v] = w.split(":"); return [k, v ?? k]; }),
+  ),
+];
+
+function kindsOf(names: (string | null | undefined)[], table: Record<string, string>): Set<string> {
+  return new Set(names.filter(Boolean).flatMap((n) => normName(n as string).split(" ")).filter((w) => w in table).map((w) => table[w]));
+}
+
+/** "clash" when both names name a kind and none agree; "missing" when the typed kind is absent from the candidate. */
+export function kindCheck(typed: string, candidateNames: (string | null | undefined)[]): "ok" | "missing" | "clash" {
+  let out: "ok" | "missing" = "ok";
+  for (const table of KINDS) {
+    const t = kindsOf([typed], table);
+    if (!t.size) continue;
+    const c = kindsOf(candidateNames, table);
+    if (!c.size) { out = "missing"; continue; }
+    if (![...t].some((k) => c.has(k))) return "clash";
+  }
+  return out;
+}
+
 export type Candidate = { display_name: string; name: string; sort_name?: string | null; city: string | null; score: number; cityBonus: number };
 
 export function confidenceFor(best: Candidate, second: Candidate | undefined, input: { name?: string | null; city?: string | null }): Confidence {
   const typed = input.name ?? "";
   const names = [best.display_name, best.name, best.sort_name];
   if (!keepsDistinctiveWords(typed, names)) return "low";
+  const kind = kindCheck(typed, names);
+  if (kind === "clash") return "low";
   const sameName = names.some((n) => n && normName(n) === normName(typed));
   const cityOk = !input.city || (best.city ?? "").toLowerCase() === input.city.trim().toLowerCase();
   // The name alone decides "high"; the city bonus only orders the list.
   const nameScore = best.score - best.cityBonus;
-  const gap = second ? best.score - second.score : 1;
+  // The gap to the runner-up is measured on the names too, so a matching city cannot widen it into "high".
+  const gap = second ? nameScore - (second.score - second.cityBonus) : 1;
   if (sameName && cityOk && gap > 0.05) return "high";
-  if (nameScore >= 0.6 && cityOk && gap >= 0.15) return "high";
+  if (nameScore >= 0.6 && cityOk && gap >= 0.15 && kind === "ok") return "high";
   if (nameScore >= 0.4) return "medium";
   return "low";
 }

@@ -24,9 +24,9 @@ describe("postcardAnswers", () => {
   it("says when the form opens before its year ends", () => {
     expect(postcardAnswers(base, DEC)!.opensLater).toBe("2027-01-01");
   });
-  it("uses the missing year when one year is missing", () => {
+  it("uses the year of the card's date when one year is missing, so the answers and the steps agree", () => {
     const a = postcardAnswers({ ...base, status: "one", missing: 1, next_due: "2026-05-15", file_by: "2026-05-15", cancel_on: "2027-05-15" }, DEC)!;
-    expect(a.taxYear).toBe("2024");
+    expect(a.taxYear).toBe("2025");
     expect(a.opensLater).toBeNull();
   });
   it("handles a fiscal year ending in June", () => {

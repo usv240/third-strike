@@ -64,8 +64,14 @@ const OLD_YEARS = /\b(?:oldest|back[- ]years?|all (?:the |of the |its )?missing|
 const OLD_YEARS_ANY = /\b(?:older|earlier|previous|prior|past|other|remaining)\s+(?:two\s+)?(?:missing|missed|unfiled|overdue)\s+(?:years?|returns?|forms?|filings?|e-?postcards?)\b|\b(?:missing|missed|unfiled|overdue)\s+(?:years?|returns?|forms?|filings?)\b[^.]{0,60}\b(?:adviser|advisor|accountant|CPA|lawyer|attorney|preparer|resolve|sort out|deal with|take care of|fix)\b|\b(?:adviser|advisor|accountant|CPA|lawyer|attorney|preparer)\b[^.]{0,60}\b(?:missing|missed|unfiled|overdue)\s+(?:years?|returns?|forms?|filings?)\b/i;
 const WRONG_STATUS = /\bnonprofit status\b/i;
 /** The advice check on a point or summary. Returns the reason it fails, or null when it stands. */
+// A sentence that says the older years are not needed, or can wait, is the site's own advice: "Older missing years do
+// not need to be filed to keep the status", "The IRS does not require the older years first", "deal with them later",
+// "keeps the status while the older missing years are sorted out".
+const DENIES_NEED = /\b(?:do(?:es)?\s+not|don't|doesn't|need\s+not|never|no)\s+(?:\w+\s+){0,2}?(?:need|needs|needed|have to|has to|required?|requires?|necessary)\b|\bnot\s+(?:required|necessary|needed)\b|\bno need\b|\bneed(?:s)?\s+not\b|\bneed no\b|\bno action\b|\bcan wait\b|\bwhile\b[^.]{0,40}\b(?:sorted out|handled|dealt with|resolved)\b|\b(?:later|afterwards?)\b|\bafter (?:that|this|the next|filing the next)\b/i;
+const asksForOldYears = (text: string) =>
+  text.split(/(?<=[.!?;])\s+/).some((s) => (OLD_YEARS.test(s) || OLD_YEARS_ANY.test(s)) && !DENIES_NEED.test(s));
 export function checkAdvice(text: string): string | null {
-  if (OLD_YEARS.test(text) || OLD_YEARS_ANY.test(text)) return "Asks for the older missing years, and filing the next form on time is what keeps the status";
+  if (asksForOldYears(text)) return "Asks for the older missing years, and filing the next form on time is what keeps the status";
   if (WRONG_STATUS.test(text)) return "Names nonprofit status, and the third missed year costs tax-exempt status";
   return null;
 }

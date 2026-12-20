@@ -262,6 +262,8 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .timeline .cell.filed { background: var(--carbon); }
 .timeline .cell.missing { background: var(--pink); }
 .timeline .cell.due { background: var(--canary); }
+/* Due after the IRS file date: the file cannot show yet whether that form went in, so the cell is hatched, not solid. */
+.timeline .cell.passed { background: repeating-linear-gradient(135deg, var(--canary) 0 6px, var(--paper-3) 6px 12px); }
 .timeline .cell.last { background: var(--card-white); box-shadow: inset 0 0 0 3px var(--stamp); }
 .timeline .y { font-weight: 900; margin-top: 6px; font-size: 16px; }
 .timeline .l { font-size: var(--step-small); color: var(--ink-2); }
@@ -404,13 +406,13 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .claim.struck .claim-text { text-decoration: line-through; text-decoration-color: var(--stamp-on-ground); text-decoration-thickness: 2px; color: var(--ink-2); }
 .strike-why { display: inline-block; margin-left: 8px; color: var(--stamp-on-ground); font-weight: 500; }
 .cites { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.cite { font: inherit; font-weight: 900; font-size: 14px; padding: 2px 8px; background: var(--paper-3); color: var(--carbon); border: 0; cursor: default; transition: transform 160ms ease-out, background-color 160ms ease; }
+.cite { display: inline-flex; align-items: center; min-height: 24px; min-width: 24px; font: inherit; font-weight: 900; font-size: 14px; padding: 2px 8px; background: var(--paper-3); color: var(--carbon); border: 0; cursor: default; transition: transform 160ms ease-out, background-color 160ms ease; }
 .cite:hover, .cite:focus-visible { background: var(--canary); color: var(--card-ink); }
 .cite:active { transform: scale(0.97); }
 .referee { background: var(--paper-2); padding: 20px; }
 .guard { background: var(--paper-3); padding: 12px 14px; }
 .trace summary { cursor: pointer; font-weight: 500; }
-.link-btn { font: inherit; background: none; border: 0; padding: 0; color: var(--carbon); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.link-btn { display: inline-flex; align-items: center; min-height: 24px; font: inherit; background: none; border: 0; padding: 0; color: var(--carbon); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .link-btn:disabled { opacity: 0.6; cursor: progress; }
 @keyframes claim-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .claim { animation: claim-fade 200ms ease both; } @keyframes claim-fade { from { opacity: 0; } to { opacity: 1; } } }

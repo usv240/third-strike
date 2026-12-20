@@ -1,6 +1,6 @@
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { longDate } from "@/lib/format";
-import { checkFirstStep, opensAhead, opensSentence, type OrgLike } from "@/lib/explain";
+import { checkFirstStep, opensAhead, opensSentence, taxYearOfDue, type OrgLike } from "@/lib/explain";
 
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
 const FORM990 = "https://www.irs.gov/charities-non-profits/form-990-series-which-forms-do-exempt-organizations-file-filing-phase-in";
@@ -9,6 +9,15 @@ const REINSTATE = "https://www.irs.gov/charities-non-profits/reinstating-tax-exe
 export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   const cancelled = org.status === "revoked" || org.status === "revoked_window";
   if (org.status === "not_required") return null;
+  // Past the last day in the IRS file: first check whether a form went in by then, and only then apply again.
+  const lastDay = org.status === "three_pending" ? org.extended_last_day ?? org.cancel_on : null;
+  const reapply = (
+    <>
+      <li>Read the IRS page on <a href={REINSTATE}>restoring tax-exempt status</a> to pick the right path for this group.</li>
+      <li>Most small groups apply with Form 1023-EZ on Pay.gov. Larger groups use Form 1023.</li>
+      <li>Applying within 15 months of the cancellation notice can restore the status back to the cancellation date.</li>
+    </>
+  );
   const first = cancelled ? null : checkFirstStep(org);
   const check = first ? <li><strong>Check first:</strong> {first}</li> : null;
   // Before the next form opens, the last step names the day it opens, so no one tries to file it too early.
@@ -23,10 +32,17 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
       <InfoInline id="todo.overview" />
       {cancelled ? (
         <ol className="steps mt-4 measure">
-          <li>Read the IRS page on <a href={REINSTATE}>restoring tax-exempt status</a> to pick the right path for this group.</li>
-          <li>Most small groups apply with Form 1023-EZ on Pay.gov. Larger groups use Form 1023.</li>
-          <li>Applying within 15 months of the cancellation notice can restore the status back to the cancellation date.</li>
+          {reapply}
           <li>Once restored, set a reminder for each yearly form so the count stays at zero.</li>
+        </ol>
+      ) : lastDay ? (
+        <ol className="steps mt-4 measure">
+          <li>
+            <strong>Check first:</strong> ask the treasurer whether the yearly form went in by <strong className="tnum">{longDate(lastDay)}</strong>
+            {org.extended_last_day ? ", the last day with Form 8868 for more time" : ""}, and look the group up on the IRS Tax Exempt Organization Search. If it did, the next monthly IRS update shows it, and nothing more is needed.
+          </li>
+          <li>If it did not, the status ends on that day and the IRS posts the change a few months later. Applying again restores it:</li>
+          {reapply}
         </ol>
       ) : org.filing_req === 2 ? (
         <ol className="steps mt-4 measure">
@@ -44,8 +60,8 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
           <li>Submit, then save the confirmation page. The IRS file shows the filing within a few weeks.</li>
           {org.file_by && from ? (
             <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
-          ) : org.file_by ? (
-            <li>Do it by <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
+          ) : org.file_by && org.next_due ? (
+            <li>File the e-Postcard for tax year {taxYearOfDue(org.next_due)} by <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
           ) : null}
         </ol>
       ) : (

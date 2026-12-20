@@ -92,7 +92,10 @@ export default async function StatusPage() {
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(),
   ]);
   const waiting = watch?.files.filter((f) => f.newer) ?? [];
-  const changed = watch?.rebuild ? Object.values(watch.rebuild.change_vs_live).reduce((a, b) => a + Math.abs(b), 0) : 0;
+  // The watch compares counts per status, not rows, so each moved group shows once as a gain and once as a loss.
+  // The larger side is the fewest groups that can have moved, and the page says "at least".
+  const diffs = watch?.rebuild ? Object.values(watch.rebuild.change_vs_live) : [];
+  const changed = Math.max(diffs.filter((d) => d > 0).reduce((a, b) => a + b, 0), -diffs.filter((d) => d < 0).reduce((a, b) => a + b, 0));
   const n = (k: string) => (l.use[k] ?? 0).toLocaleString();
   const up = l.dbMs !== null;
   const left = Math.max(0, SITE_AI_PER_DAY - l.debatesToday);
@@ -136,7 +139,7 @@ export default async function StatusPage() {
                       ? "The loaded files are the newest the IRS has posted."
                       : `Newer on IRS.gov: ${waiting.map((f) => `${f.name}, posted ${longDate(f.posted_on)}`).join("; ")}. `}
                   {watch?.rebuild
-                    ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found ${changed.toLocaleString()} status changes to load next. `
+                    ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found at least ${changed.toLocaleString()} groups whose status changes, to load next. `
                     : null}
                   {watch?.sql_rule?.ok && watch.sql_rule.rows
                     ? `Loaded into a clean database, the rule written in SQL agreed with the Python pipeline on every rebuilt row: all ${(watch.sql_rule.rows - 1).toLocaleString()} groups and the made-up sample. `

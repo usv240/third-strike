@@ -49,7 +49,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
   const two = org.status === "two" || org.status === "two_recent";
   const peer = two ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
   const icsHref = org.file_by ? `/feeds/org/${slugFor(org.ein)}.ics` : null;
-  const debatable = ["one", "two", "two_recent", "three_pending"].includes(org.status);
+  const debatable = ["one", "two", "two_recent"].includes(org.status);
   const facts = debatable ? factSheet(org) : [];
   const site = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const qr = icsHref ? await QRCode.toString(`${site}${icsHref}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => null) : null;

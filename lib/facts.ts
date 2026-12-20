@@ -1,5 +1,5 @@
 // The numbered fact sheet for "Could this be wrong?". Written by code from IRS fields and measured rates only.
-import { opensOn, taxYear, type OrgLike } from "./explain";
+import { opensOn, passedSinceFile, taxYear, type OrgLike } from "./explain";
 import { addMonthsDay, longDate, parseDay } from "./format";
 
 export type Fact = { id: string; text: string; strong?: boolean; kind: "record" | "rate" | "possible-mistake" };
@@ -25,7 +25,7 @@ export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[]
   add(o.latest_period ? `The IRS master file dated ${longDate(o.as_of)} lists the latest yearly form as the period ending ${monthYear(o.latest_period)}.` : `The IRS master file dated ${longDate(o.as_of)} shows no yearly form on record.`);
   add(o.filing_req === 2 ? "The group files Form 990-N, the e-Postcard, each year (filing code 02)." : o.filing_req === 1 ? "The group files Form 990 or 990-EZ each year (filing code 01)." : "The group's filing code is on record with the IRS.");
   if (o.cancel_on && o.missing > 0) {
-    const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12)].slice(0, o.missing);
+    const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12), o.cancel_on].slice(0, o.missing);
     // Each due date is named with its tax year, so a reader never has to work out which year a date belongs to.
     add(`Tax years with no filing on record: ${dues.map((d) => `tax year ${taxYearOf(d)}, which was due ${longDate(d)}`).join("; ")}.`);
   }
@@ -49,6 +49,9 @@ export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[]
       ? "In our November 2024 test, flagged groups that file the 990 or 990-EZ filed in time 56% of the time, against 31% overall."
       : "In our tests, flagged groups that file the 990 or 990-EZ filed in time 56% (November 2024) and 53% (November 2025) of the time, against about 30% overall.", "rate");
   }
+  // A record fact, never a strong sign: the stored answer to the rule stays the one the database holds.
+  for (const d of opts.evalTest ? [] : passedSinceFile(o)) add(`Tax year ${taxYearOf(d)} was due ${longDate(d)}, after the IRS file date, so the file cannot show yet whether that form went in.`);
+  if (o.status === "three_pending") add(`The last day, ${longDate(o.cancel_on)}, has passed in the IRS file${o.extended_last_day ? `; with Form 8868 for more time it runs to ${longDate(o.extended_last_day)}` : ""}. Unless a form went in by then, the next step is to apply again.`);
   if (o.status === "two_recent") add("A due date passed after the IRS file date, so a recent filing may not show yet.", "possible-mistake", true);
   return f;
 }

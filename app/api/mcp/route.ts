@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { apiError, authenticate, parseEin, preflight, releaseId, siteOrigin, toApiOrg } from "@/lib/api";
 import { meaning, verdictWords } from "@/lib/explain";
+import { longDate } from "@/lib/format";
 import { matchList } from "@/lib/match";
 import { getOrg, searchOrgs, type Org } from "@/lib/org";
 import { LEDGER, latestRelease } from "@/lib/release";
@@ -23,7 +24,7 @@ const TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        ein: { type: "string", description: "9-digit EIN, with or without the dash, or 'sample'" },
+        ein: { type: ["string", "number"], description: "9-digit EIN, with or without the dash or a leading 'EIN', as text or a number, or 'sample'" },
         name: { type: "string", description: "The group's name, as on its bank account or school site" },
         state: { type: "string", description: "Two-letter state code, such as GA" },
       },
@@ -72,8 +73,11 @@ const fail = (id: Rpc["id"], code: number, message: string) =>
 
 function summary(o: Org, site: string): string {
   const api = toApiOrg(o, site);
-  const lines = [`${api.name} (${api.city ?? ""}, ${api.state ?? ""}, EIN ${api.ein}): ${api.status_label}.`, ...meaning(o)];
+  // meaning() can open with the status label itself ("All good. ..."); the label is said once.
+  const said = meaning(o).map((l, i) => (i === 0 ? l.replace(new RegExp(`^${api.status_label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.\\s*`), "") : l)).filter(Boolean);
+  const lines = [`${api.name} (${api.city ?? ""}, ${api.state ?? ""}, EIN ${api.ein}): ${api.status_label}.`, ...said];
   if (api.verdict) lines.push(api.verdict === "check_first" ? `What to do first, from the measured rule: check one thing, then file. The check: ${api.check_first_step}` : `What to do first, from the measured rule: ${verdictWords("file_now", o).replace(/^File/, "file")}.`);
+  if (o.status === "three_pending") lines.push(`What to do first: ask the treasurer whether the yearly form went in by ${longDate(o.extended_last_day ?? o.cancel_on)}${o.extended_last_day ? " (the date with Form 8868 for more time)" : ""}. If it did, the next monthly IRS update shows it. If not, the group applies again; the steps are on the page.`);
   // The IRS advice about a computer is for the e-Postcard; 990 and 990-EZ filers use an e-file provider.
   if (o.file_by && o.missing > 0 && o.filing_req === 2) lines.push(FILING_NOTE);
   lines.push(`Page: ${api.links.page}`);
@@ -100,7 +104,9 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
     return text(`${t}\n\n${KIND}`, { results });
   }
   if (name === "check_group") {
-    const ein = typeof args.ein === "string" && args.ein.trim() ? parseEin(args.ein.trim()) : null;
+    const given = typeof args.ein === "number" || (typeof args.ein === "string" && args.ein.trim()) ? (args.ein as string | number) : null;
+    const ein = given !== null ? parseEin(given) : null;
+    if (given !== null && !ein) return { isError: true, content: [{ type: "text", text: "That EIN is not in the right shape. An EIN has 9 digits, like 12-3456789; a leading zero may be left off." }] };
     if (ein) {
       const o = await getOrg(ein);
       if (!o) return text("No group with that EIN is in the IRS files for the states loaded so far (Georgia today).");

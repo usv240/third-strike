@@ -137,8 +137,10 @@ export async function authenticate(req: Request, opts: { count?: boolean } = {})
   return caller;
 }
 
-export function parseEin(raw: string): number | null {
-  if (raw === "sample") return SAMPLE_EIN;
+export function parseEin(input: string | number): number | null {
+  // A leading "EIN", "EIN:" or "EIN #" is the label, not part of the number.
+  const raw = String(input).trim().replace(/^ein\s*[:#]?\s*/i, "");
+  if (raw.toLowerCase() === "sample") return SAMPLE_EIN;
   const d = raw.replace(/[^0-9]/g, "");
   if (d.length < 7 || d.length > 9 || d.length !== raw.replace(/[-\s]/g, "").length) return null;
   const n = Number(d);
@@ -169,7 +171,8 @@ export function releaseId(asOf: string): number {
   return Number(asOf.slice(0, 7).replace("-", ""));
 }
 
-const DEBATABLE = new Set(["one", "two", "two_recent", "three_pending"]);
+// A group past its last day gets the check-then-reapply steps, not a filing verdict, so it has no second opinion.
+const DEBATABLE = new Set(["one", "two", "two_recent"]);
 
 /** The public Org object, as documented in the OpenAPI spec. */
 export function toApiOrg(o: Org, site: string) {

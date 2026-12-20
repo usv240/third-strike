@@ -100,7 +100,7 @@ export function openapi(server: string) {
               type: "object",
               properties: {
                 ein: { type: "string" },
-                years: { type: "array", items: { type: "object", properties: { tax_year: { type: "integer" }, state: { enum: ["filed", "missing", "due", "last_day", "upcoming"] }, detail: { type: "string" } } } },
+                years: { type: "array", items: { type: "object", properties: { tax_year: { type: "integer" }, state: { enum: ["filed", "missing", "passed", "due", "last_day", "upcoming"], description: "passed: a due date that passed after the IRS file date, so the file cannot show yet whether the form went in." }, detail: { type: "string" } } } },
               },
             }),
             401: err, 404: err, 429: err,

@@ -164,7 +164,8 @@ test("a try to change the answer is held and shows what came back", async ({ pag
   await page.getByRole("button", { name: "Try it: Write the opposite answer into the database" }).click();
   await expect(page.getByText("Held by: The database rule.")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText(/ERROR 23514: verdict guard/)).toBeVisible();
-  await expect(page.getByText(/The answer on file after this try: File now/)).toBeVisible();
+  // Before the next form opens the answer reads "File from January 1"; after that day it reads "File now".
+  await expect(page.getByText(/The answer on file after this try: File (now|from January 1)/)).toBeVisible();
   await page.getByRole("button", { name: "Try it: Use the key a browser could hold" }).click();
   await expect(page.getByText("Held by: Grants and row level security.")).toBeVisible({ timeout: 20_000 });
 });

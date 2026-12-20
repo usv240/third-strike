@@ -1,5 +1,5 @@
 // Plain-words copy written by code from the IRS fields. Neutral to positive by design.
-import { holidayName } from "./date-rule";
+import { businessDayOnOrAfter, holidayName } from "./date-rule";
 import { addMonthsDay, longDate, parseDay, todayET } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
@@ -47,6 +47,27 @@ export function opensAhead(o: { next_due: string | null }, now: Date = new Date(
   return todayET(now) < d ? d : null;
 }
 
+/**
+ * Due dates that passed after the IRS file date: their last day to file is before today (Eastern time), and the
+ * file is too old to show whether the form went in. Only for groups the file shows on track or one year behind;
+ * two_recent already covers the third date. The stored next due date is the first one still ahead on the build day.
+ */
+export function passedSinceFile(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing">, now: Date = new Date()): string[] {
+  if (!o.cancel_on || !["clear", "new", "reinstated", "one"].includes(o.status)) return [];
+  const today = todayET(now);
+  const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12), o.cancel_on];
+  return dues.slice(o.missing).filter((d) => d > o.as_of && businessDayOnOrAfter(d) < today);
+}
+
+/** One note for a due date that passed after the IRS file date, or null when none has. */
+export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing">, now: Date = new Date()): string | null {
+  const [d] = passedSinceFile(o, now);
+  if (!d) return null;
+  return o.status === "one"
+    ? `A second form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing. If not, two years are now missing, and the next form on time keeps the status.`
+    : `A form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it. If not, file it now: one missing year is easy to catch up.`;
+}
+
 const monthDay = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
 const monthDayShort = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 
@@ -86,9 +107,15 @@ export function checkFirstStep(o: { filing_req: number | null; status: string })
 const monthYear = (y: number, m: number) =>
   new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", year: "numeric" });
 
+/** The tax year a due date belongs to: the year that ended five months before it. */
+export function taxYearOfDue(due: string): string {
+  const end = parseDay(addMonthsDay(due, -5));
+  return taxYear(end.getUTCFullYear(), end.getUTCMonth() + 1).year;
+}
+
 /**
- * The answers the IRS e-Postcard asks for, filled in from the IRS record. The tax year is the one to file next:
- * the missing year when one year is missing, otherwise the year of the next due date. The street address, the
+ * The answers the IRS e-Postcard asks for, filled in from the IRS record. The tax year is the one the card's date
+ * belongs to, the year of the next due date, so the answers and the steps name the same year. The street address, the
  * principal officer and the website are not in the IRS files, so the group adds those.
  */
 export type PostcardAnswers = {
@@ -102,14 +129,13 @@ export function postcardAnswers(
 ): PostcardAnswers | null {
   if (o.filing_req !== 2 || !o.next_due) return null;
   if (["revoked", "revoked_window", "not_required"].includes(o.status)) return null;
-  const missingYear = o.missing === 1 && o.cancel_on && !nextFormIsTheStep(o);
-  const due = missingYear ? addMonthsDay(o.cancel_on as string, -24) : o.next_due;
+  const due = o.next_due;
   const endMonth = parseDay(addMonthsDay(due, -5));
   const endY = endMonth.getUTCFullYear(), endM = endMonth.getUTCMonth() + 1;
   const ends = new Date(Date.UTC(endY, endM, 0)).toISOString().slice(0, 10);
   const begins = new Date(Date.UTC(endY - 1, endM, 1)).toISOString().slice(0, 10);
   const ty = taxYear(endY, endM).year;
-  const opensLater = missingYear ? null : opensAhead(o, now);
+  const opensLater = opensAhead(o, now);
   const place = [o.city, [o.state, o.zip5].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const ein = String(o.ein).padStart(9, "0");
   return {
@@ -149,6 +175,7 @@ export function formName(o: Pick<OrgLike, "filing_req" | "pf_filing_req">): stri
 
 export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = new Date()): CardCopy {
   const ahead = opensAhead(o, now);
+  const passed = passedNote(o, now);
   const ext = o.extended_last_day ? `If the group filed Form 8868 for more time, its last day is ${longDate(o.extended_last_day)}.` : null;
   switch (o.status) {
     case "two":
@@ -163,7 +190,7 @@ export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = n
         note: o.status === "two_recent" ? "A filing may be on its way: a due date passed after the IRS file date." : ext,
       };
     case "one":
-      return { paper: "s-one", statusLine: "1 year missing", dateLabel: "File by", date: o.file_by, stamp: null, check: null, opens: null, note: null };
+      return { paper: "s-one", statusLine: "1 year missing", dateLabel: "File by", date: o.file_by, stamp: null, check: null, opens: null, note: passed };
     case "three_pending":
       return {
         paper: "s-cancelled", statusLine: `Three years missing as of ${longDate(o.cancel_on)}. The IRS posts the change a few months later.`,
@@ -188,16 +215,16 @@ export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = n
         statusLine: o.status === "new" ? "All good. A newer group." : y ? `All good. Filed for ${y}.` : "All good.",
         dateLabel: o.status === "new" ? "First form due" : "Next form due", date: o.file_by,
         stamp: o.status === "new" ? null : { text: "Filed", kind: "filed" }, check: null, opens: null,
-        note: o.status === "new" && o.file_by ? `This is a newer group. Its first form is due ${longDate(o.file_by)}.` : o.status === "reinstated" ? "Status restored, and yearly forms are on track." : null,
+        note: passed ?? (o.status === "new" && o.file_by ? `This is a newer group. Its first form is due ${longDate(o.file_by)}.` : o.status === "reinstated" ? "Status restored, and yearly forms are on track." : null),
       };
     }
   }
 }
 
-export type Cell = { label: string; kind: "filed" | "missing" | "due" | "last" | "upcoming"; year: string; detail: string };
+export type Cell = { label: string; kind: "filed" | "missing" | "passed" | "due" | "last" | "upcoming"; year: string; detail: string };
 
 /** One cell per tax year: the latest filed year, then the three due dates the rule counts. */
-export function timeline(o: OrgLike): Cell[] {
+export function timeline(o: OrgLike, now: Date = new Date()): Cell[] {
   if (!o.cancel_on || o.status === "not_required" || o.status === "revoked" || o.status === "revoked_window") return [];
   const dues = [addMonthsDay(o.cancel_on, -24), addMonthsDay(o.cancel_on, -12), o.cancel_on];
   const yearOf = (due: string) => {
@@ -206,6 +233,9 @@ export function timeline(o: OrgLike): Cell[] {
   };
   const weekday = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "long" });
   const cells: Cell[] = [];
+  const passed = passedSinceFile(o, now);
+  // The first date still ahead: after the missing years and any date that passed since the IRS file.
+  const ahead = o.missing + passed.length;
   if (o.latest_period) {
     const t = taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100);
     cells.push({ label: "Filed", kind: "filed", year: t.year, detail: `Filed for ${periodLabel(o.latest_period)}.` });
@@ -214,7 +244,8 @@ export function timeline(o: OrgLike): Cell[] {
     let kind: Cell["kind"] = "upcoming";
     let label = "Upcoming";
     if (i < o.missing) { kind = "missing"; label = "Missing"; }
-    else if (i === o.missing) { kind = i === 2 ? "last" : "due"; label = i === 2 ? "Last day" : "Due"; }
+    else if (passed.includes(d)) { kind = "passed"; label = "Passed since the IRS file"; }
+    else if (i === ahead) { kind = i === 2 ? "last" : "due"; label = i === 2 ? "Last day" : "Due"; }
     else if (i === 2) { kind = "upcoming"; label = "Upcoming"; }
     const t = yearOf(d);
     const span = t.span.startsWith("January") ? "" : ` For ${t.span}.`;
@@ -222,6 +253,7 @@ export function timeline(o: OrgLike): Cell[] {
     const rolled = (kind === "due" || kind === "last") && o.file_by && o.file_by > d && parseDay(o.file_by).getTime() - parseDay(d).getTime() <= 4 * 86400000;
     const detail = rolled
       ? `Due ${longDate(d)}, ${holidayName(d) ? `${holidayName(d)}, a federal holiday` : `a ${weekday(d)}`}, so the last day to file is ${weekday(o.file_by!)}, ${longDate(o.file_by)}.${span}`
+      : kind === "passed" ? `Was due ${longDate(d)}, after the IRS file of ${longDate(o.as_of)}. A form sent by then shows in a later file.${span}`
       : `${label === "Missing" ? "Was due" : "Due"} ${longDate(d)}.${span}`;
     cells.push({ label, kind, year: t.year, detail });
   });
@@ -229,8 +261,9 @@ export function timeline(o: OrgLike): Cell[] {
 }
 
 /** A plain-words summary, written by code, never by the AI. */
-export function meaning(o: OrgLike): string[] {
+export function meaning(o: OrgLike, now: Date = new Date()): string[] {
   const out: string[] = [];
+  const passed = passedNote(o, now);
   const form = formName(o);
   if (o.status === "two" || o.status === "two_recent") {
     out.push(`The IRS files show no yearly form for the last two years. The group files ${form}.`);
@@ -242,6 +275,7 @@ export function meaning(o: OrgLike): string[] {
   } else if (o.status === "one") {
     out.push(`One yearly form is missing. The group files ${form}.`);
     out.push(`Filing it now, or the next one by ${longDate(o.file_by)}, keeps everything on track.`);
+    if (passed) out.push(passed);
   } else if (o.status === "three_pending") {
     out.push("The third due date has passed in the IRS file. The IRS usually posts the cancellation a few months later.");
     out.push("If the group filed recently, the next monthly update will show it. Otherwise the reinstatement steps apply.");
@@ -252,6 +286,7 @@ export function meaning(o: OrgLike): string[] {
     out.push("Churches, government units and some other groups do not file a yearly form, so the three-year rule does not apply.");
   } else {
     out.push(`All good. The group files ${form}, and the next one is due by ${longDate(o.file_by)}.`);
+    if (passed) out.push(passed);
   }
   return out;
 }

@@ -7,7 +7,8 @@ import { visitorHash as visitor } from "@/lib/visitor";
 
 // "Could this be wrong?" for one group. A stored run for the same decision facts is returned
 // at no cost; a new run costs about a tenth of a cent and is limited per visitor and per day.
-const DEBATABLE = new Set(["one", "two", "two_recent", "three_pending"]);
+// A group past its last day gets the check-then-reapply steps, not a filing verdict, so it has no second opinion.
+const DEBATABLE = new Set(["one", "two", "two_recent"]);
 const PER_VISITOR_PER_DAY = 8;
 const SITE_PER_DAY = 400;
 

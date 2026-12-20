@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confidenceFor, distinctiveWords, keepsDistinctiveWords } from "@/lib/match-confidence";
+import { confidenceFor, distinctiveWords, keepsDistinctiveWords, kindCheck } from "@/lib/match-confidence";
 
 const cand = (display_name: string, score: number, cityBonus = 0, city: string | null = "Macon") => ({ display_name, name: display_name.toUpperCase(), sort_name: null, city, score, cityBonus });
 
@@ -27,5 +27,26 @@ describe("list matching confidence", () => {
 
   it("answers a made-up name with low, so nothing is reported as found", () => {
     expect(confidenceFor(cand("Unity Booster Club", 0.45), undefined, { name: "Zorblax Unicorn Booster Club" })).toBe("low");
+  });
+  it("keeps a different activity or school level out of high, even in the same city (audit 11, gap 202)", () => {
+    // Made-up rows: the same school, a different team or level. Each goes to the pick step, never to "All good".
+    const rows: [string, string][] = [
+      ["Riverside High School Football Boosters", "Riverside High School Baseball Booster Club"],
+      ["Riverside Middle School Band Boosters", "Riverside High School Band Boosters"],
+      ["Riverside Softball Boosters", "Riverside Band Boosters"],
+      ["Riverside Soccer Booster Club", "Riverside High Band Booster Club"],
+    ];
+    for (const [typed, found] of rows) {
+      expect(kindCheck(typed, [found])).toBe("clash");
+      expect(confidenceFor(cand(found, 0.95, 0.25), cand("Northside PTA", 0.3), { name: typed, city: "Macon" })).toBe("low");
+    }
+  });
+  it("asks to confirm when the typed activity is not in the candidate's name", () => {
+    expect(kindCheck("Riverside High School Football Boosters", ["Riverside High School Booster Club"])).toBe("missing");
+    expect(confidenceFor(cand("Riverside High School Booster Club", 0.8), cand("Northside PTA", 0.3), { name: "Riverside High School Football Boosters" })).toBe("medium");
+    expect(kindCheck("Riverside HS Cheerleading", ["Riverside High School Cheer Booster Club"])).toBe("ok");
+  });
+  it("measures the gap on the names, so the city cannot widen it", () => {
+    expect(confidenceFor(cand("Riverside Youth Football League", 0.85, 0.25), cand("Riverside Football League", 0.62), { name: "Riverside Youth Football", city: "Macon" })).toBe("medium");
   });
 });

@@ -7,7 +7,7 @@ import { guessMapping, parseDelimited, parsePasted, parseXlsx, toCsv, type Mappi
 
 type ApiOrg = {
   ein: string; name: string; city: string | null; state: string | null; visible_status: string; status_label: string;
-  missing_years: number; filing: { file_by: string | null; required_form: string; days_left: number | null };
+  missing_years: number; filing: { file_by: string | null; required_form: string; days_left: number | null; opens_on: string | null; open_now: boolean | null };
   links: { page: string; calendar: string | null };
 };
 type Res = { confidence: "exact" | "high" | "medium" | "low" | "none"; match: ApiOrg | null; candidates: ApiOrg[] };
@@ -162,7 +162,8 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
       if (filter === "none") return !o && !needsPick(r);
       return !needsPick(r) && o?.visible_status === filter;
     });
-  const letters = rows.map(chosen).filter((o): o is ApiOrg => !!o && (o.visible_status === "one_year_missing" || o.visible_status === "two_years_missing"));
+  // Letters go only to confirmed groups: a row that still needs a pick has no letter until someone picks.
+  const letters = rows.filter((r) => !needsPick(r)).map(chosen).filter((o): o is ApiOrg => !!o && (o.visible_status === "one_year_missing" || o.visible_status === "two_years_missing"));
 
   function pick(i: number, ein: string) {
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, picked: ein } : r)));
@@ -172,7 +173,8 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
     if (!sheet) return;
     const head = [...sheet.headers, "Matched EIN", "Matched name", "Matched city", "Status", "File by", "Match", "Page"];
     const body = rows.map((r) => {
-      const o = chosen(r);
+      // A row that still needs a pick leaves the matched columns empty, as the table on screen does.
+      const o = needsPick(r) ? null : chosen(r);
       return [...r.input, o?.ein ?? "", o?.name ?? "", o?.city ?? "", o?.status_label ?? (needsPick(r) ? "Pick the right group" : "Not found"), o?.filing.file_by ?? "", r.res?.confidence ?? "", o?.links.page ?? ""];
     });
     const blob = new Blob([toCsv([head, ...body])], { type: "text/csv;charset=utf-8" });
@@ -376,11 +378,18 @@ export function ListChecker({ presets }: { presets: Preset[] }) {
             <h2>A friendly reminder about your yearly IRS form</h2>
             <p>
               Public IRS records show {o.missing_years === 2 ? "two recent years" : "one recent year"} without the group&apos;s yearly form
-              ({o.filing.required_form}). Filing {o.filing.required_form === "990-N" ? "the free e-Postcard" : "the form"} by{" "}
-              <strong>{longDate(o.filing.file_by)}</strong> keeps the group&apos;s tax-exempt status. It takes about ten minutes on IRS.gov.
+              ({o.filing.required_form}). Filing {o.filing.required_form === "990-N" ? "the free e-Postcard" : `Form ${o.filing.required_form}`}
+              {/* With two years missing the next form is the step, and it opens the day after its tax year ends. */}
+              {o.missing_years === 2 && o.filing.open_now === false && o.filing.opens_on ? <> from <strong>{longDate(o.filing.opens_on)}</strong></> : null} by{" "}
+              <strong>{longDate(o.filing.file_by)}</strong> keeps the group&apos;s tax-exempt status.
+              {o.filing.required_form === "990-N" ? " It takes about ten minutes on IRS.gov." : " An IRS-approved e-file provider files it, and Form 8868, filed by the due date, gives six more months."}
             </p>
             <p>The IRS file can run a few weeks behind, so if the group filed recently, thank you, and please set this aside.</p>
-            <p>Have ready: the EIN ({o.ein}), the tax year dates, and the principal officer&apos;s name and address. Sign in with Login.gov or ID.me on a computer.</p>
+            {o.filing.required_form === "990-N" ? (
+              <p>Have ready: the EIN ({o.ein}), the tax year dates, and the principal officer&apos;s name and address. Sign in with Login.gov or ID.me on a computer.</p>
+            ) : (
+              <p>Have ready: the EIN ({o.ein}), the tax year dates, and the group&apos;s income and spending for that year.</p>
+            )}
             <p>The group&apos;s page, with every step and a calendar reminder: {o.links.page}</p>
             <p className="letter-foot">From public IRS data, via Third Strike. The IRS makes every decision.</p>
           </article>

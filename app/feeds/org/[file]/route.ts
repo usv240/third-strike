@@ -4,11 +4,19 @@ import { getOrg } from "@/lib/org";
 import { visitorHash } from "@/lib/visitor";
 import { SAMPLE_EIN, longDate, nextDay } from "@/lib/format";
 import { nextFormIsTheStep, opensAhead } from "@/lib/explain";
+import { fold } from "@/lib/ics";
 
 function esc(s: string) {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
 }
 const day = (d: string) => d.replaceAll("-", "");
+
+/** The main event's words follow the group's standing: only two missing years make it the last day that keeps the status. */
+function described(status: string): string {
+  if (status === "two" || status === "two_recent") return "Last day to file the next yearly form and keep tax-exempt status.";
+  if (status === "one") return "Next yearly form due. One year is missing, and filing by this day keeps the group on track.";
+  return "Next yearly form due.";
+}
 
 export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) {
   const file = (await ctx.params).file;
@@ -36,7 +44,7 @@ export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) 
     `DTSTART;VALUE=DATE:${day(org.file_by)}`,
     `DTEND;VALUE=DATE:${day(nextDay(org.file_by))}`,
     `SUMMARY:${esc(`File the IRS yearly form: ${org.display_name}`)}`,
-    `DESCRIPTION:${esc(`Last day to file and keep tax-exempt status. Steps: ${page}`)}`,
+    `DESCRIPTION:${esc(`${described(org.status)} Steps: ${page}`)}`,
     `URL:${page}`,
     alarms,
     "END:VEVENT",
@@ -56,8 +64,7 @@ export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) 
         ]
       : []),
     "END:VCALENDAR",
-    "",
-  ].join("\r\n");
+  ].join("\r\n").split("\r\n").map(fold).join("\r\n") + "\r\n";
   return new Response(ics, {
     headers: {
       "content-type": "text/calendar; charset=utf-8",

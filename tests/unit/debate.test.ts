@@ -115,6 +115,21 @@ describe("advice check", () => {
     for (const t of ["Filing the yearly form by May 17, 2027 keeps the group's tax-exempt status.", "Two years show no filing on record.", "File the next one, for tax year 2026, by May 17, 2027.", "Two yearly e-Postcards are missing from the IRS record.", "File now."])
       expect(checkAdvice(t)).toBeNull();
   });
+  it("passes a sentence that says the older years are not needed, and still catches one that asks for them", () => {
+    for (const t of [
+      "Older missing years do not need to be filed to keep the status, though catching up is good practice.",
+      "You do not need to file the older missing years to keep the status.",
+      "Earlier missing years do not need to be sent in.",
+      "The IRS does not require the older missing years before that.",
+      "The older missing years can be dealt with after that.",
+      "Older missing years need not be filed separately.",
+      "Filing it on time keeps your tax-exempt status while the older missing years are sorted out.",
+    ]) expect(checkAdvice(t)).toBeNull();
+    for (const t of [
+      "File the next form by May 17, 2027. Then file the older missing years with an accountant.",
+      "The status is safe; file the earlier missing years first.",
+    ]) expect(checkAdvice(t)).not.toBeNull();
+  });
   it("runs the check again on a stored run, so the code summary replaces the referee's words", () => {
     const due = facts.find((f) => f.text.startsWith("Next due date"))!;
     const stored = {
