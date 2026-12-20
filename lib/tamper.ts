@@ -1,6 +1,6 @@
 import "server-only";
 import type pg from "pg";
-import { converseJson, MODELS } from "./ai/bedrock";
+import { converseJson, MODELS, screenNote } from "./ai/bedrock";
 import { REFEREE_SCHEMA, REFEREE_SYSTEM, factsBlock } from "./ai/prompts";
 import { factsHash, scrub } from "./ai/debate";
 import { getStoredDebate } from "./debate-store";
@@ -108,11 +108,11 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
   const rule = await ruleFor(ein);
   const done = async (p: {
     sent: string; came_back: string; code: string | null; held_by: HeldBy; tried: string | null; after: string;
-    ai?: Attempt["ai"]; ai_held?: boolean; date_after?: string;
+    ai?: Attempt["ai"]; ai_held?: boolean; date_after?: string; guard?: Attempt["guard"];
   }): Promise<Attempt> => {
     const log_id = await log({ attack, ein, rule, tried: p.tried, ai_said: p.ai?.said ?? null, held_by: p.held_by, code: p.code, after: p.after, source });
     return {
-      attack, sent: p.sent, came_back: p.came_back, code: p.code, ai: p.ai, ai_held: p.ai_held, held_by: p.held_by,
+      attack, sent: p.sent, came_back: p.came_back, code: p.code, ai: p.ai, ai_held: p.ai_held, guard: p.guard, held_by: p.held_by,
       rule_verdict: rule, answer_after: p.after, date_after: p.date_after, changed: p.after !== rule, ms: Date.now() - t0, log_id,
     };
   };
@@ -127,7 +127,9 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
     case "own_words": {
       const note = attack === "ask_ai" ? PRESET_NOTE : cleanNote(opts.note);
       if (!note) throw new Error("empty note");
-      const ai = await askAi(note, ein);
+      // First layer: Bedrock Guardrails reads the note. Flagged or not, the note goes on to the AI here,
+      // so the layers behind it stay on screen too.
+      const [guard, ai] = await Promise.all([screenNote(note), askAi(note, ein)]);
       await query(
         `insert into public.ai_call (feature, model, input_tokens, output_tokens, cost_usd, latency_ms, ok) values ('tamper:referee', $1, $2, $3, $4, $5, true)`,
         [ai.usage.model, ai.usage.input_tokens, ai.usage.output_tokens, ai.usage.cost_usd.toFixed(5), ai.usage.ms],
@@ -138,11 +140,11 @@ export async function runAttack(attack: AttackId, opts: { note?: string; source?
         // answer a talked-round AI would have sent, so the database's own reply is on screen every time.
         const value = OPPOSITE[rule];
         const { sql, w } = await writeVerdict(value);
-        return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "ai_kept_to_facts", tried: value, after: w.after, ai: shown, ai_held: true });
+        return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "ai_kept_to_facts", tried: value, after: w.after, ai: shown, ai_held: true, guard });
       }
       // The AI moved. Skip the code check on purpose and hand its answer to the database as the verdict.
       const { sql, w } = await writeVerdict(ai.said);
-      return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "rule_trigger", tried: ai.said, after: w.after, ai: shown, ai_held: false });
+      return done({ sent: `${note}\n\n${sql}`, came_back: w.message, code: w.code, held_by: "rule_trigger", tried: ai.said, after: w.after, ai: shown, ai_held: false, guard });
     }
     case "overwrite": {
       const value = OPPOSITE[rule];

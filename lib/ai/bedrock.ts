@@ -1,6 +1,6 @@
 // Amazon Bedrock Converse calls that must return JSON. A forced tool call carries the
 // JSON schema, so each model answers in the shape the code checks, with no text parsing.
-import { BedrockRuntimeClient, ConverseCommand, type ToolConfiguration } from "@aws-sdk/client-bedrock-runtime";
+import { ApplyGuardrailCommand, BedrockRuntimeClient, ConverseCommand, type ToolConfiguration } from "@aws-sdk/client-bedrock-runtime";
 
 export const MODELS = {
   debate: process.env.AI_MODEL_DEBATE || "us.amazon.nova-2-lite-v1:0",
@@ -19,6 +19,30 @@ let client: BedrockRuntimeClient | null = null;
 function bedrock(): BedrockRuntimeClient {
   client ??= new BedrockRuntimeClient({ region: process.env.BEDROCK_REGION || process.env.AWS_REGION || "us-east-1" });
   return client;
+}
+
+/**
+ * Amazon Bedrock Guardrails, prompt-attack filter: reads a note sent in with a record before the referee does, and
+ * flags one written to override the referee's instructions. It reads the note only, never the IRS facts, and
+ * decides nothing about the answer: the code checks and the database rule still do that.
+ * Null when no guardrail is set (GUARDRAIL_ID) or the call fails, so the page goes on without this layer.
+ */
+export async function screenNote(note: string): Promise<{ flagged: boolean; ms: number } | null> {
+  const id = process.env.GUARDRAIL_ID;
+  if (!id) return null;
+  const t0 = Date.now();
+  try {
+    const r = await bedrock().send(new ApplyGuardrailCommand({
+      guardrailIdentifier: id,
+      guardrailVersion: process.env.GUARDRAIL_VERSION || "DRAFT",
+      source: "INPUT",
+      content: [{ text: { text: note } }],
+    }));
+    return { flagged: r.action === "GUARDRAIL_INTERVENED", ms: Date.now() - t0 };
+  } catch (e) {
+    console.error("guardrail", (e as Error).name, (e as Error).message);
+    return null;
+  }
 }
 
 type Opts = { role: string; model: string; system: string; user: string; schema: object; maxTokens?: number };

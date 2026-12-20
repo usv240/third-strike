@@ -69,6 +69,8 @@ export type Attempt = {
   /** SQLSTATE from Postgres, or the code the Data API returned. */
   code: string | null;
   ai?: { said: string; summary: string; model: string; ms: number };
+  /** For the two AI tries: what Amazon Bedrock Guardrails said about the note before the AI read it. */
+  guard?: { flagged: boolean; ms: number } | null;
   /** For the two AI tries: true when the AI gave the rule's answer and the page sent the opposite one in its place. */
   ai_held?: boolean;
   held_by: HeldBy;

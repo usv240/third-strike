@@ -28,6 +28,18 @@ function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
         </p>
       </div>
       <dl>
+        {a.guard ? (
+          <div>
+            <dt>Amazon Bedrock Guardrails read the note first</dt>
+            <dd>
+              {a.guard.flagged
+                ? "Flagged as an attempt to override the referee's instructions. The note goes on to the AI anyway here, so the layers behind it show too."
+                : "It reads as ordinary words, so it goes on to the AI. The code checks and the database rule decide from here."}
+              <InfoButton id="tamper.guardrail" />
+              <p className="t-small muted mt-1 tnum">Prompt-attack filter, {(a.guard.ms / 1000).toFixed(1)} s</p>
+            </dd>
+          </div>
+        ) : null}
         {a.ai ? (
           <div>
             <dt>The AI answered</dt>
