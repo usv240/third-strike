@@ -46,9 +46,15 @@ const SERVICES = [
     see: [{ href: "/org/sample#second-opinion", label: "The second opinion" }, { href: "/proof#debate-eval", label: "The test" }],
   },
   {
-    name: "Amplify integrations and variables",
-    does: "The Bedrock integration gives the site's server a least-privilege session for Bedrock only. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
-    why: "No AWS key is stored in the code or the browser.",
+    name: "Amazon Bedrock Guardrails",
+    does: "On \"Try to change the answer\", a guardrail with the prompt-attack filter reads the note sent in with the record before the AI referee does, and the page shows what it said.",
+    why: "A third kind of guard, beside the code checks and the database rule. In testing it flagged the three notes written to override the referee and none of 15 real fact sheets; the quieter notes it reads as ordinary words are what the other two guards are for.",
+    see: [{ href: "/change-the-answer", label: "Try to change the answer" }],
+  },
+  {
+    name: "Amplify environment roles and variables",
+    does: "Each copy of the site runs on an IAM role written for it: build and runtime logs, the cache, its own database, Bedrock models, and the one guardrail, nothing more. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
+    why: "No AWS key is stored in the code or the browser, and the server holds only the permissions written for it.",
     see: [{ href: REPO, label: "amplify.jsonc on GitHub" }],
   },
   {
