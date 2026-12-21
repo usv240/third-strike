@@ -43,6 +43,19 @@ jobs:
           API_BASE: ${{ env.SITE }}
       - name: Six tries to change an answer, and the live reading
         run: node scripts/roles-check.mjs --site-only --site "$SITE"
+      # Once per loaded IRS file, the site matches every group's waiting email reminders to it. Asking again for the
+      # same file only reads the record, so this step is safe on every run.
+      - name: Email reminders follow the newest IRS file
+        if: always()
+        run: |
+          curl -sS -A "third-strike-ci (+https://github.com/usv240/third-strike)" -X POST "$SITE/api/app/remind/follow" -o follow.json -w '%{http_code}\n' > follow.code
+          node -e '
+            const code = require("fs").readFileSync("follow.code", "utf8").trim();
+            const r = JSON.parse(require("fs").readFileSync("follow.json", "utf8"));
+            const f = r.follow;
+            if (code !== "200" || !f || !f.finished_at || f.failed) { console.log(`::error title=Email reminders and the IRS file::HTTP ${code} ${JSON.stringify(r)}`); process.exit(1); }
+            console.log(`::notice title=Email reminders and the IRS file::${r.ran ? "Matched just now" : "Already matched"} to the IRS file of ${f.as_of}: ${f.groups} groups, ${f.kept} kept, ${f.removed} set aside, ${f.added} added, ${f.notes} notes.`);
+          '
       - name: Browser tests in Chrome, desktop and phone
         run: npx playwright test --reporter=list,json
         env:

@@ -47,7 +47,7 @@ export function EmailReminder({ ein }: { ein: string }) {
             ))}
           </ul>
           {note ? <p className="mt-3">{note}</p> : null}
-          <p className="mt-3">Each one has a link that stops them.</p>
+          <p className="mt-3">Each one has a link that stops them. When the next IRS file shows the form on record, these dates are set aside, the next year&apos;s are set, and one short note says so.</p>
         </div>
       ) : (
         <form onSubmit={submit} className="remind-form mt-3" data-ui>

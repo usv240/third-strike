@@ -274,6 +274,15 @@ test("the tamper log reads one stored try back from the database", async ({ page
   if (one.status() === 200) expect((await one.json()).stored).toMatchObject({ log_id: 1 });
 });
 
+test("the reminders' match to the IRS file is on record, and the status page shows it", async ({ page }) => {
+  const r = await page.request.get("/api/app/remind/follow");
+  expect(r.status()).toBe(200);
+  const f = (await r.json()).follow;
+  if (f) expect(f.as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  await page.goto("/status");
+  await expect(page.locator("dt", { hasText: "Email reminders" })).toBeVisible();
+});
+
 test("the site says which source it was built from", async ({ page }) => {
   const r = await page.request.get("/api/version");
   expect((await r.json()).source).toMatch(/^[0-9a-f]{16}$/);

@@ -54,7 +54,7 @@ const SERVICES = [
   },
   {
     name: "Amazon SNS and Amazon EventBridge Scheduler",
-    does: "\"Email me before the date\" on each group's page. SNS keeps one topic per group, holds the address as a subscription and sends the confirmation email; EventBridge Scheduler creates a one-time schedule for each reminder, at 9 a.m. Eastern on the day the form opens and 30, 7 and 1 days before the last day, which publishes to the topic and then deletes itself.",
+    does: "\"Email me before the date\" on each group's page. SNS keeps one topic per group, holds the address as a subscription and sends the confirmation email; EventBridge Scheduler creates a one-time schedule for each reminder, at 9 a.m. Eastern on the day the form opens and 30, 7 and 1 days before the last day, which publishes to the topic and then deletes itself. Once for each new IRS file, the site lists the topics and schedules and matches them to the file: dates it no longer gives are deleted, new ones are added, and a group whose last day moved gets one note (lib/remind-follow.ts).",
     why: "Reminders that reach a treasurer who never opens the site again, with no table of email addresses: the address lives only in SNS, nothing goes out before the owner confirms, and every email carries a link that stops them.",
     see: [{ href: "/org/sample", label: "The sample group's page" }],
   },

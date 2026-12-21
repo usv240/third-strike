@@ -88,10 +88,24 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
   );
 }
 
+type Follow = { as_of: string; finished_at: string | null; groups: number; kept: number; removed: number; added: number; notes: number; failed: number };
+
+async function lastFollow(): Promise<Follow | null> {
+  try {
+    const rows = await query<Follow>(
+      `select as_of::text, finished_at::text, groups, kept, removed, added, notes, failed from public.remind_follow order by as_of desc limit 1`,
+    );
+    return rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export default async function StatusPage() {
-  const [rel, counts, l, g, watch, ci] = await Promise.all([
-    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(),
+  const [rel, counts, l, g, watch, ci, follow] = await Promise.all([
+    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(),
   ]);
+  const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
   const waiting = watch?.files.filter((f) => f.newer) ?? [];
   // The watch compares counts per status, not rows, so each moved group shows once as a gain and once as a loss.
   // The larger side is the fewest groups that can have moved, and the page says "at least".
@@ -147,6 +161,16 @@ export default async function StatusPage() {
                     : null}
                   <a href="https://github.com/usv240/third-strike/actions/workflows/irs-watch.yml">Every run</a>
                 </>
+              }
+            />
+            <Row
+              label="Email reminders"
+              info="status.remind-follow"
+              value={follow?.finished_at ? `Matched to the IRS file of ${longDate(follow.as_of)}` : "Matched to each new IRS file"}
+              note={
+                follow?.finished_at
+                  ? `${plural(follow.groups, "group")} with reminders: ${plural(follow.kept, "reminder")} kept, ${follow.removed.toLocaleString()} set aside, ${follow.added.toLocaleString()} added, ${plural(follow.notes, "note")} sent${follow.failed ? `, ${follow.failed.toLocaleString()} to try again` : ""}. Finished ${longDateTime(follow.finished_at)}.`
+                  : "When a newer IRS file is loaded, every group's waiting reminders are matched to it."
               }
             />
             <Row label="Groups loaded" value={counts ? counts.total.toLocaleString() : ""} note="Georgia today; more states follow." />
