@@ -54,7 +54,7 @@ jobs:
             const r = JSON.parse(require("fs").readFileSync("follow.json", "utf8"));
             const f = r.follow;
             if (code !== "200" || !f || !f.finished_at || f.failed) { console.log(`::error title=Email reminders and the IRS file::HTTP ${code} ${JSON.stringify(r)}`); process.exit(1); }
-            console.log(`::notice title=Email reminders and the IRS file::${r.ran ? "Matched just now" : "Already matched"} to the IRS file of ${f.as_of}: ${f.groups} groups, ${f.kept} kept, ${f.removed} set aside, ${f.added} added, ${f.notes} notes.`);
+            console.log(`::notice title=Email reminders and the IRS file::${r.ran ? "Matched just now" : "Already matched"} to the IRS file of ${f.as_of}: ${f.groups} ${f.groups === 1 ? "group" : "groups"}, ${f.kept} kept, ${f.removed} set aside, ${f.added} added, ${f.notes} ${f.notes === 1 ? "note" : "notes"}.`);
           '
       - name: Browser tests in Chrome, desktop and phone
         run: npx playwright test --reporter=list,json
