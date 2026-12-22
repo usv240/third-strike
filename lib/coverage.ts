@@ -1,0 +1,48 @@
+import "server-only";
+import { unstable_cache } from "next/cache";
+import { query } from "./db";
+
+// Which states are loaded and how much of each (public.state_load, written by the seed files). Georgia is loaded in
+// full; every other state carries the groups pipeline/build_national.py keeps.
+
+export type StateLoad = { state: string; scope: "full" | "part"; groups: number; in_irs_file: number };
+export type Coverage = { full: StateLoad[]; part: StateLoad[]; partGroups: number; total: number };
+
+/** The rule for the states loaded in part, in one sentence for pages and API replies. */
+export const PART_RULE =
+  "school parent groups, booster clubs and youth leagues, and every other group with two years missing or past its last day";
+
+export function coverage(): Promise<Coverage> {
+  return unstable_cache(
+    async () => {
+      const rows = await query<{ state: string; scope: "full" | "part"; groups: number; in_irs_file: number }>(
+        `select state, scope, groups, in_irs_file from public.state_load order by state`,
+      );
+      const full = rows.filter((r) => r.scope === "full");
+      const part = rows.filter((r) => r.scope === "part");
+      const partGroups = part.reduce((n, r) => n + r.groups, 0);
+      return { full, part, partGroups, total: partGroups + full.reduce((n, r) => n + r.groups, 0) };
+    },
+    ["state-coverage"],
+    { tags: ["release"] },
+  )();
+}
+
+export async function stateLoad(state: string): Promise<StateLoad | null> {
+  const c = await coverage();
+  return [...c.full, ...c.part].find((r) => r.state === state.toUpperCase()) ?? null;
+}
+
+/** "Every Georgia group, and 202,269 groups in 58 more states and territories: ..." */
+export function coverageLine(c: Coverage): string {
+  if (!c.part.length) return "Every Georgia group is loaded.";
+  return `Every Georgia group, and ${c.partGroups.toLocaleString("en-US")} groups in ${c.part.length} more states and territories: the ${PART_RULE}.`;
+}
+
+// The IRS master file that carries a state's groups, for the "Check it with the IRS" links. The IRS posts one file per state, plus DC and Puerto Rico; the other territories and military post offices sit in the
+// regional files listed on the extract page.
+const STATE_FILES = new Set("AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA PR RI SC SD TN TX UT VA VT WA WI WV WY".split(" "));
+export function masterFileUrl(state: string | null): string {
+  if (state && STATE_FILES.has(state)) return `https://www.irs.gov/pub/irs-soi/eo_${state.toLowerCase()}.csv`;
+  return "https://www.irs.gov/charities-non-profits/exempt-organizations-business-master-file-extract-eo-bmf";
+}

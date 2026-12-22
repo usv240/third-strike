@@ -151,7 +151,7 @@ export default async function ChangeTheAnswerPage() {
         <p>
           The date rule is written twice: in Python, where the data pipeline works out every card, and in SQL, where the database
           checks each row. Put through the SQL rule, <strong className="tnum">{fmt(l.dates.parity.agree)} of {fmt(l.dates.parity.rows)}</strong>{" "}
-          loaded rows carry exactly the dates the pipeline gave them: every Georgia group, plus the made-up sample.
+          loaded rows carry exactly the dates the pipeline gave them: every Georgia group, plus the made-up sample. On the live database, with every state loaded, the same check agrees on all 265,585 rows (run on December 22, 2026).
           <InfoButton id="tamper.parity" />
         </p>
         <p className="t-small muted measure">

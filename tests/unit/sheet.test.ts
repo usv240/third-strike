@@ -30,7 +30,7 @@ describe("CSV", () => {
 describe("column guess", () => {
   it("finds the name, city and EIN columns", () => {
     const s = parseDelimited("Club,Town,Tax ID\nOak PTA,Athens,00-7654321\n");
-    expect(guessMapping(s)).toEqual({ name: 0, city: 1, ein: 2 });
+    expect(guessMapping(s)).toEqual({ name: 0, city: 1, state: null, ein: 2 });
   });
   it("spots an EIN column by its values", () => {
     const s = parseDelimited("Group,Code\nOak PTA,007654321\nPine PTA,00-1234567\n");
@@ -41,5 +41,9 @@ describe("column guess", () => {
 describe("CSV out", () => {
   it("quotes only what needs it", () => {
     expect(toCsv([["a", "b,c", 'say "hi"']])).toBe('a,"b,c","say ""hi"""\r\n');
+  });
+  it("finds a State column, so a name matches in its own state", () => {
+    const s = parseDelimited("Group,City,State,EIN\nOak Hill PTA,Austin,TX,\n");
+    expect(guessMapping(s)).toEqual({ name: 0, city: 1, state: 2, ein: 3 });
   });
 });

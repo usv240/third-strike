@@ -1,5 +1,6 @@
 import { apiError, apiJson, authenticate, preflight, releaseId } from "@/lib/api";
 import { latestRelease, statusCounts } from "@/lib/release";
+import { PART_RULE, stateLoad } from "@/lib/coverage";
 
 export const OPTIONS = preflight;
 
@@ -12,12 +13,20 @@ export async function GET(req: Request) {
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   const state = (new URL(req.url).searchParams.get("state") ?? "GA").toUpperCase();
-  if (state !== "GA") return apiError(404, "not_found", "Georgia is loaded today. More states follow with the next releases.");
+  if (!/^[A-Z]{2}$/.test(state)) return apiError(400, "bad_request", "state is a two-letter code, such as GA or CA.");
   try {
-    const [rel, c] = await Promise.all([latestRelease(), statusCounts()]);
+    const load = await stateLoad(state);
+    if (!load) return apiError(404, "not_found", `No groups from ${state} are loaded.`);
+    const [rel, c] = await Promise.all([latestRelease(), statusCounts(state)]);
     const visible = Object.fromEntries(Object.entries(c.by_visible).map(([k, v]) => [CODE[k] ?? k, v]));
     return apiJson(
-      { release: rel ? { id: releaseId(rel.as_of), as_of: rel.as_of } : null, state, total: c.total, counts_by_visible_status: visible, counts_by_status: c.by_status },
+      {
+        release: rel ? { id: releaseId(rel.as_of), as_of: rel.as_of } : null, state, total: c.total,
+        // full: every group in the state's IRS file; part: the groups the national load keeps (see `loaded`).
+        scope: load.scope, in_irs_file: load.in_irs_file,
+        loaded: load.scope === "full" ? "every group in the IRS file" : `the ${PART_RULE}`,
+        counts_by_visible_status: visible, counts_by_status: c.by_status,
+      },
       caller,
       rel ? releaseId(rel.as_of) : undefined,
     );

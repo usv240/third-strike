@@ -33,3 +33,23 @@ export async function query<T extends pg.QueryResultRow>(text: string, values: u
   const r = await p.query<T>(text, values);
   return r.rows;
 }
+
+/**
+ * A query allowed more time than the pool's 2.5 seconds, for name matching on a list: with every state loaded a
+ * trigram search can wait behind others on the free plan's single compute unit. The limit holds for this query only.
+ */
+export async function queryLong<T extends pg.QueryResultRow>(text: string, values: unknown[], ms = 8000): Promise<T[]> {
+  const c = await (await pool()).connect();
+  try {
+    await c.query("begin");
+    await c.query(`set local statement_timeout = ${Math.round(ms)}`);
+    const r = await c.query<T>(text, values);
+    await c.query("commit");
+    return r.rows;
+  } catch (e) {
+    await c.query("rollback").catch(() => {});
+    throw e;
+  } finally {
+    c.release();
+  }
+}

@@ -131,7 +131,7 @@ export async function parseXlsx(buf: ArrayBuffer): Promise<Sheet> {
   return toSheet(grid.filter((r) => r.some((x) => String(x).trim() !== "")));
 }
 
-export type Mapping = { name: number | null; city: number | null; ein: number | null };
+export type Mapping = { name: number | null; city: number | null; state?: number | null; ein: number | null };
 
 /** Guesses which columns hold the name, city and EIN, from the headers and the first rows. */
 export function guessMapping(s: Sheet): Mapping {
@@ -148,12 +148,13 @@ export function guessMapping(s: Sheet): Mapping {
     ein = i >= 0 ? i : null;
   }
   const city = find(/city|town/i);
+  const state = find(/^\s*(state|st)\s*$/i);
   let name = find(/name|group|organi[sz]ation|club|unit|league|school|pta|booster/i);
-  if (name === null || name === ein || name === city) {
-    const i = s.headers.findIndex((_, c) => c !== ein && c !== city);
+  if (name === null || name === ein || name === city || name === state) {
+    const i = s.headers.findIndex((_, c) => c !== ein && c !== city && c !== state);
     name = i >= 0 ? i : null;
   }
-  return { name, city, ein };
+  return { name, city, state, ein };
 }
 
 export function toCsv(rows: string[][]): string {

@@ -49,7 +49,7 @@ export function districtGroups(zips: string[]): Promise<DistrictRow[]> {
       const rows = await query<{ name: string; city: string; zip: string; ein: string; ntee: string | null }>(
         `select display_name name, coalesce(initcap(lower(city)), '') city, zip5 zip, lpad(ein::text, 9, '0') ein, ntee
            from public.org
-          where state = 'GA' and ein <> $3 and zip5 = any($1::text[])
+          where ein <> $3 and zip5 = any($1::text[])
             and (ntee like 'B94%' or display_name ~* $2 or name ~* $2)
           order by zip5, display_name
           limit ${MAX_GROUPS}`,
@@ -57,7 +57,7 @@ export function districtGroups(zips: string[]): Promise<DistrictRow[]> {
       );
       return rows.map(({ ntee, ...r }) => ({ ...r, kind: schoolKind(r.name, ntee), sure: clearlySchool(r.name, ntee) }));
     },
-    ["district-v2", ...zips],
+    ["district-v3", ...zips],
     { tags: ["release"], revalidate: 86400 },
   )();
 }

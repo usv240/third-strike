@@ -65,7 +65,7 @@ export default function ForDistrictsPage() {
         <section aria-labelledby="gtk-d-h" className="list-step no-print">
           <h2 id="gtk-d-h" className="list-h">Good to know</h2>
           <ul className="list-notes">
-            <li>Georgia groups are loaded today. A ZIP code list is the quickest start; a district&apos;s own roster works on <Link href="/bring-your-list">Check a whole list</Link>.</li>
+            <li>School groups are loaded for every state. A ZIP code list is the quickest start; a district&apos;s own roster works on <Link href="/bring-your-list">Check a whole list</Link>.</li>
             <li>The name test reads names, so a booster club for a church team can appear. Those start unticked, so nothing goes out for them unless you tick it.</li>
             <li>The IRS files run a few weeks behind, so a group that filed recently may still show a missing year.</li>
             <li>A nightly check from the district&apos;s own system fits the <Link href="/developers">API</Link>: up to 500 groups a call.</li>

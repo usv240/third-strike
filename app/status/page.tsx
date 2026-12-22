@@ -8,6 +8,8 @@ import { longDate, longDateTime } from "@/lib/format";
 import { latestLiveRun } from "@/lib/ci";
 import { latestWatch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
+import { coverage, coverageLine } from "@/lib/coverage";
+import { latestAwsWatch } from "@/lib/irs-watch-aws";
 import { guardNow, type GuardNow } from "@/lib/tamper";
 import { PER_RUN } from "@/content/cost";
 
@@ -102,9 +104,13 @@ async function lastFollow(): Promise<Follow | null> {
 }
 
 export default async function StatusPage() {
-  const [rel, counts, l, g, watch, ci, follow] = await Promise.all([
-    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(),
+  const [rel, counts, l, g, gh, ci, follow, cov, aws] = await Promise.all([
+    latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
   ]);
+  // The weekly watch runs on AWS (EventBridge Scheduler and Lambda) and signs its report; the GitHub workflow is the
+  // second runner, and the only one that also loads the rebuild into a clean Postgres for the SQL check.
+  const onAws = aws && (!gh || aws.watch.checked_at >= gh.checked_at);
+  const watch = onAws ? aws.watch : gh;
   const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
   const waiting = watch?.files.filter((f) => f.newer) ?? [];
   // The watch compares counts per status, not rows, so each moved group shows once as a gain and once as a loss.
@@ -156,10 +162,13 @@ export default async function StatusPage() {
                   {watch?.rebuild
                     ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found at least ${changed.toLocaleString()} groups whose status changes, to load next. `
                     : null}
-                  {watch?.sql_rule?.ok && watch.sql_rule.rows
-                    ? `Loaded into a clean database, the rule written in SQL agreed with the Python pipeline on every rebuilt row: all ${(watch.sql_rule.rows - 1).toLocaleString()} groups and the made-up sample. `
+                  {onAws
+                    ? "Run on AWS Lambda, started by Amazon EventBridge Scheduler every Monday; the report is signed with the site's AWS KMS key and stored only after the signature checks out. "
                     : null}
-                  <a href="https://github.com/usv240/third-strike/actions/workflows/irs-watch.yml">Every run</a>
+                  {gh?.sql_rule?.ok && gh.sql_rule.rows
+                    ? `On the last rebuild, loaded into a clean database, the rule written in SQL agreed with the Python pipeline on every row: all ${(gh.sql_rule.rows - 1).toLocaleString()} groups and the made-up sample. `
+                    : null}
+                  <a href="https://github.com/usv240/third-strike/actions/workflows/irs-watch.yml">The second runner on GitHub</a>
                 </>
               }
             />
@@ -173,7 +182,7 @@ export default async function StatusPage() {
                   : "When a newer IRS file is loaded, every group's waiting reminders are matched to it."
               }
             />
-            <Row label="Groups loaded" value={counts ? counts.total.toLocaleString() : ""} note="Georgia today; more states follow." />
+            <Row label="Groups loaded" info="status.coverage" value={cov ? cov.total.toLocaleString() : ""} note={cov ? `${coverageLine(cov)} Georgia: ${counts ? counts.total.toLocaleString() : cov.full[0]?.groups.toLocaleString()} groups.` : ""} />
           </dl>
         </section>
 

@@ -27,7 +27,7 @@ export default function BringYourListPage() {
         <section aria-labelledby="gtk-h" className="list-step no-print">
           <h2 id="gtk-h" className="list-h">Good to know</h2>
           <ul className="list-notes">
-            <li>Georgia groups are loaded today. Rows from other states show as not found for now.</li>
+            <li>Every Georgia group is loaded. In other states the school groups, booster clubs, youth leagues and every group close to its date are loaded, so a PTA or league list from any state works.</li>
             <li>A school district can start from its ZIP codes instead: <Link href="/for-districts">For school districts</Link> gathers every PTA and booster there.</li>
             <li>An EIN always gives an exact match. A name alone may need a quick pick between groups with similar names.</li>
             <li>The IRS files run a few weeks behind, so a group that filed recently may still show a missing year.</li>

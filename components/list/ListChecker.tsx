@@ -51,16 +51,16 @@ function needsPick(r: Row): boolean {
 
 /** A list handed in ready-made (the school districts page): the add and column steps are skipped and the check starts at once. */
 // Each seeded row says whether it reads clearly as a school group ("sure"); the rest start unticked, for the office to decide.
-export type ListSeed = { title: string; rows: { name: string; city: string; ein: string; kind?: string; sure?: boolean }[] };
+export type ListSeed = { title: string; rows: { name: string; city: string; state?: string; ein: string; kind?: string; sure?: boolean }[] };
 
 // Seeded lists are shown most urgent first, so the groups that need a call this month sit at the top.
 const URGENCY: Record<string, number> = { two_years_missing: 0, one_year_missing: 1, last_day_passed: 2, cancelled: 3, all_good: 4, no_form_needed: 5 };
 
 export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?: ListSeed }) {
-  const seedSheet = useMemo<Sheet | null>(() => (seed ? { headers: ["name", "city", "ein"], rows: seed.rows.map((x) => [x.name, x.city, x.ein]) } : null), [seed]);
+  const seedSheet = useMemo<Sheet | null>(() => (seed ? { headers: ["name", "city", "state", "ein"], rows: seed.rows.map((x) => [x.name, x.city, x.state ?? "", x.ein]) } : null), [seed]);
   const [sheet, setSheet] = useState<Sheet | null>(seedSheet);
   const [source, setSource] = useState(seed?.title ?? "");
-  const [map, setMap] = useState<Mapping>(seedSheet ? guessMapping(seedSheet) : { name: null, city: null, ein: null });
+  const [map, setMap] = useState<Mapping>(seedSheet ? guessMapping(seedSheet) : { name: null, city: null, state: null, ein: null });
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
   const [done, setDone] = useState(0);
@@ -110,7 +110,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
       const r = await fetch(`/api/app/presets/${id}`);
       const d = await r.json();
       if (!r.ok) throw new Error(d.error);
-      const s: Sheet = { headers: ["name", "city", "ein"], rows: d.rows.map((x: { name: string; city: string; ein: string }) => [x.name, x.city, x.ein]) };
+      const s: Sheet = { headers: ["name", "city", "state", "ein"], rows: d.rows.map((x: { name: string; city: string; state?: string; ein: string }) => [x.name, x.city, x.state ?? "", x.ein]) };
       if (!run) {
         setView({ id, rows: s.rows.slice(0, 8) });
         return;
@@ -135,6 +135,8 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
       const items = part.map((r) => ({
         name: m.name !== null ? (r.input[m.name] ?? "").slice(0, 200) : undefined,
         city: m.city !== null ? (r.input[m.city] ?? "").slice(0, 80) : undefined,
+        // A two-letter state keeps a name from matching a namesake in another state.
+        state: m.state != null && /^[A-Za-z]{2}$/.test((r.input[m.state] ?? "").trim()) ? r.input[m.state].trim().toUpperCase() : undefined,
         ein: m.ein !== null ? (r.input[m.ein] ?? "").slice(0, 20) : undefined,
       }));
       try {
@@ -316,11 +318,12 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
           <div className="map-row">
             {colSelect("name", "Group name")}
             {colSelect("city", "City")}
+            {colSelect("state", "State")}
             {colSelect("ein", "EIN")}
           </div>
           <div className="table-wrap" data-ui>
             <table className="table preview">
-              <thead><tr>{sheet.headers.map((h, i) => <th key={i} scope="col" className={i === map.name || i === map.city || i === map.ein ? "mapped" : ""}>{h}</th>)}</tr></thead>
+              <thead><tr>{sheet.headers.map((h, i) => <th key={i} scope="col" className={i === map.name || i === map.city || i === map.state || i === map.ein ? "mapped" : ""}>{h}</th>)}</tr></thead>
               <tbody>{sheet.rows.slice(0, 10).map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
             </table>
           </div>
@@ -394,7 +397,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                           <><a href={o.links.page} target="_blank" rel="noopener">{o.name}</a><br /><span className="t-small">{o.city}, EIN {o.ein}{seed?.rows[i]?.kind ? `, ${seed.rows[i].kind}` : ""}</span></>
                         ) : (
                           looksLikeEin(yours) ? (
-                            <span>Not in the Georgia files yet. Georgia is loaded today, and a group from another state is on the IRS search.</span>
+                            <span>Not among the groups loaded. Outside Georgia that usually means at most one year missing; the IRS search has every group.</span>
                           ) : (
                             <span>Not found. Try the EIN, or the school&apos;s name on its own.</span>
                           )

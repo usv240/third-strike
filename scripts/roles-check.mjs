@@ -25,6 +25,7 @@ const TABLES = {
   data_release: "counts", org: "name", revocation: "posted_on", status_change: "new_status", zcta: "state", debate: "verdict",
   fix_pack: "handover_md", ai_call: "feature", api_key: "prefix", api_usage: "count", visitor_usage: "count", feedback: "status",
   opt_out: "created_at", heartbeat: "source", tamper_attempt: "attack", handover: "version", remind_follow: "groups",
+  state_load: "groups", signed_card: "payload", irs_watch_run: "report",
 };
 // Every function the migrations add, each called with arguments of the right shape where it takes plain ones.
 const FUNCTIONS = {

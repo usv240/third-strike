@@ -18,6 +18,7 @@ import { PEERS, peerKey } from "@/content/peers";
 import { meaning, verdictWords } from "@/lib/explain";
 import { SAMPLE_EIN, longDate, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
+import { masterFileUrl } from "@/lib/coverage";
 import { factSheet } from "@/lib/facts";
 import { factsHash } from "@/lib/ai/debate";
 import { getStoredDebate } from "@/lib/debate-store";
@@ -72,7 +73,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
       <div className="wrap grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
         <div className="lg:sticky lg:top-8 self-start min-w-0">
           <CarbonCard org={org} />
-          <OrgActions icsHref={icsHref} reportHref={`/about?ein=${slugFor(org.ein)}&kind=wrong_date#feedback`} />
+          <OrgActions icsHref={icsHref} reportHref={`/about?ein=${slugFor(org.ein)}&kind=wrong_date#feedback`} ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} />
           {qr && (
             <div className="print-only print-qr">
               <div className="print-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />
@@ -135,7 +136,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
                 <li>This sample group is made up, so the IRS search has no record of it. Every real group page links to its IRS record here.</li>
               )}
               <li>
-                The fields read from the <a href="https://www.irs.gov/pub/irs-soi/eo_ga.csv">IRS master file for Georgia</a>:{" "}
+                The fields read from the <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a>:{" "}
                 <span className="tnum">TAX_PERIOD {org.latest_period ?? "blank"}, FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, RULING {org.ruling_ym ?? "blank"}</span>.
               </li>
               <li>

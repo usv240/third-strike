@@ -31,11 +31,15 @@ export function latestRelease(): Promise<Release | null> {
 
 export type StatusCounts = { total: number; by_status: Record<string, number>; by_visible: Record<string, number> };
 
-export function statusCounts(): Promise<StatusCounts> {
+/** Counts for one loaded state (Georgia by default, the state loaded in full and the one /proof and the README use). */
+export function statusCounts(state = "GA"): Promise<StatusCounts> {
   return unstable_cache(
     async () => {
       // The made-up sample group (EIN 00-1234567) is left out, so public counts match /proof and the README.
-      const rows = await query<{ status: string; n: string }>(`select status, count(*)::text as n from public.org where ein <> $1 group by status`, [SAMPLE_EIN]);
+      const rows = await query<{ status: string; n: string }>(
+        `select status, count(*)::text as n from public.org where ein <> $1 and state = $2 group by status`,
+        [SAMPLE_EIN, state],
+      );
       const by_status: Record<string, number> = {};
       const by_visible: Record<string, number> = {};
       let total = 0;
@@ -48,7 +52,7 @@ export function statusCounts(): Promise<StatusCounts> {
       }
       return { total, by_status, by_visible };
     },
-    ["status-counts-no-sample"],
+    ["status-counts-no-sample", state],
     { tags: ["release"] },
   )();
 }

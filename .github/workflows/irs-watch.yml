@@ -5,6 +5,9 @@ name: irs-watch
 # Postgres where the SQL copy of the date rule checks every row, and publishes the result as watch.json on the
 # irs-watch release, which the site's /status page reads. Loading a build into production stays
 # a reviewed step.
+#
+# This is the second runner. The first runs on AWS: EventBridge Scheduler starts the Lambda in infra/irs-watch every
+# Monday, and its report is signed with the site's KMS key. /status shows whichever runner reported last.
 
 on:
   schedule:

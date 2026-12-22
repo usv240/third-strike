@@ -195,7 +195,7 @@ export default async function TourPage() {
       </ReadSection>
 
       <ReadSection id="yours" title="Now your group">
-        <p>Georgia groups are loaded today. For a group in any other state, the date rule runs from two answers on the Check page.</p>
+        <p>Every Georgia group is loaded, and in every other state the school groups, youth leagues and groups close to their date. For any other group, the date rule runs from two answers on the Check page.</p>
         <SearchBox />
         <p className="t-small">
           <Link href="/check#any-state">Work out the date for a group in any state</Link>, <Link href="/bring-your-list">check a whole list</Link>, or{" "}

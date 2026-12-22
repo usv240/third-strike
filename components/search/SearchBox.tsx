@@ -13,7 +13,7 @@ const TAG: Record<string, [string, string]> = {
   three_pending: ["Last day passed", "s-cancelled"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
   not_required: ["No yearly form needed", "s-none"],
 };
-const NONE = "No match in the Georgia files yet. Try the EIN, or fewer words such as the school's name. Georgia is loaded today; a group in any other state can work out its date on the Check page.";
+const NONE = "No match among the groups loaded. Try the EIN, or fewer words such as the school's name. Every Georgia group is loaded, and in other states the school groups, youth leagues and groups close to their date; any group can work out its date on the Check page.";
 const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart(9, "0"));
 // A typed EIN, with or without the dash: Enter opens that group's page straight away, with no search in between.
 const EIN = /^\d{2}[- ]?\d{7}$/;
@@ -97,15 +97,21 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
     if (!res) return;
     const top = res[0];
     if (!top) return setMsg(NONE);
+    // Several groups can share a name (a Lincoln Elementary PTA in many states), so a twin keeps the list open.
+    const name = (h: Hit) => h.display_name.trim().toLowerCase();
+    const twin = res.slice(1).some((h) => name(h) === name(top));
     const clear =
       top.matched === "ein" ||
+      !twin && (
       (top.matched === "words" && (res.length === 1 || (top.sim ?? 0) >= 0.8 || res[1]?.matched !== "words")) ||
-      ((top.sim ?? 0) >= 0.75 && (top.sim ?? 0) - (res[1]?.sim ?? 0) >= 0.2);
+      ((top.sim ?? 0) >= 0.75 && (top.sim ?? 0) - (res[1]?.sim ?? 0) >= 0.2));
     if (clear) return go(top);
     setOpen(true);
     setMsg(res.length === 1
       ? "No clear match. The closest group is in the list: pick it if it is yours, or add the city or the EIN."
-      : `${res.length} groups come close. Pick yours from the list, or add the city or the EIN.`);
+      : twin
+        ? `${res.length} groups come close, some with the same name. Pick yours by its city and state, or add the city or the EIN.`
+        : `${res.length} groups come close. Pick yours from the list, or add the city or the EIN.`);
   }
 
   return (

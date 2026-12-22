@@ -21,7 +21,7 @@ export default function OpenGraphImage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1, letterSpacing: -2 }}>Beat the date.</div>
             <div style={{ fontSize: 30, lineHeight: 1.3, color: "#3d4366" }}>
-              The day a Georgia PTA, booster club or youth league files its yearly IRS form by, to keep its tax-exempt status.
+              The day a PTA, booster club or youth league files its yearly IRS form by, to keep its tax-exempt status.
             </div>
           </div>
           <div style={{ fontSize: 24, color: "#0034eb", fontWeight: 700 }}>third-strike.amplify.app</div>

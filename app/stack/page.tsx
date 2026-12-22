@@ -36,7 +36,7 @@ const SERVICES = [
   },
   {
     name: "Amplify managed Postgres",
-    does: "Holds every Georgia group from the IRS files (63,315 groups, plus the made-up sample) with full-text and trigram search, so a misspelled name still finds its group in milliseconds. Migrations live in the repository and run on every deploy.",
+    does: "Holds 265,584 groups from the IRS files: every Georgia group, and in 59 more states and territories the school parent groups, booster clubs, youth leagues and every group with two years missing or past its last day. Full-text and trigram search finds a misspelled name in milliseconds. Migrations live in the repository and run on every deploy, and a table of loaded states lets every count say how much of a state it covers.",
     why: "Every table is closed to the browser. The site's server is the only door, through @aws-amplifygen3/db-js, and every query is parameterised.",
     see: [{ href: "/check", label: "Search a name" }],
   },
@@ -59,6 +59,18 @@ const SERVICES = [
     see: [{ href: "/org/sample", label: "The sample group's page" }],
   },
   {
+    name: "AWS KMS",
+    does: "\"Get a signed copy\" on each group's page. The card's lines are hashed with SHA-256 and signed by an ECDSA P-256 key held in KMS; the signed copy has its own page, which checks the signature in the visitor's browser with WebCrypto against the public key at /api/v1/signing-key, and gives the openssl steps to check it offline. The same key signs every IRS watch report before the site will store it.",
+    why: "A card can travel by email or print and still be proven unchanged: the private half of the key never leaves KMS, and the site's role may only sign with that one algorithm.",
+    see: [{ href: "/org/sample", label: "Sign the sample card" }, { href: "/api/v1/signing-key", label: "The public key" }],
+  },
+  {
+    name: "AWS Lambda and Amazon EventBridge Scheduler (the IRS watch)",
+    does: "Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the dates on the IRS files for Georgia and the four national parts, rebuilds Georgia when a newer file is posted and checks every rebuilt row against the rule written in SQL. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run and shows it on Status.",
+    why: "The watch runs on AWS with two retries and a role that may only write its own logs and sign; GitHub Actions runs the same check as a second runner, and Status shows whichever reported last.",
+    see: [{ href: "/status", label: "The latest run on Status" }],
+  },
+  {
     name: "Amplify environment roles and variables",
     does: "Each copy of the site runs on an IAM role written for it: build and runtime logs, the cache, its own database, Bedrock models, the one guardrail, and its own reminder topics and schedules, nothing more. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
     why: "No AWS key is stored in the code or the browser, and the server holds only the permissions written for it.",
@@ -66,7 +78,7 @@ const SERVICES = [
   },
   {
     name: "GitHub Actions",
-    does: "Five jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day, then a read of every JavaScript file a visitor gets for keys and server-only settings (each run first shows the check catching a planted fake key), and two tries each read three ways: the reply on the page, its line in the CloudWatch runtime log by request id (read-only, through GitHub's OIDC token), and the row Postgres stored, with the counts shown on the status page; a daily database read on the free plan; a cache refresh just after midnight Eastern, so wording that follows the calendar changes on the day, signed in to AWS with GitHub's OIDC token and a role that may only refresh this app's cache; and the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
+    does: "Five jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day, then a read of every JavaScript file a visitor gets for keys and server-only settings (each run first shows the check catching a planted fake key), and two tries each read three ways: the reply on the page, its line in the CloudWatch runtime log by request id (read-only, through GitHub's OIDC token), and the row Postgres stored, with the counts shown on the status page; a daily database read on the free plan; a cache refresh just after midnight Eastern, so wording that follows the calendar changes on the day, signed in to AWS with GitHub's OIDC token and a role that may only refresh this app's cache; and the second runner of the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
     why: "The live site is tested as visitors use it, and the data says how fresh it is without anyone having to look.",
     see: [{ href: "/status", label: "The IRS watch on Status" }, { href: `${REPO}/actions`, label: "Every run" }],
   },
@@ -92,7 +104,7 @@ export default function StackPage() {
         <div className="shots">
           <figure className="shot shot-wide" data-ui data-reveal>
             <Image src="/shots/search.jpg" alt="The search page with results for a misspelled group name" width={2976} height={1582} sizes="(min-width: 1100px) 900px, 100vw" />
-            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 63,315 Georgia groups.</figcaption>
+            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 265,584 groups in 60 states and territories.</figcaption>
           </figure>
           <figure className="shot" data-ui data-reveal>
             <Image src="/shots/carbon-card.jpg" alt="A group's result card in white, canary and pink copies" width={936} height={939} sizes="(min-width: 720px) 440px, 100vw" />

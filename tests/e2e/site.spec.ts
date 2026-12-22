@@ -16,9 +16,10 @@ test("Enter on a name with no clear match keeps the list open instead of opening
   await page.goto("/check");
   await page.waitForLoadState("networkidle");
   const box = page.getByRole("combobox", { name: /name, school or EIN/ });
-  await box.fill("Seattle Youth Soccer Association");
+  // Several real groups share this exact name in different states, so none is a clear match.
+  await box.fill("Lincoln Elementary PTA");
   await box.press("Enter");
-  await expect(page.getByText(/come close\. Pick yours/)).toBeVisible();
+  await expect(page.getByText(/come close.*Pick yours/)).toBeVisible();
   await expect(page).toHaveURL(/\/check$/);
 });
 
@@ -61,7 +62,7 @@ test("a saved dark theme stays on a page for a group that is not in the files", 
   await page.goto("/");
   await page.evaluate(() => localStorage.setItem("theme", "dark"));
   await page.goto("/org/999999999");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Not in the Georgia files yet");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Not among the groups loaded");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
@@ -110,6 +111,8 @@ test("a whole list runs from a preset and offers letters", async ({ page }) => {
   const row = page.locator(".presets li").filter({ hasText: "messy" });
   await row.getByRole("button", { name: "Run it" }).click();
   await expect(page.getByText(/of 30 groups found/)).toBeVisible({ timeout: 30_000 });
+  expect(await page.locator(".list-error").allInnerTexts(), "the list shows no error").toEqual([]);
+  await expect(page.getByText(/[1-9]\d* of 30 groups found/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Print \d+ reminder letter/ })).toBeEnabled();
 });
 
@@ -300,4 +303,36 @@ test("the home page leads with the exact-day figure from the test", async ({ pag
   const proof = page.locator(".hero-proof");
   await expect(proof).toContainText(/\d+\.\d%/);
   await expect(proof).toHaveAttribute("href", "/proof#figures");
+});
+
+test("groups outside Georgia are loaded: school groups, youth leagues and groups close to their date", async ({ page }) => {
+  const r = await page.request.get("/api/v1/stats?state=CA", { headers: { authorization: "Bearer ts_demo_shared" } });
+  expect(r.status()).toBe(200);
+  const s = await r.json();
+  expect(s.scope).toBe("part");
+  expect(s.total).toBeGreaterThan(10000);
+  expect(s.in_irs_file).toBeGreaterThan(s.total);
+  const ga = await (await page.request.get("/api/v1/stats", { headers: { authorization: "Bearer ts_demo_shared" } })).json();
+  expect(ga.state).toBe("GA");
+  expect(ga.scope).toBe("full");
+  const hits = (await (await page.request.get("/api/app/search?q=little%20league%20california")).json()).results as { state: string }[];
+  expect(hits.some((h) => h.state === "CA")).toBe(true);
+  await page.goto("/status");
+  await expect(page.locator("dt", { hasText: "Groups loaded" })).toBeVisible();
+});
+
+test("a signed copy of a card is checked in the browser against the KMS public key", async ({ page }) => {
+  const key = await (await page.request.get("/api/v1/signing-key")).json();
+  expect(key.curve).toBe("P-256");
+  await page.goto("/org/sample");
+  await page.getByRole("button", { name: "Get a signed copy" }).click();
+  await page.getByRole("link", { name: "Open the signed copy" }).click();
+  await expect(page).toHaveURL(/\/verify\/[0-9a-f]{64}$/);
+  await expect(page.locator("[data-verify]")).toHaveAttribute("data-verify", "good", { timeout: 15000 });
+  await expect(page.locator(".verify-lines")).toContainText("third-strike-card v1");
+});
+
+test("the IRS watch takes only a report signed with the site's key", async ({ page }) => {
+  const r = await page.request.post("/api/app/irs-watch", { data: { report: JSON.stringify({ checked_at: new Date().toISOString(), files: [] }), signature: "MEUCIQ==" } });
+  expect([401, 503]).toContain(r.status());
 });

@@ -1,5 +1,5 @@
 import "server-only";
-import { query } from "./db";
+import { query, queryLong } from "./db";
 import { SAMPLE_EIN, looksLikeEin } from "./format";
 import { ORG_COLS, type Org } from "./org";
 import { confidenceFor, normName, type Confidence } from "./match-confidence";
@@ -26,10 +26,21 @@ function einOf(v: MatchInput["ein"]): number | null {
 
 type Scored = Org & { score: number; cityBonus: number };
 
-async function byName(name: string, city: string | null, state: string | null): Promise<Scored[]> {
+async function byName(name: string, city: string | null, state: string | null, tries = 2): Promise<Scored[]> {
   const n = norm(name);
   if (n.length < 2) return [];
-  return query<Scored>(
+  try {
+    return await byNameOnce(n, city, state);
+  } catch (e) {
+    if (tries <= 1) throw e;
+    return byName(name, city, state, tries - 1);
+  }
+}
+
+// With every state loaded, a name with common words is checked against many more groups, and on the free plan's single
+// compute unit a list can queue behind another. Each name search gets its own limit of 8 seconds and one retry.
+function byNameOnce(n: string, city: string | null, state: string | null): Promise<Scored[]> {
+  return queryLong<Scored>(
     `with q as (select public.ts_unaccent(lower($1)) as t, plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
      select ${ORG_COLS},
             s.sim + s.bonus as score, s.bonus as "cityBonus"

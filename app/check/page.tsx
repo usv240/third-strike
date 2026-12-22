@@ -15,8 +15,8 @@ export default function CheckPage() {
       <section className="wrap py-16 lg:py-24">
         <h1 className="t-head max-w-[14ch]">Check a group</h1>
         <p className="t-lead mt-6 measure">
-          Type the name on the group&apos;s bank account, its school, or its EIN. Georgia groups are loaded today, from the
-          IRS files.
+          Type the name on the group&apos;s bank account, its school, or its EIN. Every Georgia group is loaded from the IRS
+          files, and in every other state the school groups, booster clubs, youth leagues and every group close to its date.
         </p>
         <div className="mt-10"><SearchBox autoFocus /></div>
         <ul className="mt-10 grid gap-2 t-small">

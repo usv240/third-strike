@@ -5,7 +5,7 @@ import { query } from "./db";
 // Ready-made lists for "Check a whole list", drawn from the IRS files so they always match the loaded release.
 // Each preset is a plain list of names, cities and EINs, the way a district or league office might keep one.
 
-export type PresetRow = { name: string; city: string; ein: string };
+export type PresetRow = { name: string; city: string; state: string; ein: string };
 export type Preset = { id: string; title: string; what: string; rows: PresetRow[] };
 
 export const PRESET_META: { id: string; title: string; what: string }[] = [
@@ -16,10 +16,10 @@ export const PRESET_META: { id: string; title: string; what: string }[] = [
   { id: "messy", title: "A messy real-world list", what: "Typos, odd spacing and missing EINs, to show the matching at work." },
 ];
 
-const COLS = `display_name as name, coalesce(initcap(lower(city)), '') as city, lpad(ein::text, 9, '0') as ein`;
+const COLS = `display_name as name, coalesce(initcap(lower(city)), '') as city, coalesce(state, '') as state, lpad(ein::text, 9, '0') as ein`;
 // A spread across the state: a stable random sample of up to 150, then sorted by city for reading.
 const spread = (where: string) =>
-  `select name, city, ein from (select ${COLS}, md5(ein::text || 'spread') as k from public.org where state = 'GA' and ein <> 1234567 and ${where}
+  `select name, city, state, ein from (select ${COLS}, md5(ein::text || 'spread') as k from public.org where state = 'GA' and ein <> 1234567 and ${where}
      order by k limit 150) s order by city, name`;
 const METRO = ["ATLANTA", "MARIETTA", "DECATUR", "ALPHARETTA", "ROSWELL", "SANDY SPRINGS", "SMYRNA", "LAWRENCEVILLE", "DULUTH", "KENNESAW", "SUWANEE", "CUMMING", "PEACHTREE CITY", "MCDONOUGH", "SNELLVILLE"];
 
@@ -53,7 +53,7 @@ async function rowsFor(id: string): Promise<PresetRow[]> {
         if (i % 5 === 2) name = `  ${name.replace(/ INC\.?$/i, "")}  `;
         if (i % 5 === 3) name = name.replace(/BOOSTER CLUB/i, "Boosters").replace(/ASSOCIATION/i, "Assn");
         if (i % 5 === 4) name = name.replace(/ /, "  ");
-        return { name, city: i % 3 === 0 ? "" : r.city, ein: i % 4 === 0 ? `${r.ein.slice(0, 2)}-${r.ein.slice(2)}` : "" };
+        return { name, city: i % 3 === 0 ? "" : r.city, state: r.state, ein: i % 4 === 0 ? `${r.ein.slice(0, 2)}-${r.ein.slice(2)}` : "" };
       });
     }
     default:
@@ -64,5 +64,5 @@ async function rowsFor(id: string): Promise<PresetRow[]> {
 export function getPreset(id: string): Promise<Preset | null> {
   const meta = PRESET_META.find((p) => p.id === id);
   if (!meta) return Promise.resolve(null);
-  return unstable_cache(async () => ({ ...meta, rows: await rowsFor(id) }), ["preset-v2", id], { tags: ["release"] })();
+  return unstable_cache(async () => ({ ...meta, rows: await rowsFor(id) }), ["preset-v3", id], { tags: ["release"] })();
 }

@@ -160,6 +160,11 @@ def main() -> None:
             out.write("insert into public.revocation (ein, revoked_on, posted_on, reinstated_on) values\n")
             out.write(",\n".join(f"({int(e)}, {q(x[0])}, {q(x[1])}, {q(x[2])})" for e, x in rv[i:i + 1000]))
             out.write("\non conflict (ein, revoked_on) do nothing;\n")
+        if a.full:
+            n = sum(1 for e, _, _, _ in rows if e != SAMPLE["EIN"])
+            out.write("insert into public.state_load (state, scope, groups, in_irs_file, as_of) values "
+                      f"('GA', 'full', {n}, {n}, {q(as_of)}) on conflict (state) do update set scope = excluded.scope, "
+                      "groups = excluded.groups, in_irs_file = excluded.in_irs_file, as_of = excluded.as_of, loaded_at = now();\n")
     print(f"wrote {a.out}: {len(rows)} groups; {dict(counts)}; PTA group {pta_group}")
 
 

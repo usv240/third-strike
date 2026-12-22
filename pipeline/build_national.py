@@ -1,0 +1,204 @@
+"""Build seed SQL for the groups outside Georgia, from the four regional IRS master files.
+
+Usage:
+  python -I pipeline/build_national.py --bmf <dir with eo1.csv to eo4.csv> --data <dir with the revocation and e-Postcard files>
+                                       --as-of 2026-12-08 --out <dir> [--counts-json <file>]
+
+Georgia is loaded in full by build_seed.py. A full national load (about 1.9 million groups, near 2 GB with its search
+indexes) would not fit the Basic plan's 1 GB per branch, so for every other state this keeps:
+
+  - every school parent group and booster club (NTEE B94, or the same name test as the For school districts page),
+  - every youth league (the named leagues, or a youth or sport word under NTEE N or O), whatever their status, and
+  - every other group with two missing years, or past its third due date, or cancelled in the last fifteen months.
+
+The date rule is the same one build_seed.py uses (pipeline/rules.py), and every row goes through the database's
+date guard on the way in. The output is split into parts of about 12 MB, one region of states at a time, so each
+part runs as its own transaction with `aws amplifygen3 backend seed --file`. Each part is re-runnable.
+"""
+from __future__ import annotations
+
+import argparse
+import collections
+import csv
+import datetime as dt
+import json
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import rules  # noqa: E402
+from build_seed import CONFLICT, INSERT, pdate, q  # noqa: E402
+
+# The same test as SCHOOL_NAME in lib/district.ts, so the district page finds every school group loaded here.
+SCHOOL = re.compile(r"\bPTA\b|\bPTO\b|\bPTSA\b|PARENT.TEACHER|BOOSTER|BAND PARENTS|ATHLETIC (ASSOCIATION|CLUB)|SCHOOL FOUNDATION"
+                    r"|EDUCATION FOUNDATION|PROJECT GRADUATION|GRAD NIGHT")
+LEAGUE = re.compile(r"\b(LITTLE LEAGUE|BABE RUTH|POP WARNER|CAL RIPKEN|PONY BASEBALL|AYSO)\b")
+YOUTH = re.compile(r"\b(YOUTH|JUNIOR|JR|LEAGUE|SOCCER|BASEBALL|SOFTBALL|FOOTBALL|BASKETBALL|CHEER\w*|WRESTLING|HOCKEY|LACROSSE"
+                   r"|VOLLEYBALL|SWIM\w*|GYMNASTICS)\b")
+URGENT = {"two", "two_recent", "three_pending", "revoked_window"}
+
+
+def reason(r: dict, status: str) -> str | None:
+    text = (r["NAME"] + " | " + r["SORT_NAME"]).upper()
+    if r["NTEE_CD"].startswith("B94") or SCHOOL.search(text):
+        return "school"
+    if LEAGUE.search(text) or (r["NTEE_CD"][:1] in ("N", "O") and YOUTH.search(text)):
+        return "youth"
+    if status in URGENT:
+        return "urgent"
+    return None
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bmf", required=True, help="folder with eo1.csv to eo4.csv")
+    ap.add_argument("--data", required=True, help="folder with data-download-revocation.txt and data-download-epostcard.txt")
+    ap.add_argument("--as-of", required=True)
+    ap.add_argument("--today", default=None)
+    ap.add_argument("--out", required=True, help="folder for national-<n>.sql")
+    ap.add_argument("--max-mb", type=float, default=12)
+    ap.add_argument("--counts-json", default=None)
+    ap.add_argument("--georgia", default=None, help="eo_ga.csv, to check that the regional files carry the same Georgia rows")
+    a = ap.parse_args()
+    as_of = dt.date.fromisoformat(a.as_of)
+    today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
+
+    bmf: dict[str, dict] = {}
+    ga_regional = set()
+    for i in (1, 2, 3, 4):
+        with open(os.path.join(a.bmf, f"eo{i}.csv"), encoding="utf-8", errors="replace", newline="") as f:
+            for r in csv.DictReader(f):
+                if r["STATE"].strip() == "GA":
+                    ga_regional.add(r["EIN"])
+                    continue
+                bmf[r["EIN"]] = r
+    check = None
+    if a.georgia:
+        with open(a.georgia, encoding="utf-8", errors="replace", newline="") as f:
+            ga_file = {r["EIN"] for r in csv.DictReader(f)}
+        check = {"regional_ga": len(ga_regional), "eo_ga": len(ga_file), "same": ga_regional == ga_file}
+
+    rev: dict[str, list] = collections.defaultdict(list)
+    with open(os.path.join(a.data, "data-download-revocation.txt"), encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.rstrip("\n").split("|")
+            if len(p) < 11 or not p[0].strip().isdigit():
+                continue
+            e = p[0].strip()
+            if e in bmf:
+                rd = pdate(p[9])
+                if rd:
+                    rev[e].append((rd, pdate(p[10]), pdate(p[11]) if len(p) > 11 else None))
+
+    # Only the period end is read; the officer name and address columns are never read or stored.
+    ep: dict[str, str] = {}
+    with open(os.path.join(a.data, "data-download-epostcard.txt"), encoding="utf-8", errors="replace") as f:
+        for line in f:
+            p = line.split("|", 8)
+            if len(p) > 6 and p[0].strip() in bmf:
+                end = p[6].strip().split("-")
+                if len(end) == 3 and end[0].isdigit() and end[2].isdigit():
+                    per = f"{int(end[2]):04d}{int(end[0]):02d}"
+                    if per > ep.get(p[0].strip(), ""):
+                        ep[p[0].strip()] = per
+
+    name_count = collections.Counter((r["NAME"], r["GROUP"]) for r in bmf.values())
+    by_state: dict[str, list] = collections.defaultdict(list)
+    reasons = collections.Counter()
+    statuses = collections.Counter()
+    all_states = collections.Counter()
+    for e, r in bmf.items():
+        st = r["STATE"].strip() or "XX"
+        all_states[st] += 1
+        s = rules.classify(
+            filing_req=r["FILING_REQ_CD"], pf_filing_req=r["PF_FILING_REQ_CD"], tax_period=r["TAX_PERIOD"],
+            ruling=r["RULING"], acct_pd=r["ACCT_PD"], revocations=rev.get(e, []), as_of=as_of, today=today,
+            epostcard_period=ep.get(e, ""),
+        )
+        why = reason(r, s.status)
+        if not why:
+            continue
+        umbrella = name_count[(r["NAME"], r["GROUP"])] >= 20 and r["GROUP"] not in ("", "0000")
+        by_state[st].append((e, r, s, umbrella))
+        reasons[why] += 1
+        statuses[s.status] += 1
+
+    os.makedirs(a.out, exist_ok=True)
+    for old in os.listdir(a.out):
+        if old.startswith("national-") and old.endswith(".sql"):
+            os.remove(os.path.join(a.out, old))
+    limit = a.max_mb * 1024 * 1024
+    part, size, out, files = 0, 0, None, []
+
+    def per(p):
+        return rules.valid_period(p)
+
+    def open_part():
+        nonlocal part, size, out
+        if out:
+            out.close()
+        part += 1
+        size = 0
+        path = os.path.join(a.out, f"national-{part}.sql")
+        files.append(path)
+        out = open(path, "w", encoding="utf-8", newline="\n")
+        out.write("-- Generated by pipeline/build_national.py from public IRS files. Re-runnable; run the parts in any order.\n")
+        out.write(f"-- Groups outside Georgia: school parent groups, booster clubs, youth leagues and every group close to its date. IRS files dated {as_of}.\n")
+
+    def write(s: str):
+        nonlocal size
+        out.write(s)
+        size += len(s.encode())
+
+    states_out = []
+    for st in sorted(by_state):
+        rows = by_state[st]
+        if out is None or size > limit:
+            open_part()
+        states_out.append({"state": st, "groups": len(rows), "in_irs_file": all_states[st]})
+        for i in range(0, len(rows), 500):
+            batch = []
+            for e, r, s, u in rows[i:i + 500]:
+                vals = (
+                    int(e), r["NAME"].strip(), r["SORT_NAME"].strip() or None, rules.display_name(r["NAME"], r["SORT_NAME"], u),
+                    rules.nice_case(r["CITY"]) if r["CITY"].strip() else None, r["STATE"].strip() or None, r["ZIP"][:5] or None,
+                    int(r["GROUP"]) if r["GROUP"].strip().isdigit() and int(r["GROUP"]) else None,
+                    int(r["SUBSECTION"]) if r["SUBSECTION"].strip().isdigit() else None, r["NTEE_CD"].strip() or None,
+                    per(r["RULING"]), int(r["FILING_REQ_CD"]) if r["FILING_REQ_CD"].strip().isdigit() else None,
+                    int(r["PF_FILING_REQ_CD"]) if r["PF_FILING_REQ_CD"].strip().isdigit() else None,
+                    int(r["ACCT_PD"]) if r["ACCT_PD"].strip().isdigit() else None,
+                    max(filter(None, [per(r["TAX_PERIOD"]), per(ep.get(e, ""))]), default=None),
+                    s.rule, s.missing, s.status, s.next_due, s.file_by, s.cancel_on, s.extended_last_day, s.revoked_on, s.reinstated_on, 1,
+                )
+                batch.append("(" + ", ".join(q(v) for v in vals) + ")")
+            write(INSERT + ",\n".join(batch) + CONFLICT)
+        rv = [(e, x) for e, _, _, _ in rows for x in rev.get(e, [])]
+        for i in range(0, len(rv), 1000):
+            write("insert into public.revocation (ein, revoked_on, posted_on, reinstated_on) values\n"
+                  + ",\n".join(f"({int(e)}, {q(x[0])}, {q(x[1])}, {q(x[2])})" for e, x in rv[i:i + 1000])
+                  + "\non conflict (ein, revoked_on) do nothing;\n")
+        write("insert into public.state_load (state, scope, groups, in_irs_file, as_of) values "
+              f"({q(st)}, 'part', {len(rows)}, {all_states[st]}, {q(as_of)}) on conflict (state) do update set scope = excluded.scope, "
+              "groups = excluded.groups, in_irs_file = excluded.in_irs_file, as_of = excluded.as_of, loaded_at = now();\n")
+    if check:
+        # Georgia is loaded in full by build_seed.py; its row here keeps the coverage table whole.
+        write("insert into public.state_load (state, scope, groups, in_irs_file, as_of) values "
+              f"('GA', 'full', {check['eo_ga']}, {check['eo_ga']}, {q(as_of)}) on conflict (state) do update set scope = excluded.scope, "
+              "groups = excluded.groups, in_irs_file = excluded.in_irs_file, as_of = excluded.as_of, loaded_at = now();\n")
+    if out:
+        out.close()
+
+    summary = {
+        "as_of": str(as_of), "groups": sum(reasons.values()), "states": len(by_state), "by_reason": dict(reasons),
+        "by_status": dict(statuses), "outside_georgia_in_irs_files": sum(all_states.values()), "georgia_check": check,
+        "parts": [{"file": os.path.basename(p), "bytes": os.path.getsize(p)} for p in files], "by_state": states_out,
+    }
+    if a.counts_json:
+        with open(a.counts_json, "w", encoding="utf-8") as cj:
+            json.dump(summary, cj, indent=2)
+    print(json.dumps({k: v for k, v in summary.items() if k != "by_state"}, indent=2))
+
+
+if __name__ == "__main__":
+    main()

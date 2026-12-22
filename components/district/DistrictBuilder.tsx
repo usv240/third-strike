@@ -104,7 +104,7 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
                 </p>
               </>
             ) : (
-              <p className="mt-2">None are in the Georgia IRS file for these ZIP codes. Georgia is loaded today, and other states follow.</p>
+              <p className="mt-2">No school groups are in the IRS files for these ZIP codes. Check the codes, or add the neighbouring ones.</p>
             )}
           </>
         ) : (

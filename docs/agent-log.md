@@ -156,3 +156,26 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
 - A new workflow, `.github/workflows/live.yml`, runs the API tests, the six tries and the browser tests against production on
   every push and once a day. It needs no key or secret.
 - 63 unit tests, types and lint pass (`npm run check`, which now runs `next typegen` first so it works on a fresh clone).
+
+## December 22: every state, signed cards and the IRS watch on AWS
+
+- The four national IRS files (`eo1.csv` to `eo4.csv`, posted December 7) hold 1,990,063 rows; their Georgia rows match
+  `eo_ga.csv` exactly. `pipeline/build_national.py` keeps, outside Georgia, the school groups (NTEE B94 or the school name
+  test the district builder uses), the youth leagues and every group with two years missing or past its last day: 202,269
+  groups in 59 states and territories, written as four SQL parts of about 12 MB. Each state adds a row to the new
+  `public.state_load` table, so the stats API and the pages say how much of a state is loaded.
+- A new migration (`state_load_and_signed_cards`) adds `state_load`, `signed_card` and `irs_watch_run`, each with row level
+  security and no grants, and a trigger that keeps signed cards and watch runs as written. Applied on preview, then on
+  production (deployment sdgv9wo1tz, 8.6 s). The four parts were loaded with `aws amplifygen3 backend seed --env <env>`,
+  about 85 s each: 265,585 rows (with the sample), 143 MB of the 1 GiB the free plan allows. Every row passed the date
+  guard as it was written, and the SQL rule run over the whole production table afterwards agreed on 265,585 of 265,585.
+- AWS KMS key `alias/third-strike-signing` (ECC P-256, sign and verify). "Get a signed copy" signs the SHA-256 of the card's
+  lines; `/verify/<digest>` checks it in the browser with WebCrypto, and openssl `dgst -sha256 -verify` gave "Verified OK"
+  on the sample card. The runtime roles may sign only with `ECDSA_SHA_256` and read the public key.
+- The weekly IRS watch now runs on AWS: an EventBridge Scheduler schedule (Mondays 13:17 UTC, two retries) starts the Lambda
+  `third-strike-irs-watch`, which signs its report with the same key and posts it to the site; a report with a bad signature
+  gets 401. First run on production: stored, gates passed, no newer file. The GitHub workflow stays as the second runner.
+- List matching with every state loaded: a batched lateral query (eight names per statement) measured 1.3 to 4.6 s per
+  batch against 86 to 421 ms for one name alone, so each name keeps its own query, now with an 8 s limit and one retry. A
+  list column for State scopes the match, and search no longer opens one of two groups that share a name on Enter.
+- 128 unit tests and 15 pipeline tests pass; the national, signed copy and IRS watch browser tests pass on preview.

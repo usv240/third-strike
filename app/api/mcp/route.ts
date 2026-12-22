@@ -109,7 +109,7 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
     if (given !== null && !ein) return { isError: true, content: [{ type: "text", text: "That EIN is not in the right shape. An EIN has 9 digits, like 12-3456789; a leading zero may be left off." }] };
     if (ein) {
       const o = await getOrg(ein);
-      if (!o) return text("No group with that EIN is in the IRS files for the states loaded so far (Georgia today).");
+      if (!o) return text("No group with that EIN is among the groups loaded: every Georgia group, and in other states the school groups, youth leagues and every group with two years missing or past its last day. explain_rule works out the dates for any group.");
       return text(summary(o, site), { match: toApiOrg(o, site), candidates: [] });
     }
     const nm = typeof args.name === "string" ? args.name.trim() : "";
@@ -157,7 +157,7 @@ export async function POST(req: Request) {
           protocolVersion: PROTOCOLS.includes(asked) ? asked : "2025-06-18",
           capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
           serverInfo: { name: "third-strike", title: "Third Strike", version: "1.0.0" },
-          instructions: `Checks where small US nonprofits stand with their yearly IRS form, from public IRS files (Georgia today). ${KIND}`,
+          instructions: `Checks where small US nonprofits stand with their yearly IRS form, from public IRS files (every Georgia group; in other states the school groups, youth leagues and groups close to their date). ${KIND}`,
         });
       }
       case "ping":
