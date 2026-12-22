@@ -33,6 +33,7 @@ const ENDPOINTS: [string, string, string][] = [
   ["GET /api/v1/search?q=", "Find groups by name, forgiving spelling; state, limit (1 to 25)", "{ query, results: Org[] }"],
   ["POST /api/v1/batch", "Up to 500 groups by EIN or name and city", "{ results: [{ confidence, match, candidates }] }"],
   ["GET /api/v1/stats", "Counts by status for the loaded release", "{ release, counts_by_visible_status }"],
+  ["GET /api/v1/coverage", "Which states are loaded, how many groups each holds, and its IRS file date", "{ total, part_as_of, states }"],
   ["GET /api/v1/releases/latest", "The IRS file dates and the sealed ledger fingerprint", "{ as_of, ledger }"],
   ["GET /api/v1/rules", "The rules in machine-readable form, with IRS sources", "{ rules }"],
   ["DELETE /api/v1/keys/self", "Revokes the starter key in the header; not counted against the limit", "{ revoked, revoked_at }"],

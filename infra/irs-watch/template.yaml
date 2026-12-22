@@ -73,7 +73,7 @@ Resources:
       Runtime: python3.12
       Handler: handler.handler
       Architectures: [arm64]
-      MemorySize: 2048
+      MemorySize: 3008
       EphemeralStorage: { Size: 2048 }
       Timeout: 900
       Role: !GetAtt WatchFunctionRole.Arn

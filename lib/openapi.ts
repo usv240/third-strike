@@ -156,6 +156,34 @@ export function openapi(server: string) {
       "/api/v1/stats": {
         get: { summary: "Counts by status for the release", ...keyed, parameters: [{ name: "state", in: "query", schema: { type: "string", default: "GA" } }], responses: { 200: ok({ type: "object" }), 401: err, 404: err, 429: err } },
       },
+      "/api/v1/coverage": {
+        get: {
+          summary: "Which states are loaded, how many groups each holds, and the IRS file date each was loaded from",
+          ...keyed,
+          responses: {
+            200: ok({
+              type: "object",
+              properties: {
+                total: { type: "integer" }, part_groups: { type: "integer" }, part_as_of: { type: ["string", "null"], format: "date" },
+                loaded_in_part: { type: "string" },
+                states: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      state: { type: "string" }, scope: { type: "string", enum: ["full", "part"] }, groups: { type: "integer" },
+                      in_irs_file: { type: "integer" }, as_of: { type: "string", format: "date" },
+                    },
+                  },
+                },
+              },
+            }),
+            401: err,
+            429: err,
+            503: err,
+          },
+        },
+      },
       "/api/v1/releases/latest": {
         get: { summary: "Which IRS files the data comes from, and the sealed ledger", ...keyed, responses: { 200: ok({ type: "object" }), 401: err, 429: err } },
       },

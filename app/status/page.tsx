@@ -6,7 +6,7 @@ import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
 import { longDate, longDateTime } from "@/lib/format";
 import { latestLiveRun } from "@/lib/ci";
-import { latestWatch } from "@/lib/irs-watch";
+import { latestWatch, type NationalRebuild, type Watch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
 import { coverage, coverageLine } from "@/lib/coverage";
 import { latestAwsWatch } from "@/lib/irs-watch-aws";
@@ -103,14 +103,25 @@ async function lastFollow(): Promise<Follow | null> {
   }
 }
 
-/** The four national files behind the other states, against the date they were loaded from. */
-function nationalLine(files: { name: string; posted_on: string | null }[], loadedAsOf: string): string {
+/** The four national files behind the other states, against the date they were loaded from, and the rebuild if one ran. */
+function nationalLine(files: NonNullable<Watch["national_files"]>, loadedAsOf: string, rebuilt: NationalRebuild | null | undefined): string {
   const read = files.filter((f) => f.posted_on);
   if (!read.length) return "";
   const newer = read.filter((f) => f.posted_on! > loadedAsOf);
-  return newer.length
-    ? `The national files for the other states: ${newer.length} of ${files.length} posted after the ${longDate(loadedAsOf)} load (${newer.map((f) => longDate(f.posted_on!)).join(", ")}), to rebuild with pipeline/build_national.py. `
+  const head = newer.length
+    ? `The national files for the other states: ${newer.length} of ${files.length} posted after the ${longDate(loadedAsOf)} load (${newer.map((f) => longDate(f.posted_on!)).join(", ")}). `
     : `The national files for the other states: all ${read.length} read, none posted after the ${longDate(loadedAsOf)} load. `;
+  if (!rebuilt) return head;
+  const moved = Object.keys(rebuilt.change_by_state).length;
+  const passed = rebuilt.georgia_gate && rebuilt.total_gate && rebuilt.state_gate;
+  return (
+    head +
+    `The job rebuilt the other states from them in ${Math.round(rebuilt.seconds)} seconds: ${rebuilt.groups.toLocaleString()} groups in ${rebuilt.parts.length} parts, each with its SHA-256 in the signed report` +
+    (passed
+      ? `, and passed its checks (the Georgia rows match, the total is within 5% of the ${rebuilt.live_groups?.toLocaleString()} loaded, and every loaded state is there). `
+      : ", and is held for review because a check did not pass. ") +
+    (moved ? `${moved.toLocaleString()} ${moved === 1 ? "state's count changes" : "states' counts change"}, to load next. ` : "Every state's count matches the live one. ")
+  );
 }
 
 export default async function StatusPage() {
@@ -175,9 +186,7 @@ export default async function StatusPage() {
                   {onAws
                     ? "Run on AWS Lambda, started by Amazon EventBridge Scheduler every Monday; the report is signed with the site's AWS KMS key and stored only after the signature checks out. "
                     : null}
-                  {onAws && aws.watch.national_files?.length && cov?.partAsOf
-                    ? nationalLine(aws.watch.national_files, cov.partAsOf)
-                    : null}
+                  {watch?.national_files?.length && cov?.partAsOf ? nationalLine(watch.national_files, cov.partAsOf, watch.national_rebuild) : null}
                   {gh?.sql_rule?.ok && gh.sql_rule.rows
                     ? `On the last rebuild, loaded into a clean database, the rule written in SQL agreed with the Python pipeline on every row: all ${(gh.sql_rule.rows - 1).toLocaleString()} groups and the made-up sample. `
                     : null}

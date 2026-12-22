@@ -5,7 +5,7 @@ import type { Watch } from "./irs-watch";
 // The latest report from the watch on AWS (EventBridge Scheduler and a Lambda function), stored by
 // /api/app/irs-watch only after its KMS signature checked out. The exact signed text is kept with its signature.
 
-export type AwsWatch = Watch & { runner?: { name: string; region: string; schedule: string }; national_files?: { name: string; posted_on: string | null }[] };
+export type AwsWatch = Watch & { runner?: { name: string; region: string; schedule: string } };
 
 export async function latestAwsWatch(): Promise<{ watch: AwsWatch; signature: string; received_at: string } | null> {
   try {

@@ -179,3 +179,18 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   batch against 86 to 421 ms for one name alone, so each name keeps its own query, now with an 8 s limit and one retry. A
   list column for State scopes the match, and search no longer opens one of two groups that share a name on Enter.
 - 128 unit tests and 15 pipeline tests pass; the national, signed copy and IRS watch browser tests pass on preview.
+
+## December 22: the national rebuild in the IRS watch
+
+- `pipeline/build_national.py` now holds each of the 1.8 million master file rows as one packed string of the 13 columns
+  it reads, and counts shared names only for rows with a group number. Peak memory went from 3,943 MB to 946 MB; the four
+  SQL parts and the counts file are byte for byte the same as before.
+- `pipeline/irs_watch.py --national` reads the four national file dates and the new `/api/v1/coverage` (each state's
+  groups and the IRS file date it was loaded from). When a national file is newer, or with `--force-national`, it
+  downloads them, rebuilds every other state, compares each state's count with the live one and records the SHA-256 of
+  every input and part. Gates: the regional files carry exactly `eo_ga.csv`'s Georgia rows, the total stays within 5% of
+  the live load, and no loaded state drops out. Three new pipeline tests cover the gates (18 in all).
+- The Lambda now runs the watch with `--national`; `{"force_national": true}` forces the rebuild. First forced run on AWS:
+  90 s, 1,882 MB at peak (memory raised to 3,008 MB for headroom), every gate passed, 202,269 groups and every state's
+  count equal to the live one, report signed and stored. Its four part hashes match a rebuild on a Windows laptop byte for
+  byte. /status now says so. The GitHub runner passes `--national` too. Loading a rebuild stays a reviewed step.

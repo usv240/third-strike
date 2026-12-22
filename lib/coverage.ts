@@ -6,7 +6,17 @@ import { query } from "./db";
 // full; every other state carries the groups pipeline/build_national.py keeps.
 
 export type StateLoad = { state: string; scope: "full" | "part"; groups: number; in_irs_file: number };
-export type Coverage = { full: StateLoad[]; part: StateLoad[]; partGroups: number; total: number; partAsOf: string | null };
+export type Coverage = {
+  full: StateLoad[];
+  part: StateLoad[];
+  /** The rows the IRS file gives no state ("XX"): counted in partGroups, not as a state. */
+  loose: StateLoad[];
+  partGroups: number;
+  total: number;
+  partAsOf: string | null;
+  /** The IRS file date each state was loaded from, by state code ("XX" included). */
+  asOf: Record<string, string>;
+};
 
 /** The rule for the states loaded in part, in one sentence for pages and API replies. */
 export const PART_RULE =
@@ -26,7 +36,8 @@ export function coverage(): Promise<Coverage> {
       // The date of the national files behind the states loaded in part: the oldest, so a newer IRS posting always shows.
       const partAsOf = part.map((r) => r.as_of).sort()[0] ?? null;
       const strip = ({ as_of: _a, ...r }: (typeof rows)[number]): StateLoad => r;
-      return { full: full.map(strip), part: part.map(strip), partGroups, total: partGroups + full.reduce((n, r) => n + r.groups, 0), partAsOf };
+      const asOf = Object.fromEntries(rows.map((r) => [r.state, r.as_of]));
+      return { full: full.map(strip), part: part.map(strip), loose: loose.map(strip), partGroups, total: partGroups + full.reduce((n, r) => n + r.groups, 0), partAsOf, asOf };
     },
     ["state-coverage"],
     { tags: ["release"] },

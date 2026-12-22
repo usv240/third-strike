@@ -66,7 +66,7 @@ const SERVICES = [
   },
   {
     name: "AWS Lambda and Amazon EventBridge Scheduler (the IRS watch)",
-    does: "Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the posting dates of the three Georgia files and the four national files. When a Georgia file is newer, it rebuilds every Georgia group with the same pipeline and holds the rebuild to the live site's counts and a sample of its rows. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run; Status compares the national dates with the day those states were loaded. The resources are written down in infra/irs-watch/template.yaml.",
+    does: "Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the posting dates of the three Georgia files and the four national files. When a Georgia file is newer, it rebuilds every Georgia group with the same pipeline and holds the rebuild to the live site's counts and a sample of its rows. When a national file is newer than the day the other states were loaded, it rebuilds every other state (202,269 groups, in 88 seconds and under 2 GB), holds each state's count to the live one and records the SHA-256 of every input file and SQL part. The first forced run on AWS signed four part hashes that match a rebuild on a laptop byte for byte. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run. The resources are written down in infra/irs-watch/template.yaml.",
     why: "The watch runs on AWS with two retries and a role that may only write its own logs and sign. GitHub Actions runs the same check as a second runner and goes one step further: it loads each rebuild into a clean Postgres where the rule written in SQL checks every row. Status shows whichever reported last.",
     see: [{ href: "/status", label: "The latest run on Status" }],
   },
@@ -199,8 +199,8 @@ export default function StackPage() {
         <p>
           <strong>A normal month.</strong> $0.00 for Amplify on the free plan. On Bedrock, 30 new second opinions a day comes to
           about $1 a month, since each answer is stored and a repeat visit costs nothing. From December 22, the AWS KMS signing key
-          costs $1.00 a month, plus $0.15 for every 10,000 signatures. The weekly Lambda run (about 4 seconds) and its four
-          schedules a month sit inside the AWS free tier.
+          costs $1.00 a month, plus $0.15 for every 10,000 signatures. The weekly Lambda run (about 4 seconds, or 90 when it
+          rebuilds every state) and its four schedules a month sit inside the AWS free tier.
         </p>
         <p className="t-small muted">Bedrock figures are summed from the tokens the site logs for every call.</p>
       </ReadSection>

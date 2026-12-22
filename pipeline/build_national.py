@@ -37,6 +37,15 @@ LEAGUE = re.compile(r"\b(LITTLE LEAGUE|BABE RUTH|POP WARNER|CAL RIPKEN|PONY BASE
 YOUTH = re.compile(r"\b(YOUTH|JUNIOR|JR|LEAGUE|SOCCER|BASEBALL|SOFTBALL|FOOTBALL|BASKETBALL|CHEER\w*|WRESTLING|HOCKEY|LACROSSE"
                    r"|VOLLEYBALL|SWIM\w*|GYMNASTICS)\b")
 URGENT = {"two", "two_recent", "three_pending", "revoked_window"}
+# The columns this build reads. Each master file row is held as one string of these, joined by a unit separator, so the
+# 1.8 million rows fit in well under half the memory full rows would take (the IRS watch runs this on AWS Lambda).
+KEEP = ("NAME", "SORT_NAME", "CITY", "STATE", "ZIP", "GROUP", "SUBSECTION", "RULING", "FILING_REQ_CD", "PF_FILING_REQ_CD",
+        "ACCT_PD", "TAX_PERIOD", "NTEE_CD")
+SEP = "\x1f"
+
+
+def unpack(packed: str) -> dict:
+    return dict(zip(KEEP, packed.split(SEP)))
 
 
 def reason(r: dict, status: str) -> str | None:
@@ -64,7 +73,7 @@ def main() -> None:
     as_of = dt.date.fromisoformat(a.as_of)
     today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
 
-    bmf: dict[str, dict] = {}
+    bmf: dict[str, str] = {}
     ga_regional = set()
     for i in (1, 2, 3, 4):
         with open(os.path.join(a.bmf, f"eo{i}.csv"), encoding="utf-8", errors="replace", newline="") as f:
@@ -72,7 +81,7 @@ def main() -> None:
                 if r["STATE"].strip() == "GA":
                     ga_regional.add(r["EIN"])
                     continue
-                bmf[r["EIN"]] = r
+                bmf[r["EIN"]] = SEP.join(r[k] for k in KEEP)
     check = None
     if a.georgia:
         with open(a.georgia, encoding="utf-8", errors="replace", newline="") as f:
@@ -103,12 +112,20 @@ def main() -> None:
                     if per > ep.get(p[0].strip(), ""):
                         ep[p[0].strip()] = per
 
-    name_count = collections.Counter((r["NAME"], r["GROUP"]) for r in bmf.values())
+    # Names shared by 20 or more groups under one group exemption are umbrella chapters (see rules.display_name). Only rows
+    # with a group number can be one, so only those are counted.
+    name_count: collections.Counter = collections.Counter()
+    gi = KEEP.index("GROUP")
+    for packed in bmf.values():
+        p = packed.split(SEP)
+        if p[gi] not in ("", "0000"):
+            name_count[p[0] + SEP + p[gi]] += 1
     by_state: dict[str, list] = collections.defaultdict(list)
     reasons = collections.Counter()
     statuses = collections.Counter()
     all_states = collections.Counter()
-    for e, r in bmf.items():
+    for e, packed in bmf.items():
+        r = unpack(packed)
         st = r["STATE"].strip() or "XX"
         all_states[st] += 1
         s = rules.classify(
@@ -119,7 +136,7 @@ def main() -> None:
         why = reason(r, s.status)
         if not why:
             continue
-        umbrella = name_count[(r["NAME"], r["GROUP"])] >= 20 and r["GROUP"] not in ("", "0000")
+        umbrella = r["GROUP"] not in ("", "0000") and name_count[r["NAME"] + SEP + r["GROUP"]] >= 20
         by_state[st].append((e, r, s, umbrella))
         reasons[why] += 1
         statuses[s.status] += 1

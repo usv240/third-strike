@@ -1,7 +1,7 @@
 name: irs-watch
 
 # Every Monday: checks whether the IRS has posted newer files than the ones loaded on the live site. When it has,
-# downloads them, rebuilds the full Georgia table, runs the rule tests as a gate, loads the rebuild into a clean
+# downloads them, rebuilds the full Georgia table (and every other state, when a national file is newer), runs the rule tests as a gate, loads the rebuild into a clean
 # Postgres where the SQL copy of the date rule checks every row, and publishes the result as watch.json on the
 # irs-watch release, which the site's /status page reads. Loading a build into production stays
 # a reviewed step.
@@ -16,6 +16,10 @@ on:
     inputs:
       force:
         description: "Rebuild even when no IRS file is newer"
+        type: boolean
+        default: false
+      force_national:
+        description: "Rebuild the other states even when no national file is newer"
         type: boolean
         default: false
 
@@ -60,7 +64,7 @@ jobs:
           npm run test:rules
           npx vitest run tests/unit/date-rule.test.ts
       - name: Gate, part 2. Check the IRS files, rebuild when newer, and compare with the live counts
-        run: python -I pipeline/irs_watch.py --site "$SITE" --work "$RUNNER_TEMP/irs" --out watch.json ${{ inputs.force && '--force' || '' }}
+        run: python -I pipeline/irs_watch.py --site "$SITE" --work "$RUNNER_TEMP/irs" --out watch.json --national ${{ inputs.force && '--force' || '' }} ${{ inputs.force_national && '--force-national' || '' }}
       - name: Gate, part 3. Load the rebuild into a clean Postgres, where the SQL copy of the rule checks every row
         env:
           PGHOST: localhost

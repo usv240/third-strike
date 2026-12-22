@@ -22,8 +22,18 @@ describe.skipIf(!BASE)("public API", () => {
 
   it("publishes an OpenAPI 3.1 document listing every endpoint", () => {
     expect(Object.keys(spec.paths)).toEqual(
-      expect.arrayContaining(["/api/v1/orgs/{ein}", "/api/v1/orgs/{ein}/timeline", "/api/v1/search", "/api/v1/batch", "/api/v1/stats", "/api/v1/releases/latest", "/api/v1/rules"]),
+      expect.arrayContaining(["/api/v1/orgs/{ein}", "/api/v1/orgs/{ein}/timeline", "/api/v1/search", "/api/v1/batch", "/api/v1/stats", "/api/v1/coverage", "/api/v1/releases/latest", "/api/v1/rules"]),
     );
+  });
+
+  it("lists every loaded state, and the counts add up to the total", async () => {
+    const r = await get("/api/v1/coverage");
+    expect(r.status).toBe(200);
+    const c: { total: number; part_groups: number; part_as_of: string; states: { state: string; scope: string; groups: number; as_of: string }[] } = await r.json();
+    expect(c.states.reduce((n, s) => n + s.groups, 0)).toBe(c.total);
+    expect(c.states.filter((s) => s.scope === "part").reduce((n, s) => n + s.groups, 0)).toBe(c.part_groups);
+    expect(c.states.find((s) => s.state === "GA")?.scope).toBe("full");
+    expect(c.part_as_of).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
   it("returns the sample group with every required field, private and with limits", async () => {
