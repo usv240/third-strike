@@ -4,11 +4,19 @@ import { notFound } from "next/navigation";
 import { InfoButton } from "@/components/info/InfoButton";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { VerifyInBrowser } from "@/components/verify/VerifyInBrowser";
+import { KEY_FINGERPRINT } from "@/lib/key-fingerprint";
 import { longDate, longDateTime, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
 import { cardPayload, getCard } from "@/lib/sign";
 
-export const metadata: Metadata = { title: "A signed copy", robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ digest: string }> }): Promise<Metadata> {
+  const { digest } = await params;
+  const card = /^[0-9a-f]{64}$/.test(digest) ? await getCard(digest).catch(() => null) : null;
+  return { title: card ? "A signed copy" : "No signed copy at this address", robots: { index: false } };
+}
+
+const REPO_KEY = "https://github.com/usv240/third-strike/blob/main/public-key/third-strike-signing.pem";
+const line = (payload: string, k: string) => payload.match(new RegExp(`^${k}: (.+)$`, "m"))?.[1];
 
 export default async function VerifyPage({ params }: { params: Promise<{ digest: string }> }) {
   const { digest } = await params;
@@ -25,13 +33,18 @@ export default async function VerifyPage({ params }: { params: Promise<{ digest:
         <div className="t-lead measure mt-6">
           <p>
             Third Strike signed these lines with a key held in AWS KMS on {longDateTime(card.signed_at)}. Your browser checks the
-            signature itself, so the copy holds up without taking this site&apos;s word for it.
+            signature itself, against a public key whose fingerprint is also kept in the{" "}
+            <a href={REPO_KEY}>public repository</a>, so the copy can be checked away from this site.
             <InfoButton id="card.signed" />
           </p>
         </div>
       </header>
       <div className="wrap verify-wrap">
         <VerifyInBrowser payload={card.payload} signature={card.signature} digest={card.digest} />
+        <p className="t-lead measure mt-6">
+          In short: {line(card.payload, "name")}, EIN {line(card.payload, "ein")}, {line(card.payload, "standing")}
+          {line(card.payload, "file by") && line(card.payload, "file by") !== "none" ? `, file by ${longDate(line(card.payload, "file by")!)}` : ""}.
+        </p>
         <pre className="verify-lines" aria-label="The signed lines">{card.payload}</pre>
         <p className="measure mt-6">
           {current === true
@@ -45,8 +58,9 @@ export default async function VerifyPage({ params }: { params: Promise<{ digest:
         <ol className="steps mt-3 measure">
           <li>Save the lines above, exactly, to a file named <code>card.txt</code>, with no newline at the end.</li>
           <li>
-            Save the <code>pem</code> field from <a href="/api/v1/signing-key">/api/v1/signing-key</a> to <code>key.pem</code>, and the
-            signature below to <code>sig.b64</code>.
+            Save the public key to <code>key.pem</code>, from the <a href={REPO_KEY}>public repository</a> or the{" "}
+            <code>pem</code> field of <a href="/api/v1/signing-key">/api/v1/signing-key</a>, and the signature below to{" "}
+            <code>sig.b64</code>. Both copies of the key have the fingerprint below.
           </li>
           <li>
             Run <code>base64 -d sig.b64 &gt; sig.der</code>, then <code>openssl dgst -sha256 -verify key.pem -signature sig.der card.txt</code>. It prints{" "}
@@ -60,6 +74,8 @@ export default async function VerifyPage({ params }: { params: Promise<{ digest:
           <dd><code>{card.signature}</code></dd>
           <dt>Key</dt>
           <dd><code>{card.key_id}</code></dd>
+          <dt>Key fingerprint, SHA-256 of the public key</dt>
+          <dd><code>{KEY_FINGERPRINT}</code></dd>
         </dl>
         <BuiltWith extra="this check, run by your browser with WebCrypto against a key held in AWS KMS" />
       </div>

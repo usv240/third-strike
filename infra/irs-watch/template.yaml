@@ -1,0 +1,129 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Third Strike: the weekly IRS watch on AWS and the key that signs result cards. The same resources the live site
+  runs on (created on 2026-12-22 with the AWS API), written down so they can be read, reviewed and made again.
+  Package the function with `python infra/irs-watch/package.py`, upload the zip, and pass its bucket and key.
+
+Parameters:
+  CodeBucket:
+    Type: String
+    Description: S3 bucket holding the zip that infra/irs-watch/package.py writes
+  CodeKey:
+    Type: String
+    Default: irs-watch.zip
+  Site:
+    Type: String
+    Default: https://third-strike.amplify.app
+
+Resources:
+  SigningKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: "Third Strike: signs result cards and the weekly IRS watch report. Public key published at /api/v1/signing-key."
+      KeySpec: ECC_NIST_P256
+      KeyUsage: SIGN_VERIFY
+      KeyPolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Enable IAM User Permissions
+            Effect: Allow
+            Principal: { AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root" }
+            Action: "kms:*"
+            Resource: "*"
+
+  SigningKeyAlias:
+    Type: AWS::KMS::Alias
+    Properties:
+      AliasName: alias/third-strike-signing
+      TargetKeyId: !Ref SigningKey
+
+  WatchFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: third-strike-irs-watch-fn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: watch
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: OwnLogs
+                Effect: Allow
+                Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+                Resource:
+                  - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/third-strike-irs-watch"
+                  - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/third-strike-irs-watch:*"
+              # The function may sign with the one algorithm the site checks, and do nothing else with the key.
+              - Sid: SignReport
+                Effect: Allow
+                Action: kms:Sign
+                Resource: !GetAtt SigningKey.Arn
+                Condition: { StringEquals: { "kms:SigningAlgorithm": ECDSA_SHA_256 } }
+
+  WatchFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: third-strike-irs-watch
+      Runtime: python3.12
+      Handler: handler.handler
+      Architectures: [arm64]
+      MemorySize: 2048
+      EphemeralStorage: { Size: 2048 }
+      Timeout: 900
+      Role: !GetAtt WatchFunctionRole.Arn
+      Code: { S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey }
+      Environment:
+        Variables:
+          SITE: !Ref Site
+          SIGNING_KEY_ID: !Ref SigningKey
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: third-strike-irs-watch-scheduler
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition: { StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId } }
+      Policies:
+        - PolicyName: invoke
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: StartWatch
+                Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: [!GetAtt WatchFunction.Arn, !Sub "${WatchFunction.Arn}:*"]
+
+  ScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: third-strike-watch
+
+  WeeklySchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: third-strike-irs-watch
+      GroupName: !Ref ScheduleGroup
+      ScheduleExpression: cron(17 13 ? * MON *)
+      ScheduleExpressionTimezone: UTC
+      FlexibleTimeWindow: { Mode: "OFF" }
+      State: ENABLED
+      Target:
+        Arn: !GetAtt WatchFunction.Arn
+        RoleArn: !GetAtt SchedulerRole.Arn
+        RetryPolicy: { MaximumRetryAttempts: 2, MaximumEventAgeInSeconds: 3600 }
+
+Outputs:
+  SigningKeyId:
+    Description: Set as SIGNING_KEY_ID on the site (aws amplifygen3 var set SIGNING_KEY_ID <id> -e preview -e production)
+    Value: !Ref SigningKey

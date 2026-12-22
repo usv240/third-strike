@@ -159,6 +159,22 @@ export function openapi(server: string) {
       "/api/v1/releases/latest": {
         get: { summary: "Which IRS files the data comes from, and the sealed ledger", ...keyed, responses: { 200: ok({ type: "object" }), 401: err, 429: err } },
       },
+      "/api/v1/signing-key": {
+        get: {
+          summary: "The public key that signs result cards and the IRS watch report (ECDSA P-256, held in AWS KMS). No key needed.",
+          security: [],
+          responses: {
+            200: ok({
+              type: "object",
+              properties: {
+                key_id: { type: "string" }, algorithm: { type: "string" }, curve: { type: "string" },
+                signature_encoding: { type: "string" }, spki_der_base64: { type: "string" }, pem: { type: "string" },
+              },
+            }),
+            503: err,
+          },
+        },
+      },
       "/api/v1/rules": {
         get: { summary: "The rules, machine-readable", ...keyed, responses: { 200: ok({ type: "object" }), 401: err, 429: err } },
       },

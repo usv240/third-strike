@@ -6,7 +6,7 @@ import { query } from "./db";
 // full; every other state carries the groups pipeline/build_national.py keeps.
 
 export type StateLoad = { state: string; scope: "full" | "part"; groups: number; in_irs_file: number };
-export type Coverage = { full: StateLoad[]; part: StateLoad[]; partGroups: number; total: number };
+export type Coverage = { full: StateLoad[]; part: StateLoad[]; partGroups: number; total: number; partAsOf: string | null };
 
 /** The rule for the states loaded in part, in one sentence for pages and API replies. */
 export const PART_RULE =
@@ -15,13 +15,18 @@ export const PART_RULE =
 export function coverage(): Promise<Coverage> {
   return unstable_cache(
     async () => {
-      const rows = await query<{ state: string; scope: "full" | "part"; groups: number; in_irs_file: number }>(
-        `select state, scope, groups, in_irs_file from public.state_load order by state`,
+      const rows = await query<{ state: string; scope: "full" | "part"; groups: number; in_irs_file: number; as_of: string }>(
+        `select state, scope, groups, in_irs_file, as_of::text as as_of from public.state_load order by state`,
       );
       const full = rows.filter((r) => r.scope === "full");
-      const part = rows.filter((r) => r.scope === "part");
-      const partGroups = part.reduce((n, r) => n + r.groups, 0);
-      return { full, part, partGroups, total: partGroups + full.reduce((n, r) => n + r.groups, 0) };
+      // "XX" holds the few rows the IRS file gives no state; they count as groups, not as a state.
+      const loose = rows.filter((r) => r.scope === "part" && r.state === "XX");
+      const part = rows.filter((r) => r.scope === "part" && r.state !== "XX");
+      const partGroups = [...part, ...loose].reduce((n, r) => n + r.groups, 0);
+      // The date of the national files behind the states loaded in part: the oldest, so a newer IRS posting always shows.
+      const partAsOf = part.map((r) => r.as_of).sort()[0] ?? null;
+      const strip = ({ as_of: _a, ...r }: (typeof rows)[number]): StateLoad => r;
+      return { full: full.map(strip), part: part.map(strip), partGroups, total: partGroups + full.reduce((n, r) => n + r.groups, 0), partAsOf };
     },
     ["state-coverage"],
     { tags: ["release"] },
@@ -33,7 +38,7 @@ export async function stateLoad(state: string): Promise<StateLoad | null> {
   return [...c.full, ...c.part].find((r) => r.state === state.toUpperCase()) ?? null;
 }
 
-/** "Every Georgia group, and 202,269 groups in 58 more states and territories: ..." */
+/** "Every Georgia group, and 202,269 groups in 58 more states and territories: ..." (the count includes the few with no state). */
 export function coverageLine(c: Coverage): string {
   if (!c.part.length) return "Every Georgia group is loaded.";
   return `Every Georgia group, and ${c.partGroups.toLocaleString("en-US")} groups in ${c.part.length} more states and territories: the ${PART_RULE}.`;

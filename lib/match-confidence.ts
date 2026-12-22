@@ -93,6 +93,11 @@ export function confidenceFor(best: Candidate, second: Candidate | undefined, in
   // The gap to the runner-up is measured on the names too, so a matching city cannot widen it into "high".
   const gap = second ? nameScore - (second.score - second.cityBonus) : 1;
   if (sameName && cityOk && gap > 0.05) return "high";
+  // 4. Twins: when the runner-up carries exactly the same name, the typed city is what tells them apart. The exact name in
+  //    the one city typed is a match; the same name in two groups of that city still goes to the pick step.
+  const typedCity = input.city?.trim().toLowerCase();
+  const secondSame = !!second && [second.display_name, second.name, second.sort_name].some((n) => n && normName(n) === normName(typed));
+  if (sameName && typedCity && cityOk && secondSame && (second!.city ?? "").trim().toLowerCase() !== typedCity) return "high";
   if (nameScore >= 0.6 && cityOk && gap >= 0.15 && kind === "ok") return "high";
   if (nameScore >= 0.4) return "medium";
   return "low";

@@ -162,7 +162,7 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
 - The four national IRS files (`eo1.csv` to `eo4.csv`, posted December 7) hold 1,990,063 rows; their Georgia rows match
   `eo_ga.csv` exactly. `pipeline/build_national.py` keeps, outside Georgia, the school groups (NTEE B94 or the school name
   test the district builder uses), the youth leagues and every group with two years missing or past its last day: 202,269
-  groups in 59 states and territories, written as four SQL parts of about 12 MB. Each state adds a row to the new
+  groups in 58 states and territories (and 138 the file gives no state), written as four SQL parts of about 12 MB. Each state adds a row to the new
   `public.state_load` table, so the stats API and the pages say how much of a state is loaded.
 - A new migration (`state_load_and_signed_cards`) adds `state_load`, `signed_card` and `irs_watch_run`, each with row level
   security and no grants, and a trigger that keeps signed cards and watch runs as written. Applied on preview, then on

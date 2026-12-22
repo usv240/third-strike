@@ -99,7 +99,8 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
     if (!top) return setMsg(NONE);
     // Several groups can share a name (a Lincoln Elementary PTA in many states), so a twin keeps the list open.
     const name = (h: Hit) => h.display_name.trim().toLowerCase();
-    const twin = res.slice(1).some((h) => name(h) === name(top));
+    // A twin counts only when it matched as well as the top one: once the city is typed, only that city's group matches every word.
+    const twin = res.slice(1).some((h) => h.matched === top.matched && name(h) === name(top));
     const clear =
       top.matched === "ein" ||
       !twin && (

@@ -1,6 +1,8 @@
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHash, createPublicKey, generateKeyPairSync, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { derToRaw } from "@/components/verify/VerifyInBrowser";
+import { KEY_FINGERPRINT } from "@/lib/key-fingerprint";
 
 // /verify checks a KMS signature in the browser. KMS returns ECDSA signatures DER-encoded and WebCrypto takes r and s
 // side by side, so the conversion has to be exact for every signature, including the ones whose r or s is short.
@@ -24,5 +26,12 @@ describe("signed card check in the browser", () => {
     }
     // With 200 signatures, some r or s values have a leading zero byte, so the short path was exercised.
     expect(short).toBeGreaterThan(0);
+  });
+});
+
+describe("the published signing key", () => {
+  it("has the fingerprint the browser check expects", () => {
+    const der = createPublicKey(readFileSync("public-key/third-strike-signing.pem", "utf8")).export({ format: "der", type: "spki" });
+    expect(createHash("sha256").update(der).digest("hex")).toBe(KEY_FINGERPRINT);
   });
 });

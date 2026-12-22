@@ -53,4 +53,11 @@ describe("list matching confidence", () => {
   it("measures the gap on the names, so the city cannot widen it", () => {
     expect(confidenceFor(cand("Riverside Youth Football League", 0.85, 0.25), cand("Riverside Football League", 0.62), { name: "Riverside Youth Football", city: "Macon" })).toBe("medium");
   });
+  it("tells twins apart by the typed city: exact name in the one city typed is a match (audit 13, gap 245)", () => {
+    const here = cand("Lincoln Elementary PTA", 1.25, 0.25, "Fresno");
+    const there = cand("Lincoln Elementary PTA", 1.0, 0, "Stockton");
+    expect(confidenceFor(here, there, { name: "Lincoln Elementary PTA", city: "Fresno" })).toBe("high");
+    expect(confidenceFor(here, cand("Lincoln Elementary PTA", 1.25, 0.25, "Fresno"), { name: "Lincoln Elementary PTA", city: "Fresno" })).not.toBe("high");
+    expect(confidenceFor(cand("Lincoln Elementary PTA", 1.0, 0, "Stockton"), cand("Lincoln Elementary PTA", 1.0, 0, "Fresno"), { name: "Lincoln Elementary PTA" })).not.toBe("high");
+  });
 });

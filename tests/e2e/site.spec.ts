@@ -23,6 +23,15 @@ test("Enter on a name with no clear match keeps the list open instead of opening
   await expect(page).toHaveURL(/\/check$/);
 });
 
+test("adding the city to a shared name opens that city's group (audit 13, gap 244)", async ({ page }) => {
+  await page.goto("/check");
+  await page.waitForLoadState("networkidle");
+  const box = page.getByRole("combobox", { name: /name, school or EIN/ });
+  await box.fill("Lincoln Elementary PTA Aberdeen");
+  await box.press("Enter");
+  await expect(page).toHaveURL(/\/org\/46-?0398062/);
+});
+
 test("Enter on a clear name opens that group", async ({ page }) => {
   await page.goto("/check");
   await page.waitForLoadState("networkidle");
@@ -330,6 +339,7 @@ test("a signed copy of a card is checked in the browser against the KMS public k
   await expect(page).toHaveURL(/\/verify\/[0-9a-f]{64}$/);
   await expect(page.locator("[data-verify]")).toHaveAttribute("data-verify", "good", { timeout: 15000 });
   await expect(page.locator(".verify-lines")).toContainText("third-strike-card v1");
+  await expect(page.locator("[data-verify]")).toContainText("matches the copy in the public repository");
 });
 
 test("the IRS watch takes only a report signed with the site's key", async ({ page }) => {

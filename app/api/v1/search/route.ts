@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   if (!Number.isInteger(limit) || limit < 1 || limit > 25) return apiError(400, "bad_request", "limit must be a whole number from 1 to 25.");
   if (state && !/^[A-Z]{2}$/.test(state)) return apiError(400, "bad_request", "state must be a two-letter code, such as GA.");
   try {
-    const hits = (await searchOrgs(q, 25)).filter((h) => !state || h.state === state).slice(0, limit);
+    const hits = (await searchOrgs(q, 25, state || null)).slice(0, limit);
     const orgs = (await Promise.all(hits.map((h) => getOrg(h.ein)))).filter((o) => o !== null);
     const site = siteOrigin(req);
     return apiJson({ query: q, results: orgs.map((o) => toApiOrg(o, site)) }, caller, orgs[0] ? releaseId(orgs[0].as_of) : undefined);

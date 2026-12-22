@@ -103,6 +103,16 @@ async function lastFollow(): Promise<Follow | null> {
   }
 }
 
+/** The four national files behind the other states, against the date they were loaded from. */
+function nationalLine(files: { name: string; posted_on: string | null }[], loadedAsOf: string): string {
+  const read = files.filter((f) => f.posted_on);
+  if (!read.length) return "";
+  const newer = read.filter((f) => f.posted_on! > loadedAsOf);
+  return newer.length
+    ? `The national files for the other states: ${newer.length} of ${files.length} posted after the ${longDate(loadedAsOf)} load (${newer.map((f) => longDate(f.posted_on!)).join(", ")}), to rebuild with pipeline/build_national.py. `
+    : `The national files for the other states: all ${read.length} read, none posted after the ${longDate(loadedAsOf)} load. `;
+}
+
 export default async function StatusPage() {
   const [rel, counts, l, g, gh, ci, follow, cov, aws] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
@@ -157,13 +167,16 @@ export default async function StatusPage() {
                   {!watch
                     ? "A scheduled job compares the IRS posting dates with the files loaded here."
                     : waiting.length === 0
-                      ? "The loaded files are the newest the IRS has posted."
+                      ? "The loaded files are the newest the IRS has posted. "
                       : `Newer on IRS.gov: ${waiting.map((f) => `${f.name}, posted ${longDate(f.posted_on)}`).join("; ")}. `}
                   {watch?.rebuild
                     ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found at least ${changed.toLocaleString()} groups whose status changes, to load next. `
                     : null}
                   {onAws
                     ? "Run on AWS Lambda, started by Amazon EventBridge Scheduler every Monday; the report is signed with the site's AWS KMS key and stored only after the signature checks out. "
+                    : null}
+                  {onAws && aws.watch.national_files?.length && cov?.partAsOf
+                    ? nationalLine(aws.watch.national_files, cov.partAsOf)
                     : null}
                   {gh?.sql_rule?.ok && gh.sql_rule.rows
                     ? `On the last rebuild, loaded into a clean database, the rule written in SQL agreed with the Python pipeline on every row: all ${(gh.sql_rule.rows - 1).toLocaleString()} groups and the made-up sample. `

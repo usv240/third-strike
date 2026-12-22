@@ -36,7 +36,7 @@ const SERVICES = [
   },
   {
     name: "Amplify managed Postgres",
-    does: "Holds 265,584 groups from the IRS files: every Georgia group, and in 59 more states and territories the school parent groups, booster clubs, youth leagues and every group with two years missing or past its last day. Full-text and trigram search finds a misspelled name in milliseconds. Migrations live in the repository and run on every deploy, and a table of loaded states lets every count say how much of a state it covers.",
+    does: "Holds 265,584 groups from the IRS files: every Georgia group, and in 58 more states and territories the school parent groups, booster clubs, youth leagues and every group with two years missing or past its last day. Full-text and trigram search finds a misspelled name in milliseconds. Migrations live in the repository and run on every deploy, and a table of loaded states lets every count say how much of a state it covers.",
     why: "Every table is closed to the browser. The site's server is the only door, through @aws-amplifygen3/db-js, and every query is parameterised.",
     see: [{ href: "/check", label: "Search a name" }],
   },
@@ -66,8 +66,8 @@ const SERVICES = [
   },
   {
     name: "AWS Lambda and Amazon EventBridge Scheduler (the IRS watch)",
-    does: "Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the dates on the IRS files for Georgia and the four national parts, rebuilds Georgia when a newer file is posted and checks every rebuilt row against the rule written in SQL. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run and shows it on Status.",
-    why: "The watch runs on AWS with two retries and a role that may only write its own logs and sign; GitHub Actions runs the same check as a second runner, and Status shows whichever reported last.",
+    does: "Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the posting dates of the three Georgia files and the four national files. When a Georgia file is newer, it rebuilds every Georgia group with the same pipeline and holds the rebuild to the live site's counts and a sample of its rows. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run; Status compares the national dates with the day those states were loaded. The resources are written down in infra/irs-watch/template.yaml.",
+    why: "The watch runs on AWS with two retries and a role that may only write its own logs and sign. GitHub Actions runs the same check as a second runner and goes one step further: it loads each rebuild into a clean Postgres where the rule written in SQL checks every row. Status shows whichever reported last.",
     see: [{ href: "/status", label: "The latest run on Status" }],
   },
   {
@@ -104,7 +104,7 @@ export default function StackPage() {
         <div className="shots">
           <figure className="shot shot-wide" data-ui data-reveal>
             <Image src="/shots/search.jpg" alt="The search page with results for a misspelled group name" width={2976} height={1582} sizes="(min-width: 1100px) 900px, 100vw" />
-            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 265,584 groups in 60 states and territories.</figcaption>
+            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 265,584 groups in 59 states and territories.</figcaption>
           </figure>
           <figure className="shot" data-ui data-reveal>
             <Image src="/shots/carbon-card.jpg" alt="A group's result card in white, canary and pink copies" width={936} height={939} sizes="(min-width: 720px) 440px, 100vw" />
@@ -198,7 +198,9 @@ export default function StackPage() {
         </div>
         <p>
           <strong>A normal month.</strong> $0.00 for Amplify on the free plan. On Bedrock, 30 new second opinions a day comes to
-          about $1 a month, since each answer is stored and a repeat visit costs nothing.
+          about $1 a month, since each answer is stored and a repeat visit costs nothing. From December 22, the AWS KMS signing key
+          costs $1.00 a month, plus $0.15 for every 10,000 signatures. The weekly Lambda run (about 4 seconds) and its four
+          schedules a month sit inside the AWS free tier.
         </p>
         <p className="t-small muted">Bedrock figures are summed from the tokens the site logs for every call.</p>
       </ReadSection>

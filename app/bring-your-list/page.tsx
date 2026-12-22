@@ -7,7 +7,7 @@ import { PRESET_META } from "@/lib/presets";
 
 export const metadata: Metadata = {
   title: "Check a whole list",
-  description: "Check a district's PTAs, a league's teams or a council's clubs at once. Your file is read on your device; only names and EINs are looked up.",
+  description: "Check a district's PTAs, a league's teams or a council's clubs at once. Your file is read on your device; only names, cities, states and EINs are looked up.",
 };
 
 export default function BringYourListPage() {
@@ -29,7 +29,7 @@ export default function BringYourListPage() {
           <ul className="list-notes">
             <li>Every Georgia group is loaded. In other states the school groups, booster clubs, youth leagues and every group close to its date are loaded, so a PTA or league list from any state works.</li>
             <li>A school district can start from its ZIP codes instead: <Link href="/for-districts">For school districts</Link> gathers every PTA and booster there.</li>
-            <li>An EIN always gives an exact match. A name alone may need a quick pick between groups with similar names.</li>
+            <li>An EIN always gives an exact match. A name alone may need a quick pick between groups with similar names; a City and a State column settle most of those, since many states have a Lincoln Elementary PTA.</li>
             <li>The IRS files run a few weeks behind, so a group that filed recently may still show a missing year.</li>
             <li>Bigger lists, or a nightly check from your own system, fit the <Link href="/developers">API</Link>: up to 500 groups a call.</li>
             <li>Please contact groups gently, and keep lists of groups with missing years private.</li>

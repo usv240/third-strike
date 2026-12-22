@@ -3,6 +3,7 @@ import { apiError, authenticate, parseEin, preflight, releaseId, siteOrigin, toA
 import { meaning, verdictWords } from "@/lib/explain";
 import { longDate } from "@/lib/format";
 import { matchList } from "@/lib/match";
+import { normName } from "@/lib/match-confidence";
 import { getOrg, searchOrgs, type Org } from "@/lib/org";
 import { LEDGER, latestRelease } from "@/lib/release";
 
@@ -20,13 +21,14 @@ const TOOLS = [
   {
     name: "check_group",
     title: "Check a group",
-    description: `Where one small nonprofit stands with its yearly IRS form: status, missing years, the date to file by, and a link to its page. Give an EIN, or a name with an optional state. ${KIND}`,
+    description: `Where one small nonprofit stands with its yearly IRS form: status, missing years, the date to file by, and a link to its page. Give an EIN, or a name with an optional city and state. ${KIND}`,
     inputSchema: {
       type: "object",
       properties: {
         ein: { type: ["string", "number"], description: "9-digit EIN, with or without the dash or a leading 'EIN', as text or a number, or 'sample'" },
         name: { type: "string", description: "The group's name, as on its bank account or school site" },
         state: { type: "string", description: "Two-letter state code, such as GA" },
+        city: { type: "string", description: "The city, which tells apart groups that share a name" },
       },
     },
   },
@@ -95,7 +97,7 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
     if (q.length < 2) return { isError: true, content: [{ type: "text", text: "query needs at least 2 characters." }] };
     const limit = Math.min(10, Math.max(1, Number(args.limit ?? 10) || 10));
     const st = typeof args.state === "string" ? args.state.toUpperCase() : null;
-    const hits = (await searchOrgs(q, 25)).filter((h) => !st || h.state === st).slice(0, limit);
+    const hits = (await searchOrgs(q, 25, st || null)).slice(0, limit);
     const orgs = (await Promise.all(hits.map((h) => getOrg(h.ein)))).filter((o): o is Org => o !== null);
     const results = orgs.map((o) => toApiOrg(o, site));
     const t = results.length
@@ -114,10 +116,21 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
     }
     const nm = typeof args.name === "string" ? args.name.trim() : "";
     if (nm.length < 2) return { isError: true, content: [{ type: "text", text: "Give an ein, or a name of at least 2 characters." }] };
-    const [r] = await matchList([{ name: nm, state: typeof args.state === "string" ? args.state : null }]);
+    const st = typeof args.state === "string" && /^[a-z]{2}$/i.test(args.state.trim()) ? args.state.trim().toUpperCase() : null;
+    const [r] = await matchList([{ name: nm, city: typeof args.city === "string" ? args.city : null, state: st }]);
     if (!r.match && !r.candidates.length) return text("No group matched that name. Try the school's name on its own, or the EIN.");
     const cands = r.candidates.filter((c) => c.ein !== r.match?.ein).slice(0, 3).map((c) => toApiOrg(c, site));
-    const list = cands.map((c) => `${c.name}, ${c.city ?? ""} (EIN ${c.ein})`).join("; ");
+    const list = cands.map((c) => `${c.name}, ${[c.city, c.state].filter(Boolean).join(", ")} (EIN ${c.ein})`).join("; ");
+    // Groups that share the name exactly are named as several groups, never one of them as the likely match.
+    const twins = r.match && !(r.confidence === "high" || r.confidence === "exact")
+      ? r.candidates.filter((c) => normName(c.display_name) === normName(r.match!.display_name)).length : 0;
+    if (twins > 1) {
+      const all = r.candidates.slice(0, 4).map((c) => toApiOrg(c, site));
+      return text(
+        `Several groups share this name (${twins} or more): ${all.map((c) => `${c.name}, ${[c.city, c.state].filter(Boolean).join(", ")} (EIN ${c.ein})`).join("; ")}. Ask which city it is in, then call check_group again with the city and state, or with the EIN.`,
+        { match: null, confidence: "low", candidates: all },
+      );
+    }
     // With no clear match, the reply says so and counts what is close; with one, it lists the others after the summary.
     // A medium match is named as a likely match to confirm, never answered as if it were certain.
     const sure = r.confidence === "high" || r.confidence === "exact";

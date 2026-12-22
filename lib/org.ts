@@ -80,7 +80,9 @@ export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "st
 };
 
 /** Forgiving search: full text first, then trigram similarity on the display name. */
-export async function searchOrgs(raw: string, limit = 12): Promise<SearchHit[]> {
+/** Finds groups by name or EIN. A state, when given, narrows inside the query, so a common name in one state is not
+ * crowded out of the first page by the same words elsewhere. */
+export async function searchOrgs(raw: string, limit = 12, state: string | null = null): Promise<SearchHit[]> {
   const q = raw.trim().slice(0, 120);
   if (!q) return [];
   const digits = q.replace(/[^0-9]/g, "");
@@ -102,13 +104,14 @@ export async function searchOrgs(raw: string, limit = 12): Promise<SearchHit[]> 
             case when o.search @@ q.ts then 'words' else 'close' end as matched,
             round(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t)::numeric, 2)::float8 as sim
      from public.org o, q
-     where o.search @@ q.ts
-        or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t
+     where (o.search @@ q.ts
+        or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t)
+       and ($3::text is null or o.state = $3)
      order by (o.search @@ q.ts) desc,
               extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) desc,
               o.missing desc
      limit $2`,
-    [norm, limit],
+    [norm, limit, state && /^[A-Z]{2}$/.test(state) ? state : null],
   );
 }
 

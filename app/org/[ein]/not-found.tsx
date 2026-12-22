@@ -13,9 +13,10 @@ export default async function OrgNotFound() {
       <p className="t-lead mt-6 measure">
         We looked for <MissingEin /> in the IRS files{rel ? ` dated ${longDate(rel.as_of)}` : ""}. Every Georgia group is
         loaded{cov?.part.length ? <>, and in {cov.part.length} more states and territories the {PART_RULE}</> : null}. A group
-        outside that list has at most one year missing, or needs no yearly form. Any group can{" "}
-        <Link href="/check#any-state">work out its date from two answers</Link>, and look itself up on the{" "}
-        <a href="https://apps.irs.gov/app/eos/" rel="noopener">IRS Tax Exempt Organization Search</a>.
+        outside that list has at most one year missing, needs no yearly form, or lost its status before the years this site
+        covers. Any group can <Link href="/check#any-state">work out its date from two answers</Link>, and look itself up on
+        the <a href="https://apps.irs.gov/app/eos/" rel="noopener">IRS Tax Exempt Organization Search</a>, where a cancellation
+        of any year is listed under &ldquo;Automatic Revocation of Exemption&rdquo;.
       </p>
       <p className="mt-4 measure">Search by the group&apos;s name, its school, its city or its EIN:</p>
       <div className="mt-6"><SearchBox /></div>
