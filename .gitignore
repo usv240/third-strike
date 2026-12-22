@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+# The one exception: the public half of the card-signing key, published on purpose (no private key is ever stored).
+!public-key/third-strike-signing.pem
 
 # debug
 npm-debug.log*
