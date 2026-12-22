@@ -198,3 +198,8 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   filled in from the same card copy (`lib/share.ts`). Phones open their own share sheet; elsewhere a menu offers a text
   message, an email or a copy, with the message shown first. The button count under the card stays the same. Two unit
   tests and one browser test (132 unit tests in all).
+- A baseline on /proof ("Against the usual rule", `pipeline/analysis/baseline_naive.py`). On the same archived Georgia
+  files (re-downloaded from the Wayback Machine; the published 1,926 of 2,570 and 1,661 of 2,261 reproduced exactly), the
+  rule as it is usually told, three years after the last tax year filed, flags 1,080 of 2,570 and 841 of 2,261 and never
+  the right day: a median of 135 days early. Rule A alone flags 1,150; rule B for never-filed groups brings it to 1,926.
+  Stacked tables on phones now keep the same inset on every card.

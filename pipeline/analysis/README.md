@@ -31,6 +31,7 @@ The national scripts (`national_today.py`, `national_recall.py`, `reach_income.p
 | Cancelled groups with no yearly form ever on record | `neverfiled.py <data>` |
 | New groups filing a first form within the year (pilot baseline) | `newbase.py`, `newgroups.py <data>` (rule B on the site is the `back=0` line) |
 | Same-window baseline for the pilot | `baseline.py <data>` |
+| Against simpler rules: the usual "three years" rule and rule A alone (/proof, Against the usual rule) | `baseline_naive.py <data>` |
 | Group exemption and Form 990 filers filing in time (second-opinion facts) | `groupexempt.py <data>`, `factlift.py <data>` |
 | "Groups like yours" peer rates on the group page | `peers.py <data>`, `peers_counts.py <data>` |
 | Form 8868 extensions | `extension_check.py <root>` |

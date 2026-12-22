@@ -515,8 +515,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 @media (max-width: 719px) {
   .stack-table thead { display: none; }
   .stack-table, .stack-table tbody, .stack-table tr, .stack-table th, .stack-table td { display: block; width: 100%; }
-  .stack-table tr { padding: 12px 0; }
-  .stack-table tr:nth-child(odd) { background: var(--paper-2); padding-inline: 12px; }
+  /* Every card keeps the same inset, striped or not, so the labels line up down the list. */
+  .stack-table tr { padding: 12px; }
+  .stack-table tr:nth-child(odd) { background: var(--paper-2); }
   .stack-table td::before { content: attr(data-label) ": "; font-weight: 900; }
 }
 .read-text .diagram-dues { list-style: none; padding-left: 0; display: block; }

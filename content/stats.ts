@@ -22,6 +22,13 @@ export const STATS = {
     { snapshot: "November 2024", window: "to November 15, 2025", revoked: 2570, caught: 1926, flaggedA: 2000, revokedA: 1152, onDateA: 1146, filedA: 612, flaggedB: 1042, revokedB: 776, onDateB: 775 },
     { snapshot: "November 2025", window: "to October 15, 2026", revoked: 2261, caught: 1661, flaggedA: 1628, revokedA: 897, onDateA: 896, filedA: 486, flaggedB: 980, revokedB: 765, onDateB: 765 },
   ],
+  // baseline_naive.py: the same replay with simpler rules. "Usual rule": a group is cancelled three years after the end of
+  // the last tax year it filed for; never-filed groups are not flagged. gapDays is the median days from the rule's day to
+  // the real cancellation (positive: the rule's day comes first).
+  baselines: [
+    { snapshot: "November 2024", revoked: 2570, site: { caught: 1926, exact: 1919, of: 1926 }, ruleA: { caught: 1150 }, usual: { caught: 1080, exact: 0, gapDays: 135 } },
+    { snapshot: "November 2025", revoked: 2261, site: { caught: 1661, exact: 1660, of: 1661 }, ruleA: { caught: 897 }, usual: { caught: 841, exact: 0, gapDays: 135 } },
+  ],
   // backtest.py "missed breakdown", after rules A and B: why the rest of the cancelled groups were not flagged.
   misses: [
     { snapshot: "November 2024", missed: 644, notInFile: 265, newGroupsUnflagged: 369, other: 10 },

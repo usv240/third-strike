@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 const TOC = [
   { id: "figures", label: "Headline figures" },
   { id: "how", label: "How the test worked" },
+  { id: "baseline", label: "Against the usual rule" },
   { id: "try", label: "Try it yourself" },
   { id: "missed", label: "What it missed" },
   { id: "cases", label: "Two past cases" },
@@ -104,6 +105,51 @@ export default function ProofPage() {
           </div>
           <ProofBars />
         </div>
+      </ReadSection>
+
+      <ReadSection id="baseline" title="Against the usual rule" info={<InfoButton id="proof.baseline" />} wide>
+        <p className="measure">
+          The rule is usually told as &ldquo;three years without a filing and the status is gone&rdquo;. We ran that too, on the same
+          files and the same windows: a group is cancelled three years after the end of the last tax year it filed for.
+        </p>
+        <div className="table-scroll mt-6" data-ui="">
+          <table className="table stack-table">
+            <thead>
+              <tr><th scope="col">Test</th><th scope="col">Rule</th><th scope="col">Cancelled groups flagged in advance</th><th scope="col">Flagged on the exact day</th></tr>
+            </thead>
+            <tbody>
+              {STATS.baselines.flatMap((b) => [
+                <tr key={`${b.snapshot}-site`}>
+                  <td data-label="Test">{b.snapshot}</td>
+                  <td data-label="Rule"><strong>Third Strike</strong></td>
+                  <td data-label="Flagged in advance" className="tnum"><strong>{fmt(b.site.caught)} of {fmt(b.revoked)} ({pct(b.site.caught, b.revoked)}%)</strong></td>
+                  <td data-label="Exact day" className="tnum"><strong>{fmt(b.site.exact)} of {fmt(b.site.of)}</strong></td>
+                </tr>,
+                <tr key={`${b.snapshot}-usual`}>
+                  <td data-label="Test">{b.snapshot}</td>
+                  <td data-label="Rule">The usual rule</td>
+                  <td data-label="Flagged in advance" className="tnum">{fmt(b.usual.caught)} of {fmt(b.revoked)} ({pct(b.usual.caught, b.revoked)}%)</td>
+                  <td data-label="Exact day" className="tnum">{b.usual.exact} of {fmt(b.usual.caught)}</td>
+                </tr>,
+              ])}
+            </tbody>
+          </table>
+        </div>
+        <div className="grid gap-4 measure mt-6">
+          <p>
+            The usual rule never lands on the day. Its day comes a median of {STATS.baselines[0].usual.gapDays} days before the real
+            one, because each yearly form is due on the 15th day of the fifth month after the tax year ends. A treasurer going by it
+            would think the group was already cancelled while it could still file.
+          </p>
+          <p>
+            It also has no answer for groups that never filed. Third Strike&apos;s rule A alone, for groups that have filed before,
+            flags {fmt(STATS.baselines[0].ruleA.caught)}; rule B for never-filed groups brings it to {fmt(STATS.baselines[0].site.caught)}.
+          </p>
+        </div>
+        <p className="t-small muted measure mt-6">
+          From <code>pipeline/analysis/baseline_naive.py</code>, on the same archived IRS files as the figures above. It counts
+          each Georgia revocation record once, so its exact-day share differs a little from the headline figure.
+        </p>
       </ReadSection>
 
       <ReadSection id="try" title="Try it yourself" info={<InfoButton id="proof.try" />} wide>

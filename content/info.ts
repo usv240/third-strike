@@ -58,6 +58,11 @@ export const INFO = {
   "stat.never-filed-share": { title: "Never filed", what: "Of the Georgia groups that had to file and were cancelled within a year of each test date, the share with no yearly form on record at all." },
   "proof.recall": { title: "Caught in advance", what: "Of the groups later cancelled, the share Third Strike had flagged ahead of time.", why: "It shows how many cancellations a reminder could have reached in time." },
   "proof.precision": { title: "Flagged, then cancelled", what: "Of all the groups Third Strike flagged, the share the IRS later cancelled. Most of the rest filed in time.", why: "It shows that most flagged groups still have time to act." },
+  "proof.baseline": {
+    title: "Against the usual rule",
+    what: "The same past IRS files, run through the rule as it is usually told: three years after the last tax year filed. Third Strike flags far more of the groups later cancelled, and names the day the IRS actually used.",
+    why: "A figure means more beside what a simpler method would have done.",
+  },
   "proof.exact-date": { title: "Exact date", what: "Of the flagged groups later cancelled, the share cancelled on the date we predicted." },
   "proof.filed-in-time": { title: "Filed in time", what: "Flagged groups that filed before the date and kept their status." },
   "proof.ledger": { title: "Prediction ledger", what: "Every predicted date, published before it resolves, with a public timestamp anyone can check.", why: "Publishing dates before they happen means the results can be checked, not just claimed." },

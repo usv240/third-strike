@@ -43,6 +43,7 @@ We ran the rules on the Georgia IRS files as they stood in November 2024 and Nov
 
 - **75%** of the Georgia groups later cancelled were flagged in advance (1,926 of 2,570, 2024 test; 73% in 2025). [`backtest_ab.py`](pipeline/analysis/backtest_ab.py) prints every figure here.
 - **99.8%** of the flagged cancellations fell on the exact day predicted (3,582 of 3,590, both tests together). The 3,590 counts 1,928 for 2024, two more than the 1,926 above: two Georgia groups were cancelled under a revocation record that names another state, so they sit outside the 2,570.
+- **Against the usual rule.** The rule as people usually tell it ("three years after the last tax year filed") flags 42% of the same cancellations (1,080 of 2,570) and never names the right day: its day comes a median of 135 days early, so a treasurer going by it would think the group was already cancelled while it could still file. [`baseline_naive.py`](pipeline/analysis/baseline_naive.py).
 - **31%** of groups with two missing years filed in time and kept their status (612 of 2,000, 2024 test). The rest is the gap a reminder can close.
 
 **Who it reaches today.** 2,193 Georgia school parent groups and booster clubs file a yearly form. 619 of them (28%) have a form missing or have lost their status: 443 with one year missing, 112 with two, 64 cancelled or past the third date ([`scripts/school-count.mjs`](scripts/school-count.mjs), IRS file of December 8, 2026).
