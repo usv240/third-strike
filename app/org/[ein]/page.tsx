@@ -18,6 +18,7 @@ import { PEERS, peerKey } from "@/content/peers";
 import { meaning, verdictWords } from "@/lib/explain";
 import { SAMPLE_EIN, longDate, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
+import { shareMessage } from "@/lib/share";
 import { masterFileUrl } from "@/lib/coverage";
 import { factSheet } from "@/lib/facts";
 import { factsHash } from "@/lib/ai/debate";
@@ -73,7 +74,12 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
       <div className="wrap grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
         <div className="lg:sticky lg:top-8 self-start min-w-0">
           <CarbonCard org={org} />
-          <OrgActions icsHref={icsHref} reportHref={`/about?ein=${slugFor(org.ein)}&kind=wrong_date#feedback`} ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} />
+          <OrgActions
+            icsHref={icsHref}
+            reportHref={`/about?ein=${slugFor(org.ein)}&kind=wrong_date#feedback`}
+            ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)}
+            share={shareMessage(org, `${site}/org/${slugFor(org.ein)}`)}
+          />
           {qr && (
             <div className="print-only print-qr">
               <div className="print-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />

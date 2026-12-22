@@ -174,8 +174,18 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .info-pop h3 { font-weight: 900; font-size: 16px; margin: 0 0 4px; }
 .info-pop p { margin: 0; }
 .info-pop .why { margin-top: 8px; color: var(--paper-3); }
-:root[data-theme="dark"] .info-pop .why { color: #3d4366; }
+:root[data-theme="dark"] .info-pop .why, :root[data-theme="dark"] .share-preview { color: #3d4366; }
 .info-pop a { color: inherit; text-decoration: underline; display: inline-block; margin-top: 8px; }
+/* "Send to the treasurer": a menu floats, so it may cast the one shadow. */
+.share-pop {
+  width: min(360px, calc(100vw - 32px)); background: var(--ink); color: var(--paper); padding: 8px 0; z-index: 60; outline: 0;
+  box-shadow: 0 12px 32px rgb(17 21 43 / 0.24);
+  transform-origin: var(--transform-origin); transition: opacity var(--dur-tip) var(--ease-out), transform var(--dur-tip) var(--ease-out);
+}
+.share-pop[data-starting-style], .share-pop[data-ending-style] { opacity: 0; transform: scale(0.97); }
+.share-preview { margin: 0; padding: 8px 16px 12px; font-size: 15px; line-height: 1.45; color: var(--paper-3); }
+.share-item { display: flex; align-items: center; min-height: 48px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 500; color: inherit; text-decoration: none; cursor: pointer; outline: 0; }
+.share-item[data-highlighted] { background: var(--carbon); color: var(--on-carbon); }
 .info-inline { display: none; font-size: var(--step-small); color: var(--ink-2); margin-top: 6px; max-width: 60ch; }
 [data-explain="on"] .info-inline { display: block; }
 .on-colour .info-inline { color: var(--card-ink); }

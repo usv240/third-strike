@@ -194,3 +194,7 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   90 s, 1,882 MB at peak (memory raised to 3,008 MB for headroom), every gate passed, 202,269 groups and every state's
   count equal to the live one, report signed and stored. Its four part hashes match a rebuild on a Windows laptop byte for
   byte. /status now says so. The GitHub runner passes `--national` too. Loading a rebuild stays a reviewed step.
+- "Copy link" under each card is now "Send to the treasurer": the card's status, its date to file by and the page's link,
+  filled in from the same card copy (`lib/share.ts`). Phones open their own share sheet; elsewhere a menu offers a text
+  message, an email or a copy, with the message shown first. The button count under the card stays the same. Two unit
+  tests and one browser test (132 unit tests in all).

@@ -346,3 +346,17 @@ test("the IRS watch takes only a report signed with the site's key", async ({ pa
   const r = await page.request.post("/api/app/irs-watch", { data: { report: JSON.stringify({ checked_at: new Date().toISOString(), files: [] }), signature: "MEUCIQ==" } });
   expect([401, 503]).toContain(r.status());
 });
+
+test("Send to the treasurer fills in the group's status, date and page", async ({ page, isMobile }) => {
+  test.skip(isMobile, "phones open the system share sheet instead of the menu");
+  await page.goto("/org/sample");
+  await page.getByRole("button", { name: "Send to the treasurer", exact: true }).click();
+  const text = page.getByRole("menuitem", { name: "Text message" });
+  await expect(text).toBeVisible();
+  const href = decodeURIComponent((await text.getAttribute("href")) ?? "");
+  expect(href).toContain("2 years missing. File by ");
+  expect(href).toMatch(/The steps and the IRS sources: https?:\/\/[^ ]+\/org\/sample$/);
+  await expect(page.getByRole("menuitem", { name: "Email" })).toHaveAttribute("href", /^mailto:\?subject=/);
+  await page.keyboard.press("Escape");
+  await expect(text).toBeHidden();
+});

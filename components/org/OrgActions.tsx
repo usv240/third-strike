@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import type { ShareMessage } from "@/lib/share";
+import { SendToTreasurer } from "./SendToTreasurer";
 import { SignedCopy } from "./SignedCopy";
 
-export function OrgActions({ icsHref, reportHref, ein }: { icsHref: string | null; reportHref: string; ein: string }) {
-  const [copied, setCopied] = useState(false);
+export function OrgActions({ icsHref, reportHref, ein, share }: { icsHref: string | null; reportHref: string; ein: string; share: ShareMessage }) {
   return (
     <div className="flex flex-wrap gap-3 mt-8 no-print">
       {icsHref ? (
@@ -19,18 +19,8 @@ export function OrgActions({ icsHref, reportHref, ein }: { icsHref: string | nul
         <InfoButton id="print.copy" />
       </span>
       <span className="inline-flex items-center">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={async () => {
-            await navigator.clipboard.writeText(location.href);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1800);
-          }}
-        >
-          <span aria-live="polite">{copied ? "Link copied" : "Copy link"}</span>
-        </button>
-        <InfoButton id="card.copy-link" />
+        <SendToTreasurer share={share} />
+        <InfoButton id="card.send" />
       </span>
       <SignedCopy ein={ein} />
       <p className="report-line">

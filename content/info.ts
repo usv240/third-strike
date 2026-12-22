@@ -81,7 +81,11 @@ export const INFO = {
   "todo.computer": { title: "Use a computer", what: "The IRS asks filers to use a computer, not a phone or tablet, for the e-Postcard." },
   "card.signed": { title: "Signed copy", what: "The card's facts (EIN, name, standing, the last day, the IRS file date and the rule) written as a few plain lines and signed with an ECDSA key held in AWS KMS, whose private half never leaves KMS. The link opens a page where your browser hashes the lines and checks the signature against the site's public key, published at /api/v1/signing-key. Each card is signed once per IRS file.", why: "A treasurer can show the board, the bank or the school a copy that anyone can check, without taking this site's word for it, and see at a glance whether a newer IRS file has changed it." },
   "status.coverage": { title: "Groups loaded", what: "Every Georgia group in the IRS master file, and in every other state and territory the groups the national load keeps: school parent groups and booster clubs (IRS code B94 or the same name test as the district page), youth leagues, and every other group with two years missing or past its last day. A group outside that list has at most one year missing, or needs no yearly form. All rows pass the same date guard in the database.", why: "The free plan's database holds 1 GiB per branch, and all 1.99 million US groups with their search indexes would not fit. These are the groups the date matters for this season." },
-  "card.copy-link": { title: "Copy link", what: "Copies this page's address so you can send it to the group's treasurer." },
+  "card.send": {
+    title: "Send to the treasurer",
+    what: "Fills in a short message with this group's status, the date to file by and this page's link, ready to send by text, WhatsApp or email to whoever files. On a phone it opens the phone's own share sheet.",
+    why: "The IRS writes to the address on file, often a past treasurer's, so the date has to reach whoever files today.",
+  },
   "print.welcome": { title: "Welcome, new treasurer", what: "A one-page sheet for a newly recognised group: its first due date, the steps and the calendar QR code." },
   "close.card": { title: "Check your group", what: "The same search as the top of the page." },
   "band.saved-copy": { title: "Saved copy", what: "The live database is resting, so answers come from this month's saved copy of the same IRS data." },
