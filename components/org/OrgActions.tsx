@@ -2,6 +2,7 @@
 
 import { InfoButton } from "@/components/info/InfoButton";
 import type { ShareMessage } from "@/lib/share";
+import { PrintCopy } from "./PrintCopy";
 import { SendToTreasurer } from "./SendToTreasurer";
 import { SignedCopy } from "./SignedCopy";
 
@@ -15,7 +16,7 @@ export function OrgActions({ icsHref, reportHref, ein, share }: { icsHref: strin
         </span>
       ) : null}
       <span className="inline-flex items-center">
-        <button type="button" className="btn btn-secondary" onClick={() => window.print()}>Print the carbon copy</button>
+        <PrintCopy ein={ein} />
         <InfoButton id="print.copy" />
       </span>
       <span className="inline-flex items-center">

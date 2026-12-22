@@ -19,7 +19,7 @@ export const INFO = {
   "todo.overview": { title: "What to do now", what: "The steps to file in time, matched to this group's tax year and form.", why: "The e-Postcard itself is short. Setting up the IRS sign-in takes longest, so start there." },
   "todo.answers": { title: "Your e-Postcard answers", what: "The answers the IRS e-Postcard asks for, filled in from the IRS record: the EIN, the tax year and its dates, the legal name and the city, state and ZIP.", why: "Copying them across saves looking each one up. The street, the officer and the website are not in the IRS files, so the group adds those." },
   "todo.sign-in": { title: "Signing in to the IRS", what: "The IRS asks for a Login.gov or ID.me account. The guide lists what to have ready." },
-  "print.copy": { title: "Print the carbon copy", what: "A one-page sheet for the group's binder, with the date, the steps and a QR code for the calendar." },
+  "print.copy": { title: "Print the carbon copy", what: "A one-page sheet for the group's binder, with the date, the steps, a QR code for the calendar and a second one that opens the signed copy.", why: "Whoever holds the paper, a new treasurer or the school, can scan the second code and check that the date on it came from this site unchanged." },
   "fix.overview": { title: "Fix pack", what: "A helper that prepares what you need to file, step by step, and shows its sources." },
   "fix.facts": { title: "Gather the facts", what: "Collects this group's IRS records into a numbered list." },
   "fix.sign-in": { title: "Sign-in checklist", what: "What the person filing needs to get into the IRS site." },
@@ -58,6 +58,7 @@ export const INFO = {
   "stat.never-filed-share": { title: "Never filed", what: "Of the Georgia groups that had to file and were cancelled within a year of each test date, the share with no yearly form on record at all." },
   "proof.recall": { title: "Caught in advance", what: "Of the groups later cancelled, the share Third Strike had flagged ahead of time.", why: "It shows how many cancellations a reminder could have reached in time." },
   "proof.precision": { title: "Flagged, then cancelled", what: "Of all the groups Third Strike flagged, the share the IRS later cancelled. Most of the rest filed in time.", why: "It shows that most flagged groups still have time to act." },
+  "proof.crosscheck": { title: "A second source", what: "ProPublica's Nonprofit Explorer keeps its own copy of the IRS master file and lists the Form 990 returns the IRS releases, e-filed and scanned. For 300 groups drawn by a fixed seed, a script compares both with what this site loaded.", why: "Our own tests compare our code with our code. A second team's copy of the same public records can show a fault those tests cannot." },
   "proof.baseline": {
     title: "Against the usual rule",
     what: "The same past IRS files, run through the rule as it is usually told: three years after the last tax year filed. Third Strike flags far more of the groups later cancelled, and names the day the IRS actually used.",
@@ -183,7 +184,7 @@ export const INFO = {
   "es.todo.computer": { title: "Use una computadora", what: "El IRS pide usar una computadora, no un teléfono ni una tableta, para la e-Postcard." },
   "es.todo.sign-in": { title: "Entrar al IRS", what: "El IRS pide una cuenta de Login.gov o de ID.me. La guía del IRS dice qué tener a mano." },
   "es.stack.line": { title: "Hecho con", what: "Los servicios y las herramientas de AWS que hacen funcionar este sitio. El enlace explica cada uno, en inglés.", why: "Cada página nombra sus herramientas para que se vea cómo se hizo." },
-  "es.print": { title: "Imprimir la copia", what: "Una hoja para la carpeta del grupo, con la fecha, los pasos y la carta." },
+  "es.print": { title: "Imprimir la copia", what: "Una hoja para la carpeta del grupo, con la fecha, los pasos, la carta y un código QR que abre la copia firmada.", why: "Quien tenga la hoja, un nuevo tesorero o la escuela, puede escanear el código y comprobar que la fecha salió de este sitio sin cambios." },
   "es.calendar": { title: "Añadir al calendario", what: "Un archivo de calendario con la fecha límite, que abre cualquier calendario. El texto del evento está en inglés." },
   "es.letter": { title: "Carta para quien presenta", what: "Una carta corta en español con el grupo, la respuesta, la fecha y el enlace a esta página. La escribe código a partir de la tarjeta, sin IA.", why: "El IRS escribe a la dirección que tiene en el archivo, que a menudo es la de un tesorero anterior. La carta lleva la fecha a quien presenta ahora." },
 } satisfies Record<string, InfoEntry>;

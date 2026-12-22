@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { LetterEs } from "@/components/org/LetterEs";
-import { PrintButton } from "@/components/org/PrintButton";
+import { PrintCopy } from "@/components/org/PrintCopy";
 import { StepsEs } from "@/components/org/StepsEs";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { letterEs, longDateEs, meaningEs } from "@/lib/explain-es";
@@ -66,10 +66,11 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
               </span>
             ) : null}
             <span className="inline-flex items-center">
-              <PrintButton label="Imprimir la copia" />
+              <PrintCopy ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} lang="es" />
               <InfoButton id="es.print" />
             </span>
           </div>
+          <div id="print-verify" className="print-only print-verify" />
         </div>
 
         <div className="min-w-0">

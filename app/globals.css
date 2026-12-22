@@ -518,6 +518,8 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 @media (max-width: 719px) {
   .stack-table thead { display: none; }
   .stack-table, .stack-table tbody, .stack-table tr, .stack-table th, .stack-table td { display: block; width: 100%; }
+  /* Stacked cards fit the phone, so the scroll box's minimum table width no longer applies. */
+  .table-scroll .stack-table { min-width: 0; }
   /* Every card keeps the same inset, striped or not, so the labels line up down the list. */
   .stack-table tr { padding: 12px; }
   .stack-table tr:nth-child(odd) { background: var(--paper-2); }
@@ -678,6 +680,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
   .print-qr { display: grid !important; grid-template-columns: 1.2in 1fr; gap: 0.2in; align-items: start; margin-top: 0.3in; break-inside: avoid; }
   .print-qr .t-small { grid-column: 1 / -1; }
   .print-qr-code svg { width: 1.2in; height: 1.2in; display: block; }
+  .print-verify-row { display: grid; grid-template-columns: 1.2in 1fr; gap: 0.2in; align-items: start; margin-top: 0.2in; break-inside: avoid; }
 }
 
 /* Status */
@@ -758,6 +761,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
   body:has(.print-qr) main section { margin-top: 28px !important; break-inside: avoid; }
   body:has(.print-qr) main > .wrap > div:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; align-items: start; }
   body:has(.print-qr) .print-qr { margin-top: 0 !important; }
+  /* The signed copy's code sits under the card and the calendar code, across the sheet, so its text never widens the card column. */
+  body:has(.print-qr) main > .wrap > div:first-child > .print-verify { grid-column: 1 / -1; }
+  .print-verify:empty { display: none !important; }
   body:has(.print-qr) main .measure { max-width: none; }
 }
 .tour-split { display: grid; gap: 40px; align-items: start; }

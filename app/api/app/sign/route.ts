@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import QRCode from "qrcode";
 import { countUse } from "@/lib/debate-store";
 import { SAMPLE_EIN } from "@/lib/format";
 import { getOrg } from "@/lib/org";
@@ -29,7 +30,10 @@ export async function POST(req: Request) {
     }
     const { card, fresh } = await signCard(org);
     console.log(JSON.stringify({ ev: "sign_card", ein, fresh, digest: card.digest.slice(0, 12) }));
-    return NextResponse.json({ digest: card.digest, verify: `/verify/${card.digest}`, signed_at: card.signed_at, fresh }, { headers: { "cache-control": "no-store" } });
+    // The printed copy carries this code, so anyone holding the paper can scan it and check the signature.
+    const site = (process.env.SITE_URL ?? new URL(req.url).origin).replace(/\/$/, "");
+    const qr = await QRCode.toString(`${site}/verify/${card.digest}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => null);
+    return NextResponse.json({ digest: card.digest, verify: `/verify/${card.digest}`, signed_at: card.signed_at, fresh, qr }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     console.error("sign_card", (e as Error).name, (e as Error).message);
     return NextResponse.json({ error: "Signing is resting for a moment. Please try again in a minute." }, { status: 503 });

@@ -219,3 +219,21 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   That test found `meaning()` reading the real clock for the opening-day sentence; it now uses the clock it is given.
   One browser test follows the link from the English sample and back (157 unit tests in all).
 - The Spanish has not yet had a native speaker's read; that is the owner's next step.
+
+## December 22: a second source, and a code on the paper that checks it
+
+- `pipeline/analysis/crosscheck_propublica.py` compares 300 Form 990 and 990-EZ filers, drawn from the live database by a
+  fixed seed (100 with two years missing, 100 with one, 100 on track), with ProPublica's Nonprofit Explorer API, one
+  request a second. ProPublica's own copy of the IRS master file (dated November 19) has the same latest tax year for 267;
+  the other 33 are each one year newer here, from our December 8 IRS file. Of the returns ProPublica lists, 155 match
+  our latest year, 113 are older (return data is released months later), 31 groups have none, and one group, EIN
+  04-2439882, has a scanned Form 990 for a period ending December 2024 that neither master file copy shows. Its card
+  already reads "Check, then file" with the IRS look-up first, as every 990 and 990-EZ card does. The sample and every
+  row's result are in `pipeline/analysis/crosscheck/`; four pipeline tests cover the comparison (22 in all). /proof has
+  the new section "Checked against a second source"; every real group page that files Form 990 links to its ProPublica
+  page under "Check it with the IRS".
+- "Print the carbon copy" now asks for the signed copy first (stored once per IRS file, so a repeat is quick; five
+  seconds at most, then it prints anyway) and puts its QR code on the paper under the card: scanning it opens /verify,
+  where the phone checks the KMS signature. The Spanish page prints the same code. The sign API returns the code as SVG.
+  Decoding the printed PDF gives the /verify link. One browser test.
+- Stacked tables on phones no longer keep the scroll box's 520 px minimum width, so long cells wrap.

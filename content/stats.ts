@@ -29,6 +29,14 @@ export const STATS = {
     { snapshot: "November 2024", revoked: 2570, site: { caught: 1926, exact: 1919, of: 1926 }, ruleA: { caught: 1150 }, usual: { caught: 1080, exact: 0, gapDays: 135 } },
     { snapshot: "November 2025", revoked: 2261, site: { caught: 1661, exact: 1660, of: 1661 }, ruleA: { caught: 897 }, usual: { caught: 841, exact: 0, gapDays: 135 } },
   ],
+  // crosscheck_propublica.py: 300 Form 990 and 990-EZ filers drawn from the live database by a fixed seed (100 with two
+  // years missing, 100 with one, 100 on track), checked against ProPublica's Nonprofit Explorer on December 22, 2026.
+  crosscheck: {
+    n: 300, checked: "December 22, 2026", ours: "December 8, 2026", theirs: "November 19, 2026",
+    bmf: { agree: 267, oursNewer: 33, theirsNewer: 0 },
+    returns: { agree: 155, olderThere: 113, none: 31, newerThere: 1 },
+    two: { n: 100, bmfAgree: 96, returnsAgree: 72, olderThere: 8, none: 19, newerThere: 1 },
+  },
   // backtest.py "missed breakdown", after rules A and B: why the rest of the cancelled groups were not flagged.
   misses: [
     { snapshot: "November 2024", missed: 644, notInFile: 265, newGroupsUnflagged: 369, other: 10 },

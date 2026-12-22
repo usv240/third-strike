@@ -91,6 +91,8 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
               <p className="t-small">IRS file date {longDate(org.as_of)}. {site.replace(/^https?:\/\//, "")}/org/{slugFor(org.ein)}</p>
             </div>
           )}
+          {/* "Print the carbon copy" puts the signed copy's code here, so the paper can be checked at /verify. */}
+          <div id="print-verify" className="print-only print-verify" />
         </div>
 
         <div className="min-w-0">
@@ -146,6 +148,13 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
               ) : (
                 <li>This sample group is made up, so the IRS search has no record of it. Every real group page links to its IRS record here.</li>
               )}
+              {org.ein !== SAMPLE_EIN && (org.filing_req === 1 || org.pf_filing_req === 1) ? (
+                <li>
+                  <a href={`https://projects.propublica.org/nonprofits/organizations/${org.ein}`} rel="noopener">ProPublica&apos;s Nonprofit Explorer</a> lists
+                  the Form 990 returns the IRS has released for this group, a second place to look.{" "}
+                  <Link href="/proof#second-source">How often it agrees with this page</Link>
+                </li>
+              ) : null}
               <li>
                 The fields read from the <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a>:{" "}
                 <span className="tnum">TAX_PERIOD {org.latest_period ?? "blank"}, FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, RULING {org.ruling_ym ?? "blank"}</span>.

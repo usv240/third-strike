@@ -25,6 +25,7 @@ const TOC = [
   { id: "figures", label: "Headline figures" },
   { id: "how", label: "How the test worked" },
   { id: "baseline", label: "Against the usual rule" },
+  { id: "second-source", label: "A second source" },
   { id: "try", label: "Try it yourself" },
   { id: "missed", label: "What it missed" },
   { id: "cases", label: "Two past cases" },
@@ -55,6 +56,7 @@ export default function ProofPage() {
     return r.summaries_replaced !== undefined ? `${r.summaries_replaced} of ${r.summaries}` : "Added in v5";
   };
   const ruleCheck = EVAL.rule_only.check_first;
+  const X = STATS.crosscheck;
 
   return (
     <ReadLayout
@@ -149,6 +151,56 @@ export default function ProofPage() {
         <p className="t-small muted measure mt-6">
           From <code>pipeline/analysis/baseline_naive.py</code>, on the same archived IRS files as the figures above. It counts
           each Georgia revocation record once, so its exact-day share differs a little from the headline figure.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="second-source" title="Checked against a second source" info={<InfoButton id="proof.crosscheck" />} wide>
+        <p className="measure">
+          ProPublica&apos;s Nonprofit Explorer keeps its own copy of the IRS master file, read by a different team with different
+          code, and lists every Form 990 return the IRS has released. We drew {X.n} groups that file Form 990 or 990-EZ from
+          the live database with a fixed seed, {X.two.n} of them with two years missing, and compared each with ProPublica on{" "}
+          {X.checked}.
+        </p>
+        <div className="table-scroll mt-6" data-ui="">
+          <table className="table stack-table">
+            <thead>
+              <tr><th scope="col">Compared</th><th scope="col">Same as ours</th><th scope="col">Different, and why</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td data-label="Compared">Latest tax year in the IRS master file</td>
+                <td data-label="Same as ours" className="tnum"><strong>{X.bmf.agree} of {X.n}</strong></td>
+                <td data-label="Different">
+                  {X.bmf.oursNewer}, each one year newer here: our copy is the IRS file of {X.ours}, theirs of {X.theirs}, and
+                  the IRS posted those filings in between. ProPublica&apos;s copy was never the newer one.
+                </td>
+              </tr>
+              <tr>
+                <td data-label="Compared">Newest return ProPublica lists</td>
+                <td data-label="Same as ours" className="tnum"><strong>{X.returns.agree} of {X.n}</strong></td>
+                <td data-label="Different">
+                  {X.returns.olderThere} older there, because the IRS releases return data months after the master file shows the
+                  filing; {X.returns.none} with no returns listed; {X.returns.newerThere} newer there, below.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div className="grid gap-4 measure mt-6">
+          <p>
+            The one that matters most is a return newer than our record: it would mean a group we show as missing years had in fact
+            filed. It happened once in {X.n}. ProPublica lists a scanned Form 990 for a period ending December 2024 for a group
+            whose IRS master file record, in both copies, still ends at June 2024: EIN 04-2439882. That group&apos;s card already
+            reads &ldquo;Check, then file&rdquo;, and its first step is to look up the latest Form 990 on the IRS search, which is
+            where that return shows. Every group that files Form 990 or 990-EZ gets that step, because their filings reach the
+            master file more slowly.
+          </p>
+        </div>
+        <p className="t-small muted measure mt-6">
+          From <code>pipeline/analysis/crosscheck_propublica.py</code>, with the sample and every row&apos;s result in{" "}
+          <code>pipeline/analysis/crosscheck/</code>. Data from{" "}
+          <a href="https://projects.propublica.org/nonprofits/">ProPublica Nonprofit Explorer</a>, which republishes IRS data. The
+          e-Postcard is not in ProPublica&apos;s data, so the sample is groups that file the longer forms.
         </p>
       </ReadSection>
 

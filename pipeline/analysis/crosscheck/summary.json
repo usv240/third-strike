@@ -1,0 +1,334 @@
+{
+  "n": 300,
+  "copies": {
+    "current_2026_11_19": 300
+  },
+  "bmf": {
+    "agree": 267,
+    "ours_newer": 33
+  },
+  "bmf_gap_years": {
+    "1": 33
+  },
+  "returns": {
+    "agree": 155,
+    "newer_there": 1,
+    "no_returns": 31,
+    "older_there": 113
+  },
+  "by_status": {
+    "clear": {
+      "n": 100,
+      "bmf": {
+        "agree": 73,
+        "ours_newer": 27
+      },
+      "returns": {
+        "agree": 13,
+        "no_returns": 7,
+        "older_there": 80
+      }
+    },
+    "one": {
+      "n": 100,
+      "bmf": {
+        "agree": 98,
+        "ours_newer": 2
+      },
+      "returns": {
+        "agree": 70,
+        "no_returns": 5,
+        "older_there": 25
+      }
+    },
+    "two": {
+      "n": 100,
+      "bmf": {
+        "agree": 96,
+        "ours_newer": 4
+      },
+      "returns": {
+        "agree": 72,
+        "newer_there": 1,
+        "no_returns": 19,
+        "older_there": 8
+      }
+    }
+  },
+  "newer_there": [
+    {
+      "ein": "42439882",
+      "status": "two",
+      "latest_period": "202406",
+      "pp_tax_period": 202406,
+      "pp_newest_return": 202412,
+      "as_of": "2026-12-08"
+    }
+  ],
+  "bmf_differs": [
+    {
+      "ein": "10559869",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "260098970",
+      "status": "clear",
+      "latest_period": "202606",
+      "pp_tax_period": 202506,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "331779374",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "352190336",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "382746841",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "453721007",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "462342351",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "475360166",
+      "status": "clear",
+      "latest_period": "202607",
+      "pp_tax_period": 202507,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "520790605",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "561710002",
+      "status": "clear",
+      "latest_period": "202606",
+      "pp_tax_period": 202506,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "580601576",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "581485399",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "581752784",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "581935540",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "582125568",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "582523751",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "630310783",
+      "status": "clear",
+      "latest_period": "202606",
+      "pp_tax_period": 202506,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "631246057",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "811355730",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "811805367",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "812448531",
+      "status": "clear",
+      "latest_period": "202606",
+      "pp_tax_period": 202506,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "812813971",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "834557058",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "872321713",
+      "status": "clear",
+      "latest_period": "202606",
+      "pp_tax_period": 202506,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "911743149",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "921490800",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "923005333",
+      "status": "clear",
+      "latest_period": "202512",
+      "pp_tax_period": 202412,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "421176048",
+      "status": "one",
+      "latest_period": "202503",
+      "pp_tax_period": 202403,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "814687326",
+      "status": "one",
+      "latest_period": "202506",
+      "pp_tax_period": 202406,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "310970262",
+      "status": "two",
+      "latest_period": "202406",
+      "pp_tax_period": 202306,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "382071418",
+      "status": "two",
+      "latest_period": "202312",
+      "pp_tax_period": 202212,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "412016310",
+      "status": "two",
+      "latest_period": "202312",
+      "pp_tax_period": 202212,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    },
+    {
+      "ein": "821464425",
+      "status": "two",
+      "latest_period": "202312",
+      "pp_tax_period": 202212,
+      "pp_copy": "current_2026_11_19",
+      "as_of": "2026-12-08"
+    }
+  ]
+}

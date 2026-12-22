@@ -376,3 +376,17 @@ test("the Spanish page gives the same answer and date, in Spanish", async ({ pag
   await page.getByRole("link", { name: "English version" }).click();
   await expect(page).toHaveURL(/\/org\/sample$/);
 });
+
+test("the printed carbon copy carries a code that opens the signed copy", async ({ page }) => {
+  await page.goto("/org/sample");
+  // Stand in for the print dialog, which a test browser cannot close.
+  await page.evaluate(() => { (window as unknown as { printed: number }).printed = 0; window.print = () => { (window as unknown as { printed: number }).printed++; }; });
+  await page.getByRole("button", { name: "Print the carbon copy", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { printed: number }).printed)).toBe(1);
+  const slot = page.locator("#print-verify");
+  await expect(slot.locator("svg")).toHaveCount(1);
+  await expect(slot).toContainText(/Signed copy [0-9a-f]{12}/);
+  await page.emulateMedia({ media: "print" });
+  await expect(slot.locator("svg")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print the carbon copy", exact: true })).toBeHidden();
+});
