@@ -10,6 +10,15 @@ Third Strike reads the public IRS files and tells a group three things: how many
 
 Built for the AWS Builder Center hackathon "Amplify Your Ideas" (Social good), with AWS Amplify Gen 3, Amplify managed Postgres and Amazon Bedrock, using the AWS Agent Toolkit.
 
+## Where to look, by judging criterion
+
+| Criterion | Where to look | What it shows |
+|---|---|---|
+| Innovation | [Could this be wrong?](https://third-strike.amplify.app/org/sample#second-opinion), [Try to change the answer](https://third-strike.amplify.app/change-the-answer), [a signed copy](https://third-strike.amplify.app/org/sample) | Two AIs argue from numbered IRS facts, code checks every claim and the measured rule has the last word. Six live attempts to change an answer, each showing which guard held. Each card can be signed with an AWS KMS key and checked in your own browser. |
+| Craft | [Status](https://third-strike.amplify.app/status), [How it is built](https://third-strike.amplify.app/stack), the `check` and `live` badges above | 132 unit tests and 18 pipeline tests; browser tests run against production every day. The SQL copy of the date rule agrees with the Python pipeline on all 265,585 live rows. The weekly IRS watch on AWS Lambda rebuilds every state, and its signed part hashes match a laptop rebuild byte for byte. |
+| Usefulness | [Check a group](https://third-strike.amplify.app/check), [Check a whole list](https://third-strike.amplify.app/bring-your-list), [For school districts](https://third-strike.amplify.app/for-districts), [Developers](https://third-strike.amplify.app/developers) | 265,584 groups in 59 states and territories, and any other group from two answers. Free, no account. A date to file by, the steps, a calendar file, email reminders, and "Send to the treasurer" with the date filled in. |
+| Storytelling | [Two-minute tour](https://third-strike.amplify.app/tour), [Proof](https://third-strike.amplify.app/proof) | One made-up booster club from "2 years missing" to its date. On past IRS files the rules flagged 75% of later cancellations in advance and named the exact day for 99.8% of them. |
+
 ![The result card for the made-up sample group](public/shots/carbon-card.jpg)
 
 ## What you can do
@@ -119,7 +128,7 @@ To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy`
 | Command | What it checks |
 |---|---|
 | `npm run check` | Route types (`next typegen`), types, lint, and the unit tests below, in one go. Works on a fresh clone. |
-| `npm test` | 130 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the backup model, the day each form opens, the filled-in e-Postcard answers, the rule in code against the rule in each migration, the CSV reader and column guessing, list matching by school level and activity, due dates that passed after the IRS file date, calendar line folding, the email reminder plan and its 9 a.m. Eastern moments, and how waiting reminders follow a newer IRS file (kept, set aside, added, the one note, and never a reminder due within the hour), and 200 signatures made the way KMS makes them, each checked by the browser code and failing once a line changes |
+| `npm test` | 132 unit tests: dates and business days (the browser copy of the date rule against the Python pipeline on 180 days), card wording and the check-first sentence, fiscal tax years, the timeline and its holiday names, the AI claim, summary, advice and timing checks, the backup model, the day each form opens, the filled-in e-Postcard answers, the rule in code against the rule in each migration, the CSV reader and column guessing, list matching by school level and activity, due dates that passed after the IRS file date, calendar line folding, the email reminder plan and its 9 a.m. Eastern moments, and how waiting reminders follow a newer IRS file (kept, set aside, added, the one note, and never a reminder due within the hour), and 200 signatures made the way KMS makes them, each checked by the browser code and failing once a line changes, and the message "Send to the treasurer" fills in |
 | `node scripts/roles-check.mjs --local` | Who can change an answer or a date: requests as a visitor, tries to become a signed-in user and the site's own connection, then the same writes with each guard switched off (local stack, rolled back) |
 | `npm run check:live` | The six tries against the production site, and the page's own reading of the database. Needs no key. CI runs it on every push. |
 | `npm run test:rules` | The Python date rules (`pipeline/rules.py`), the national selection and the IRS watch's national gates |
