@@ -9,6 +9,8 @@ import { INFO, type InfoId } from "@/content/info";
  */
 export function InfoButton({ id, label, className }: { id: InfoId; label?: string; className?: string }) {
   const entry: { title: string; what: string; why?: string; learnMore?: { href: string; label: string } } = INFO[id];
+  // Spanish entries ("es.") speak Spanish to screen readers too, even though the popup renders outside the page's lang="es".
+  const es = id.startsWith("es.");
   return (
     <>
       <Popover.Root>
@@ -17,7 +19,7 @@ export function InfoButton({ id, label, className }: { id: InfoId; label?: strin
           delay={300}
           closeDelay={120}
           className={`info-btn no-print ${className ?? ""}`}
-          aria-label={`About: ${entry.title}`}
+          aria-label={`${es ? "Acerca de" : "About"}: ${entry.title}`}
           data-info={id}
         >
           <span className="info-dot" aria-hidden="true">i</span>
@@ -25,7 +27,7 @@ export function InfoButton({ id, label, className }: { id: InfoId; label?: strin
         </Popover.Trigger>
         <Popover.Portal>
           <Popover.Positioner sideOffset={8} collisionPadding={16}>
-            <Popover.Popup className="info-pop">
+            <Popover.Popup className="info-pop" lang={es ? "es" : undefined}>
               <Popover.Title render={<h3 />}>{entry.title}</Popover.Title>
               <Popover.Description>{entry.what}</Popover.Description>
               {entry.why ? <p className="why">{entry.why}</p> : null}

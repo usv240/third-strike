@@ -203,3 +203,19 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   rule as it is usually told, three years after the last tax year filed, flags 1,080 of 2,570 and 841 of 2,261 and never
   the right day: a median of 135 days early. Rule A alone flags 1,150; rule B for never-filed groups brings it to 1,926.
   Stacked tables on phones now keep the same inset on every card.
+
+## December 22: the group page in Spanish
+
+- `/es/org/[ein]` gives every group's answer in Spanish: the carbon card (`CarbonCard lang="es"`), "Qué significa",
+  "Qué hacer ahora" and "Carta para quien presenta", a short letter with the group, the answer, the date and the page,
+  ready to copy, text or email. `lib/explain-es.ts` writes each sentence from the same IRS fields and rule as
+  `lib/explain.ts`; the AI writes none of it. Dates read "17 de mayo de 2027". The English page links to it ("Ver esta
+  página en español"), both pages name each other in `alternates.languages`, and the content carries `lang="es"`, so
+  screen readers switch voice. 19 Spanish info entries, with the popups marked `lang="es"`.
+- Links go to the IRS page in Spanish where one exists (revocation and reinstatement); the e-Postcard and Form 990 pages
+  exist only in English, so the steps say "(en inglés)".
+- 25 unit tests: for every status, before and after the next form opens, the Spanish card keeps the English card's
+  colour, date and stamp kind and has no English words left, and the summary has one paragraph per English paragraph.
+  That test found `meaning()` reading the real clock for the opening-day sentence; it now uses the clock it is given.
+  One browser test follows the link from the English sample and back (157 unit tests in all).
+- The Spanish has not yet had a native speaker's read; that is the owner's next step.

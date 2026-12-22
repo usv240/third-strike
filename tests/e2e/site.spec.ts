@@ -360,3 +360,19 @@ test("Send to the treasurer fills in the group's status, date and page", async (
   await page.keyboard.press("Escape");
   await expect(text).toBeHidden();
 });
+
+test("the Spanish page gives the same answer and date, in Spanish", async ({ page }) => {
+  await page.goto("/org/sample");
+  await page.getByRole("link", { name: "Ver esta página en español" }).click();
+  await expect(page).toHaveURL(/\/es\/org\/sample$/);
+  await expect(page.locator("[lang=es]").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Maple Ridge Band Boosters Inc");
+  await expect(page.locator(".status-line")).toContainText("Faltan 2 años");
+  await expect(page.locator(".card .date")).toHaveText(/^\d{1,2} de mayo de 2027$/);
+  await expect(page.getByRole("heading", { name: "Qué hacer ahora" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Carta para quien presenta" })).toBeVisible();
+  const sms = decodeURIComponent((await page.getByRole("link", { name: "Mensaje de texto" }).getAttribute("href")) ?? "");
+  expect(sms).toMatch(/Fecha límite: \d{1,2} de mayo de 2027\. Los pasos: https?:\/\/[^ ]+\/es\/org\/sample$/);
+  await page.getByRole("link", { name: "English version" }).click();
+  await expect(page).toHaveURL(/\/org\/sample$/);
+});

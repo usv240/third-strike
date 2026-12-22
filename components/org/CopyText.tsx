@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 /** A small copy button. The label names what it copies, and the confirmation is read out once. */
-export function CopyText({ text, label, big }: { text: string; label: string; big?: boolean }) {
+export function CopyText({ text, label, big, done = "Copied", chip = "Copy" }: { text: string; label: string; big?: boolean; done?: string; chip?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -18,7 +18,7 @@ export function CopyText({ text, label, big }: { text: string; label: string; bi
         } catch {}
       }}
     >
-      <span aria-live="polite">{copied ? "Copied" : big ? label : "Copy"}</span>
+      <span aria-live="polite">{copied ? done : big ? label : chip}</span>
     </button>
   );
 }

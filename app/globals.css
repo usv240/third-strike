@@ -254,6 +254,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .card .note { margin-top: 14px; font-size: 15px; }
 .card .check-step { margin-top: 10px; font-size: 15px; line-height: 1.45; max-width: 46ch; }
 .status-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+/* Spanish runs longer ("Faltan 2 años", "Presentar desde 1 ene"): the stamp drops under the status instead of squeezing it. */
+.card:lang(es) .status-row { flex-wrap: wrap; column-gap: 16px; row-gap: 0; }
+.card:lang(es) .status-row .stamp { margin-top: 14px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .stack.animate .copy { animation: copy-out 220ms var(--ease-out) both; }

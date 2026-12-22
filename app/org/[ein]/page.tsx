@@ -38,6 +38,7 @@ export async function generateMetadata({ params }: PageProps<"/org/[ein]">): Pro
   return {
     title: org.display_name,
     description: `IRS filing status for ${org.display_name}${org.city ? `, ${org.city}` : ""}: missing years, the last day to file, and the steps.`,
+    alternates: { languages: { en: `/org/${slugFor(org.ein)}`, es: `/es/org/${slugFor(org.ein)}` } },
     // Pages with missing years or a cancellation stay out of search engines (04 section 1); the sample is indexed.
     robots: ein === SAMPLE_EIN || ["clear", "new", "reinstated", "not_required"].includes(org.status) ? undefined : { index: false, follow: true },
   };
@@ -94,6 +95,10 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
 
         <div className="min-w-0">
           {tour && ein === SAMPLE_EIN ? <TourPanel /> : null}
+          <p className="t-small mb-6 no-print" lang="es">
+            <Link href={`/es/org/${slugFor(org.ein)}`} hrefLang="es">Ver esta página en español</Link>
+            <InfoButton id="es.page" />
+          </p>
           <section aria-labelledby="mean-h">
             <h2 id="mean-h" className="text-2xl font-black tracking-tight">
               What this means

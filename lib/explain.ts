@@ -272,7 +272,7 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
   if (o.status === "two" || o.status === "two_recent") {
     out.push(`The IRS files show no yearly form for the last two years. The group files ${form}.`);
     out.push(`Filing the next one by ${longDate(o.file_by)} resets the count to zero and keeps the group's tax-exempt status.`);
-    const opens = opensSentence(o);
+    const opens = opensSentence(o, now);
     if (opens) out.push(opens);
     out.push("Older missing years do not need to be filed to keep the status, though catching up is good practice.");
     if (o.filing_req === 2) out.push(`The e-Postcard is free. Filing it in time saves the $${REAPPLY_FEE.ez} or more the IRS charges to apply again.`);
