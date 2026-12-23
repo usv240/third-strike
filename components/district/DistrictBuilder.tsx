@@ -99,7 +99,7 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
                 <p className="mt-2">{kinds}.</p>
                 <p className="mt-2">
                   <span className="tnum">{found.groups.filter((g) => g.sure).length}</span> read clearly as school groups and start ticked below. The other{" "}
-                  <span className="tnum">{found.groups.filter((g) => !g.sure).length}</span> could be a church team or a city league, so they start unticked for you to decide.
+                  <span className="tnum">{found.groups.filter((g) => !g.sure).length}</span> could be a church team, a city league or a fund for another cause, so they start unticked for you to decide.
                   <InfoButton id="district.csv" />
                 </p>
               </>

@@ -9,7 +9,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/app/presets/[id]
     if (!p) return NextResponse.json({ error: "No preset by that name." }, { status: 404 });
     if (asCsv) {
       const q = (s: string) => (/[",\n]/.test(s) || /^\s|\s$/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
-      const body = ["name,city,ein", ...p.rows.map((r) => [r.name, r.city, r.ein].map(q).join(","))].join("\n") + "\n";
+      const body = ["name,city,state,ein", ...p.rows.map((r) => [r.name, r.city, r.state, r.ein].map(q).join(","))].join("\n") + "\n";
       return new NextResponse(body, {
         headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="third-strike-${id}.csv"`, "cache-control": "public, max-age=3600" },
       });

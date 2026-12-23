@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { confidenceFor, distinctiveWords, keepsDistinctiveWords, kindCheck } from "@/lib/match-confidence";
+import { confidenceFor, distinctiveWords, keepsDistinctiveWords, kindCheck, normName, wordQuery } from "@/lib/match-confidence";
 
 const cand = (display_name: string, score: number, cityBonus = 0, city: string | null = "Macon") => ({ display_name, name: display_name.toUpperCase(), sort_name: null, city, score, cityBonus });
 
@@ -59,5 +59,15 @@ describe("list matching confidence", () => {
     expect(confidenceFor(here, there, { name: "Lincoln Elementary PTA", city: "Fresno" })).toBe("high");
     expect(confidenceFor(here, cand("Lincoln Elementary PTA", 1.25, 0.25, "Fresno"), { name: "Lincoln Elementary PTA", city: "Fresno" })).not.toBe("high");
     expect(confidenceFor(cand("Lincoln Elementary PTA", 1.0, 0, "Stockton"), cand("Lincoln Elementary PTA", 1.0, 0, "Fresno"), { name: "Lincoln Elementary PTA" })).not.toBe("high");
+  });
+});
+
+describe("the fast word search", () => {
+  it("asks for every IRS spelling a folded word stands for", () => {
+    expect(wordQuery(normName("Central High School Band Boosters Association"))).toBe(
+      "central & high & school & band & (booster | boosters) & association",
+    );
+    expect(wordQuery(normName("Oak Grove Parent Teacher Association"))).toBe("oak & grove & (pta | parent & teacher & association)");
+    expect(wordQuery("")).toBeNull();
   });
 });

@@ -125,6 +125,19 @@ test("a whole list runs from a preset and offers letters", async ({ page }) => {
   await expect(page.getByRole("button", { name: /Print \d+ reminder letter/ })).toBeEnabled();
 });
 
+test("a list from outside Georgia runs from the Texas preset", async ({ page }) => {
+  await page.goto("/bring-your-list");
+  await page.waitForLoadState("networkidle");
+  const row = page.locator(".presets li").filter({ hasText: "Texas booster clubs" });
+  await row.getByRole("button", { name: "Run it" }).click();
+  await expect(page.getByText(/150 of 150 groups found/)).toBeVisible({ timeout: 45_000 });
+  expect(await page.locator(".list-error").allInnerTexts(), "the list shows no error").toEqual([]);
+  const csv = await page.request.get("/api/app/presets/tx-boosters.csv");
+  const lines = (await csv.text()).trim().split("\n");
+  expect(lines[0]).toBe("name,city,state,ein");
+  expect(lines.slice(1).every((l) => l.includes(",TX,")), "every row is in Texas").toBe(true);
+});
+
 test("the developer console calls the live API", async ({ page }) => {
   await page.goto("/developers");
   await page.waitForLoadState("networkidle");
@@ -268,6 +281,12 @@ test("a district gathers its school groups from ZIP codes and checks each one", 
   expect((await bad.json()).skipped).toEqual(["abcde", "3003"]);
   const csv = await page.request.get("/api/app/district?zips=30030&format=csv");
   expect((await csv.text()).split("\n")[0]).toContain("name,city,zip,ein,kind,clearly_school");
+  // An education foundation for another cause starts unticked; the city's own school fund starts ticked.
+  const dekalb = (await (await page.request.get("/api/app/district?zips=30030,30034,30087&format=csv")).text()).split(/\r?\n/);
+  const line = (name: string) => dekalb.find((l) => l.startsWith(name))?.trim() ?? "";
+  expect(line("Decatur Education Foundation")).toMatch(/,School foundation,yes$/);
+  expect(line("Shriners Education Foundation")).toMatch(/,Foundation,check$/);
+  expect(line("Pritam Adhikari Education Foundation")).toMatch(/,Foundation,check$/);
 });
 
 test("the handover note is offered on a group page, and the API checks the EIN first", async ({ page }) => {

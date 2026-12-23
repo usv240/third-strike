@@ -21,6 +21,21 @@ export const normName = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// normName folds a few spellings together so names compare fairly. The word index keeps each IRS name's own spelling,
+// so a word search has to ask for every spelling the fold stands for.
+const SPELLINGS: Record<string, string> = {
+  booster: "(booster | boosters)",
+  pta: "(pta | parent & teacher & association)",
+  ptsa: "(ptsa | parent & teacher & student & association)",
+  pto: "(pto | parent & teacher & organization | parent & teacher & organisation)",
+};
+
+/** A to_tsquery text that needs every word of a normalised name, in any spelling the IRS name may use. */
+export function wordQuery(normalised: string): string | null {
+  const words = normalised.split(" ").filter((w) => /^[a-z0-9]+$/.test(w));
+  return words.length ? words.map((w) => SPELLINGS[w] ?? w).join(" & ") : null;
+}
+
 /** Words shared by thousands of group names. They say what kind of group it is, not which one. */
 const GENERIC = new Set(
   (

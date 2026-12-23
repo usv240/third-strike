@@ -2,7 +2,7 @@ import "server-only";
 import { query, queryLong } from "./db";
 import { SAMPLE_EIN, looksLikeEin } from "./format";
 import { ORG_COLS, type Org } from "./org";
-import { confidenceFor, normName, type Confidence } from "./match-confidence";
+import { confidenceFor, normName, wordQuery, type Confidence } from "./match-confidence";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
 // Used by POST /api/v1/batch and by the "Check a whole list" page.
@@ -39,20 +39,35 @@ async function byName(name: string, city: string | null, state: string | null, t
 
 // With every state loaded, a name with common words is checked against many more groups, and on the free plan's single
 // compute unit a list can queue behind another. Each name search gets its own limit of 8 seconds and one retry.
-function byNameOnce(n: string, city: string | null, state: string | null): Promise<Scored[]> {
-  return queryLong<Scored>(
-    `with q as (select public.ts_unaccent(lower($1)) as t, plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
-     select ${ORG_COLS},
-            s.sim + s.bonus as score, s.bonus as "cityBonus"
-     from public.org o join public.data_release r on r.id = o.release_id, q,
-     lateral (select extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) as sim,
-                     case when $2::text is not null and lower(o.city) = lower($2) then 0.25 else 0 end as bonus) s
-     where (o.search @@ q.ts or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t)
-       and ($3::text is null or o.state = upper($3))
-     order by score desc, o.missing desc
-     limit 4`,
-    [n, city?.trim() || null, state?.trim() || null],
-  );
+const nameSql = (where: string) =>
+  `with q as (select public.ts_unaccent(lower($1)) as t, plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
+   select ${ORG_COLS},
+          s.sim + s.bonus as score, s.bonus as "cityBonus", s.sim as "nameSim"
+   from public.org o join public.data_release r on r.id = o.release_id, q,
+   lateral (select extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) as sim,
+                   case when $2::text is not null and lower(o.city) = lower($2) then 0.25 else 0 end as bonus) s
+   where (${where})
+     and ($3::text is null or o.state = upper($3))
+   order by score desc, o.missing desc
+   limit 4`;
+/** Every typed word in any of its IRS spellings (wordQuery), through the word index: under a millisecond. */
+const BY_WORDS = nameSql(`o.search @@ to_tsquery('simple', $4)`);
+/** Every word, or a close spelling through the trigram index. A name of common words ("high school softball booster")
+ *  is close to about 15,000 groups across the country, which costs about half a second each. */
+const BY_WORDS_OR_SPELLING = nameSql(`o.search @@ q.ts or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t`);
+/** A group that carries every typed word and reads almost the same is the answer the slower search would find too. */
+export const NEAR_EXACT = 0.8;
+
+async function byNameOnce(n: string, city: string | null, state: string | null): Promise<Scored[]> {
+  const args = [n, city?.trim() || null, state?.trim() || null];
+  const strip = (rows: (Scored & { nameSim: number })[]): Scored[] => rows.map(({ nameSim: _n, ...r }) => r);
+  const words = wordQuery(n);
+  const fast = words ? await queryLong<Scored & { nameSim: number }>(BY_WORDS, [...args, words]) : [];
+  // A spelling the word index cannot see could still hide the right group behind a namesake elsewhere, so when a city
+  // was typed the fast answer stands only if it is in that city.
+  const inCity = !args[1] || (fast[0]?.cityBonus ?? 0) > 0;
+  if (fast.length && fast[0].nameSim >= NEAR_EXACT && inCity) return strip(fast);
+  return strip(await queryLong<Scored & { nameSim: number }>(BY_WORDS_OR_SPELLING, args));
 }
 
 /** Matches every item. EINs are looked up together; names run a few at a time against the trigram index. */

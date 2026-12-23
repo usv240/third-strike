@@ -237,3 +237,32 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   where the phone checks the KMS signature. The Spanish page prints the same code. The sign API returns the code as SVG.
   Decoding the printed PDF gives the /verify link. One browser test.
 - Stacked tables on phones no longer keep the scroll box's 520 px minimum width, so long cells wrap.
+
+## December 22: which district rows start ticked, and a list from Texas
+
+- The district page ticked every name with "education foundation" in it. Measured on every Georgia candidate
+  (2,569 rows) and 3,000 education foundations nationwide, that ticked medical, trade, church and fraternity funds:
+  in the sample DeKalb ZIP codes, Shriners Education Foundation (IRS code P20), Pritam Adhikari Education Foundation
+  America (P30) and West Georgia Pharaoh Education Foundation (O50), plus Atlanta School of Gymnastics Mens Booster Club
+  (N12) through the word "school". The activity code alone could not fix it: real district funds are coded P20
+  (Skaneateles), T30 (Klein ISD) or not at all. What separates them is what the name puts in front of "Education
+  Foundation": a district fund names its place.
+- The rule is now `lib/school-group.ts`, a pure module with 10 tests. An education foundation starts ticked when it is
+  named for its own city, a county, a parish or a district ("Smyrna", "Douglas County", "Lufkin ISD"), or carries a
+  school-support code (B11, B12, B20 to B29) without a word like chamber, research, church or memorial. When the name
+  gives only a word such as "Bartow", the district query asks the IRS file whether any group in the same state is named
+  "Bartow County"; that finds Bartow, Ben Hill, Gilmer, Paulding and Whitfield in Georgia, and never a family name or a
+  state. "Hs", "Ms" and "Highschool" now read as school levels (50 more Georgia high school boosters start ticked), and
+  a school or academy of gymnastics, dance or karate does not. Of the 3,000 education foundations, 1,140 start ticked
+  on name and code alone, before the county look-up (2,722 did before); a hand check of 60 of them found about 55 clearly a school district's fund. Every row still
+  shows, so the office can tick the rest.
+- A sixth preset, "Texas booster clubs": 150 boosters at Texas high and middle schools from the national file. Running
+  it by name and city alone (no EINs) found the timeout it was meant to find: 50 names at once took longer than the
+  gateway allows, because a name of common words ("high school softball booster") is a close spelling of about 15,600
+  groups nationwide and each takes half a second. The matcher now asks the word index first for every typed word in
+  each IRS spelling ("booster" or "boosters", "PTA" or "parent teacher association"), and keeps that answer only when the
+  best hit reads almost the same (similarity 0.8) and, if a city was typed, is in that city; anything else takes the
+  full search as before. Side by side with the old matcher on the same rows: Texas 149 of 150 right and "high" (old
+  147, two moved from the pick step to "high", no wrong "high" in either), Georgia PTA units 150 of 150 in both, the
+  messy list unchanged (24 found, 6 to pick). Ten rows take 0.6 seconds instead of 5.9; fifty take about one second.
+- The preset CSV download now carries the state column, so a downloaded Texas list keeps matching in Texas.

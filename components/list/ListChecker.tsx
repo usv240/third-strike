@@ -285,7 +285,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
             {presets.map((p) => (
               <li key={p.id}>
                 <div>
-                  <p className="font-medium">{p.title}{p.id === "new-groups" && <InfoButton id="presets.new-groups" />}</p>
+                  <p className="font-medium">{p.title}{p.id === "new-groups" && <InfoButton id="presets.new-groups" />}{p.id === "tx-boosters" && <InfoButton id="presets.tx-boosters" />}</p>
                   <p className="t-small">{p.what}</p>
                 </div>
                 <div className="preset-actions">
