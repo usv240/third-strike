@@ -4,6 +4,7 @@ import { siteOrigin, toApiOrg } from "@/lib/api";
 import { countUse } from "@/lib/debate-store";
 import { matchList, nameLookups } from "@/lib/match";
 import { visitorHash } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // The "Check a whole list" page sends its rows here in chunks of 50. Only names, cities, states and EINs arrive;
 // the rest of the visitor's file stays on their device. A row with an EIN is one index lookup and is always free, so the
@@ -16,7 +17,7 @@ const Body = z.object({
   items: z.array(z.object({ ein: z.string().max(20).optional(), name: z.string().max(200).optional(), city: z.string().max(80).optional(), state: z.string().regex(/^[A-Z]{2}$/).optional() })).min(1).max(CHUNK),
 });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let raw: unknown;
   try {
     raw = await req.json();
@@ -56,3 +57,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Matching is resting for a moment. Please try again." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/match", handlePOST);

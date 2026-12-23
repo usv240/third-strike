@@ -6,6 +6,7 @@ import { getOrg } from "@/lib/org";
 import { remindable, reminderPlan } from "@/lib/remind-plan";
 import { remindersReady, subscribe } from "@/lib/remind";
 import { visitorHash } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // "Email me before the date". The address goes to Amazon SNS as a subscription and is never written to the
 // database; only a daily count per visitor is kept, the same salted hash every other limit uses.
@@ -13,7 +14,7 @@ const Body = z.object({ ein: z.union([z.string().max(20), z.number()]), email: z
 const PER_VISITOR_PER_DAY = 5;
 const SITE_PER_DAY = 300;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let raw: unknown;
   try {
     raw = await req.json();
@@ -52,3 +53,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The reminder service did not answer. Please try again in a minute." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/remind", handlePOST);

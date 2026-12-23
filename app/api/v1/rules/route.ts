@@ -1,8 +1,9 @@
 import { apiJson, authenticate, preflight, RULES } from "@/lib/api";
+import { observed } from "@/lib/telemetry";
 
 export const OPTIONS = preflight;
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   return apiJson(
@@ -17,3 +18,5 @@ export async function GET(req: Request) {
     caller,
   );
 }
+
+export const GET = observed("/api/v1/rules", handleGET);

@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { signingReady, verifyText } from "@/lib/sign";
+import { observed } from "@/lib/telemetry";
 
 // The weekly IRS watch runs on AWS: EventBridge Scheduler starts a Lambda function every Monday, which reads the IRS
 // posting dates, rebuilds every Georgia group when a file is newer, and signs its report with the site's KMS key.
 // This route stores a report only when that signature checks out against the key's public half, so a report
 // nobody signed never reaches /status. Each report is kept as written.
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!signingReady()) return NextResponse.json({ error: "not_ready" }, { status: 503 });
   let body: { report?: unknown; signature?: unknown };
   try {
@@ -49,3 +50,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The database is busy for a moment." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/irs-watch", handlePOST);

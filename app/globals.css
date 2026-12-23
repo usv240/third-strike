@@ -684,7 +684,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 }
 
 /* Status */
-.status-wrap { padding-top: 32px; padding-bottom: 96px; display: grid; gap: 48px; }
+.status-wrap { padding-top: 32px; padding-bottom: 96px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; }
 .status-banner { display: flex; align-items: center; gap: 12px; padding: 16px 20px; font-size: var(--step-lead); font-weight: 500; }
 .status-banner.up { background: var(--carbon); color: var(--on-carbon); }
 .status-banner.down { background: var(--canary); color: var(--card-ink); }

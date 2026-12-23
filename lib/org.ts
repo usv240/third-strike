@@ -97,6 +97,22 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
     .replace(/parent teacher association/g, "pta")
     .replace(/parent teacher organi[sz]ation/g, "pto")
     .replace(/boosters\b/g, "booster");
+  const st = state && /^[A-Z]{2}$/.test(state) ? state : null;
+  // Rows that hold every typed word always sort first, so when they alone fill the page the full answer is exactly
+  // these rows. That word-index query takes a few milliseconds; the close-spelling search below takes about half a
+  // second on common words, so it runs only when the words leave room on the page.
+  const byWords = await query<SearchHit>(
+    `with q as (select public.ts_unaccent(lower($1)) as t,
+                       plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
+     select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym, 'words' as matched,
+            round(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t)::numeric, 2)::float8 as sim
+     from public.org o, q
+     where o.search @@ q.ts and ($3::text is null or o.state = $3)
+     order by extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) desc, o.missing desc
+     limit $2`,
+    [norm, limit, st],
+  );
+  if (byWords.length >= limit) return byWords;
   return query<SearchHit>(
     `with q as (select public.ts_unaccent(lower($1)) as t,
                        plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
@@ -111,7 +127,7 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
               extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) desc,
               o.missing desc
      limit $2`,
-    [norm, limit, state && /^[A-Z]{2}$/.test(state) ? state : null],
+    [norm, limit, st],
   );
 }
 

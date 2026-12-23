@@ -3,6 +3,7 @@ import { query } from "@/lib/db";
 import { slugFor } from "@/lib/format";
 import { ORG_COLS, type Org } from "@/lib/org";
 import { followFile, remindersReady } from "@/lib/remind";
+import { observed } from "@/lib/telemetry";
 
 // Reminders follow the IRS file. POST matches every group's waiting email reminders to the newest loaded IRS file,
 // once per file: the first call for a file does the work and records it, and every later call for the same file
@@ -18,7 +19,7 @@ async function latest(): Promise<Row | null> {
   return rows[0] ?? null;
 }
 
-export async function GET() {
+async function handleGET() {
   try {
     return NextResponse.json({ follow: await latest() }, { headers: NO_STORE });
   } catch (e) {
@@ -27,7 +28,7 @@ export async function GET() {
   }
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   if (!remindersReady()) return NextResponse.json({ error: "Email reminders are resting on this copy of the site." }, { status: 503 });
   try {
     const release = (await query<{ as_of: string }>(`select as_of::text from public.data_release order by id desc limit 1`))[0];
@@ -60,3 +61,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Matching the reminders to the IRS file did not finish. Asking again in 15 minutes picks it up." }, { status: 503 });
   }
 }
+
+export const GET = observed("/api/app/remind/follow", handleGET);
+export const POST = observed("/api/app/remind/follow", handlePOST);

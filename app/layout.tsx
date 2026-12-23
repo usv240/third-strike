@@ -6,6 +6,7 @@ import { ExplainToggle, ThemeToggle } from "@/components/shell/Toggles";
 import { Reveal } from "@/components/shell/Reveal";
 import { MobileMenu } from "@/components/shell/MobileMenu";
 import { SkipLink } from "@/components/shell/SkipLink";
+import { WebVitals } from "@/components/shell/WebVitals";
 
 const epilogue = Epilogue({ subsets: ["latin"], weight: ["400", "500", "900"], variable: "--font-epilogue", display: "swap" });
 
@@ -138,6 +139,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </p>
           </div>
         </footer>
+        <WebVitals />
       </body>
     </html>
   );

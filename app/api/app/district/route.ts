@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { districtGroups, MAX_ZIPS, notZips, parseZips } from "@/lib/district";
 import { toCsv } from "@/lib/sheet";
+import { observed } from "@/lib/telemetry";
 
 // The school groups in a district's ZIP codes, as JSON for the page or as a CSV to keep.
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const url = new URL(req.url);
   const raw = url.searchParams.get("zips") ?? "";
   const zips = parseZips(raw);
@@ -28,3 +29,5 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: "The district list is resting for a moment. Please try again." }, { status: 503 });
   }
 }
+
+export const GET = observed("/api/app/district", handleGET);

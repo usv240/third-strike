@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiError, apiJson, authenticate, preflight, siteOrigin, toApiOrg } from "@/lib/api";
 import { MAX_BATCH, matchList } from "@/lib/match";
+import { observed } from "@/lib/telemetry";
 
 export const OPTIONS = preflight;
 export const maxDuration = 60;
@@ -13,7 +14,7 @@ const Item = z.object({
 });
 const Body = z.object({ items: z.array(Item).min(1) });
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   let raw: unknown;
@@ -43,3 +44,5 @@ export async function POST(req: Request) {
     return apiError(503, "upstream_busy", "The database is busy for a moment.", "Try again in a few seconds.");
   }
 }
+
+export const POST = observed("/api/v1/batch", handlePOST);

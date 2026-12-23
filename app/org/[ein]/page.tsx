@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { EmailReminder } from "@/components/org/EmailReminder";
 import { HandoverNote } from "@/components/org/HandoverNote";
 import { remindable } from "@/lib/remind-plan";
@@ -12,6 +13,7 @@ import { OrgActions } from "@/components/org/OrgActions";
 import { Steps } from "@/components/org/Steps";
 import { PostcardAnswers } from "@/components/org/PostcardAnswers";
 import { TourPanel } from "@/components/org/TourPanel";
+import { TourGate } from "@/components/org/TourGate";
 import { SecondOpinion } from "@/components/debate/SecondOpinion";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { PEERS, peerKey } from "@/content/peers";
@@ -31,6 +33,14 @@ function parseEin(raw: string): number | null {
   return Number(d);
 }
 
+// Each group's page is the same for every visitor and its IRS data changes monthly, so the Amplify edge keeps it for an
+// hour. In a deadline week the busiest pages are then served without reaching the server or the database.
+export const revalidate = 3600;
+// No page is built ahead: each is rendered on its first visit, then served from the cache.
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/org/[ein]">): Promise<Metadata> {
   const ein = parseEin((await params).ein);
   const org = ein ? await getOrg(ein) : null;
@@ -44,9 +54,8 @@ export async function generateMetadata({ params }: PageProps<"/org/[ein]">): Pro
   };
 }
 
-export default async function OrgPage({ params, searchParams }: PageProps<"/org/[ein]">) {
+export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
   const raw = (await params).ein;
-  const tour = (await searchParams).tour === "1";
   const ein = parseEin(raw);
   if (!ein) notFound();
   const org = await getOrg(ein);
@@ -96,7 +105,7 @@ export default async function OrgPage({ params, searchParams }: PageProps<"/org/
         </div>
 
         <div className="min-w-0">
-          {tour && ein === SAMPLE_EIN ? <TourPanel /> : null}
+          {ein === SAMPLE_EIN ? <Suspense fallback={null}><TourGate><TourPanel /></TourGate></Suspense> : null}
           <p className="t-small mb-6 no-print" lang="es">
             <Link href={`/es/org/${slugFor(org.ein)}`} hrefLang="es">Ver esta página en español</Link>
             <InfoButton id="es.page" />

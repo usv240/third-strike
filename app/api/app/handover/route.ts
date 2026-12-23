@@ -6,6 +6,7 @@ import { getHandover, handoverHash, saveHandover } from "@/lib/handover-store";
 import { getOrg } from "@/lib/org";
 import { remindable } from "@/lib/remind-plan";
 import { visitorHash } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // "A note for the next treasurer". A stored note for the same fact sheet comes back at no cost; a new one is one
 // Amazon Bedrock call, about a tenth of a cent, limited per visitor and per day.
@@ -14,7 +15,7 @@ const SITE_PER_DAY = 400;
 
 export const maxDuration = 30;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { ein?: unknown };
   try {
     body = await req.json();
@@ -44,3 +45,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The note writer is resting for a moment. Please try again in a minute." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/handover", handlePOST);

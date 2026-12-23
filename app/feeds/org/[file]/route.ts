@@ -5,6 +5,7 @@ import { visitorHash } from "@/lib/visitor";
 import { SAMPLE_EIN, longDate, nextDay } from "@/lib/format";
 import { nextFormIsTheStep, opensAhead } from "@/lib/explain";
 import { fold } from "@/lib/ics";
+import { observed } from "@/lib/telemetry";
 
 function esc(s: string) {
   return s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
@@ -18,7 +19,7 @@ function described(status: string): string {
   return "Next yearly form due.";
 }
 
-export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) {
+async function handleGET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) {
   const file = (await ctx.params).file;
   const slug = file.replace(/\.ics$/, "");
   const ein = slug === "sample" ? SAMPLE_EIN : Number(slug.replace(/[^0-9]/g, ""));
@@ -73,3 +74,5 @@ export async function GET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) 
     },
   });
 }
+
+export const GET = observed("/feeds/org/[file]", handleGET);

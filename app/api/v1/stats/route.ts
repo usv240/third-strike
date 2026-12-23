@@ -1,6 +1,7 @@
 import { apiError, apiJson, authenticate, preflight, releaseId } from "@/lib/api";
 import { latestRelease, statusCounts } from "@/lib/release";
 import { PART_RULE, stateLoad } from "@/lib/coverage";
+import { observed } from "@/lib/telemetry";
 
 export const OPTIONS = preflight;
 
@@ -9,7 +10,7 @@ const CODE: Record<string, string> = {
   "Last day passed": "last_day_passed", Cancelled: "cancelled", "No yearly form needed": "no_form_needed",
 };
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   const state = (new URL(req.url).searchParams.get("state") ?? "GA").toUpperCase();
@@ -34,3 +35,5 @@ export async function GET(req: Request) {
     return apiError(503, "upstream_busy", "The database is busy for a moment.", "Try again in a few seconds.");
   }
 }
+
+export const GET = observed("/api/v1/stats", handleGET);

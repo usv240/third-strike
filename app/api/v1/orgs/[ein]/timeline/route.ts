@@ -1,9 +1,10 @@
 import { apiError, apiJson, authenticate, parseEin, preflight, releaseId, toApiTimeline } from "@/lib/api";
 import { getOrg } from "@/lib/org";
+import { observed } from "@/lib/telemetry";
 
 export const OPTIONS = preflight;
 
-export async function GET(req: Request, ctx: RouteContext<"/api/v1/orgs/[ein]/timeline">) {
+async function handleGET(req: Request, ctx: RouteContext<"/api/v1/orgs/[ein]/timeline">) {
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   const ein = parseEin((await ctx.params).ein);
@@ -16,3 +17,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/v1/orgs/[ein]/ti
     return apiError(503, "upstream_busy", "The database is busy for a moment.", "Try again in a few seconds.");
   }
 }
+
+export const GET = observed("/api/v1/orgs/[ein]/timeline", handleGET);

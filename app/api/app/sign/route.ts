@@ -5,13 +5,14 @@ import { SAMPLE_EIN } from "@/lib/format";
 import { getOrg } from "@/lib/org";
 import { signCard, signingReady } from "@/lib/sign";
 import { visitorHash } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // "Get a signed copy": the card's facts, signed with the site's AWS KMS key, so a treasurer can show the board or the
 // school a card anyone can check at /verify. Each card is signed once per IRS file; a repeat returns the stored one.
 const PER_VISITOR_PER_DAY = 40;
 const SITE_PER_DAY = 3000;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { ein?: unknown };
   try {
     body = await req.json();
@@ -39,3 +40,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Signing is resting for a moment. Please try again in a minute." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/sign", handlePOST);

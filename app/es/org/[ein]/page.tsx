@@ -18,6 +18,13 @@ function parseEin(raw: string): number | null {
   return Number(d);
 }
 
+// The same for every visitor and from monthly IRS data, so the Amplify edge keeps each page for an hour.
+export const revalidate = 3600;
+// No page is built ahead: each is rendered on its first visit, then served from the cache.
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({ params }: PageProps<"/es/org/[ein]">): Promise<Metadata> {
   const ein = parseEin((await params).ein);
   const org = ein ? await getOrg(ein) : null;

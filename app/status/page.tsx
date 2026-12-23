@@ -12,11 +12,20 @@ import { coverage, coverageLine } from "@/lib/coverage";
 import { latestAwsWatch } from "@/lib/irs-watch-aws";
 import { guardNow, type GuardNow } from "@/lib/tamper";
 import { PER_RUN } from "@/content/cost";
+import { budgetLeft, health, SLO, VITAL_GOOD, type Health } from "@/lib/service-health";
+import LOAD_JSON from "@/content/load-test.json";
 
 export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
 export const dynamic = "force-dynamic";
 
 const SITE_AI_PER_DAY = 400;
+
+type LoadStep = {
+  concurrency: number; requests: number; rps: number; p50: number; p95: number; p99: number; errors: number; cache_hits: number;
+  by_kind: Record<string, { n: number; p50: number; p95: number }>;
+};
+type LoadRun = { ran_on: string; target: string; seconds_per_step: number; steps: LoadStep[]; summary: string };
+const LOAD = LOAD_JSON as { repeat?: LoadRun; cold?: LoadRun };
 
 type Live = {
   dbMs: number | null;
@@ -125,8 +134,9 @@ function nationalLine(files: NonNullable<Watch["national_files"]>, loadedAsOf: s
 }
 
 export default async function StatusPage() {
-  const [rel, counts, l, g, gh, ci, follow, cov, aws] = await Promise.all([
+  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
+    health(),
   ]);
   // The weekly watch runs on AWS (EventBridge Scheduler and Lambda) and signs its report; the GitHub workflow is the
   // second runner, and the only one that also loads the rebuild into a clean Postgres for the SQL check.
@@ -258,6 +268,8 @@ export default async function StatusPage() {
           </dl>
         </section>
 
+        <SpeedSection h={hl} />
+
         <section aria-labelledby="use-h" className="status-group">
           <h2 id="use-h" className="list-h">Use so far<InfoButton id="status.use" /></h2>
           <dl data-ui>
@@ -314,6 +326,101 @@ export default async function StatusPage() {
         </section>
       </div>
       <BuiltWith extra="this page, which reads Postgres live on every visit" />
+    </>
+  );
+}
+
+const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`);
+const pctOf = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(a === b ? 0 : 2)}%` : "");
+
+/** Speed and errors, measured on every API request, real visitors' Core Web Vitals, and the latest load test. */
+function SpeedSection({ h }: { h: Health | null }) {
+  const left = h ? budgetLeft(h.total30, h.errors30) : null;
+  const vital = (name: string, device: string) => h?.vitals.find((v) => v.name === name && v.device === device);
+  const showVital = (name: string, device: string) => {
+    const v = vital(name, device);
+    if (!v) return "Measured from the next visits";
+    const val = name === "CLS" ? v.p75.toFixed(2) : ms(Math.round(v.p75));
+    return `${val} at the 75th percentile, ${pctOf(v.good, v.n)} good (${v.n.toLocaleString()} visits)`;
+  };
+  return (
+    <section aria-labelledby="speed-h" className="status-group">
+      <h2 id="speed-h" className="list-h">Speed and errors<InfoButton id="status.speed" /></h2>
+      {h && h.total30 > 0 ? (
+        <>
+          <dl data-ui>
+            <Row
+              label="Answered without a server error"
+              info="status.slo"
+              value={pctOf(h.total30 - h.errors30, h.total30)}
+              note={`Target ${(SLO.availability * 100).toFixed(1)}% over 30 days. ${h.errors30.toLocaleString()} server ${h.errors30 === 1 ? "error" : "errors"} in ${h.total30.toLocaleString()} API requests${left !== null ? `; ${Math.max(0, Math.round(left * 100))}% of the error budget left` : ""}.`}
+            />
+            <Row
+              label={`Answered in under ${ms(SLO.fastMs)}`}
+              value={pctOf(h.fast30, h.total30)}
+              note={`Target ${Math.round(SLO.fastShare * 100)}%. Timed on the server, from the request arriving to the reply leaving.`}
+            />
+            <Row label="API requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included; the load test below is left out.` : undefined} />
+          </dl>
+          <div className="table-scroll mt-6">
+            <table className="table tnum">
+              <caption className="t-small muted text-left mb-2">The last 7 days, busiest routes first. Database is the share of the time spent waiting on Postgres.</caption>
+              <thead>
+                <tr><th scope="col">Route</th><th scope="col">Requests</th><th scope="col">Median</th><th scope="col">95th</th><th scope="col">99th</th><th scope="col">Server errors</th><th scope="col">Database</th></tr>
+              </thead>
+              <tbody>
+                {h.routes.map((r) => (
+                  <tr key={r.route}>
+                    <th scope="row" className="font-medium"><code>{r.route}</code></th>
+                    <td>{r.n.toLocaleString()}</td>
+                    <td>{ms(r.p50)}</td>
+                    <td>{ms(r.p95)}</td>
+                    <td>{ms(r.p99)}</td>
+                    <td>{r.errors.toLocaleString()}</td>
+                    <td>{r.dbShare === null ? "" : `${Math.round(r.dbShare * 100)}%`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : (
+        <p className="measure">Every API request is timed from the first one after this section went live. The figures fill in as visitors use the site.</p>
+      )}
+      <h3 className="font-black mt-8">Real visitors&rsquo; pages<InfoButton id="status.vitals" /></h3>
+      <dl data-ui>
+        {(["LCP", "INP", "CLS"] as const).map((name) => (
+          <Row
+            key={name}
+            label={{ LCP: "Largest part of the page shown", INP: "Reply to a tap or click", CLS: "Layout shift" }[name]}
+            value={showVital(name, "phone")}
+            note={`Phone. Desktop: ${showVital(name, "desktop")}. Good is under ${name === "CLS" ? VITAL_GOOD.CLS : ms(VITAL_GOOD[name])}.`}
+          />
+        ))}
+      </dl>
+      {LOAD.repeat && <LoadBlock run={LOAD.repeat} title="Under load: the groups people look up again and again" />}
+      {LOAD.cold && <LoadBlock run={LOAD.cold} title="Under load: every request a different group" />}
+    </section>
+  );
+}
+
+function LoadBlock({ run, title }: { run: LoadRun; title: string }) {
+  return (
+    <>
+      <h3 className="font-black mt-8">{title}<InfoButton id="status.load" /></h3>
+      <dl data-ui>
+        {run.steps.map((st) => (
+          <Row
+            key={st.concurrency}
+            label={`${st.concurrency} visitors at once`}
+            value={`${st.rps.toLocaleString()} replies a second`}
+            note={`Median ${ms(st.p50)}, 95th ${ms(st.p95)}. ${st.errors === 0 ? "Every request answered" : `${st.errors.toLocaleString()} of ${st.requests.toLocaleString()} answered "resting, try again"`}; ${st.cache_hits}% from the Amplify edge cache.`}
+          />
+        ))}
+      </dl>
+      <p className="t-small muted measure mt-3">
+        {run.summary} Run {longDate(run.ran_on)} from one laptop against {run.target}, {run.seconds_per_step} seconds a step, with <code>scripts/load-test.mjs</code>.
+      </p>
     </>
   );
 }

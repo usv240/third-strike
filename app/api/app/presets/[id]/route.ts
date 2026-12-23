@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getPreset } from "@/lib/presets";
+import { observed } from "@/lib/telemetry";
 
-export async function GET(req: Request, ctx: RouteContext<"/api/app/presets/[id]">) {
+async function handleGET(req: Request, ctx: RouteContext<"/api/app/presets/[id]">) {
   const id = (await ctx.params).id.replace(/\.csv$/, "");
   const asCsv = (await ctx.params).id.endsWith(".csv");
   try {
@@ -19,3 +20,5 @@ export async function GET(req: Request, ctx: RouteContext<"/api/app/presets/[id]
     return NextResponse.json({ error: "Presets are resting for a moment. Please try again." }, { status: 503 });
   }
 }
+
+export const GET = observed("/api/app/presets/[id]", handleGET);

@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { createStarterKey, DEMO_KEY, KEYS_PER_VISITOR } from "@/lib/api";
 import { countUse } from "@/lib/debate-store";
 import { visitorHash } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // Same-origin only: the /developers page calls this to hand out a starter key.
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   const origin = req.headers.get("origin");
   if (origin && new URL(origin).host !== new URL(req.url).host && origin !== process.env.SITE_URL) {
     return NextResponse.json({ error: "Starter keys are made on the Developers page." }, { status: 403 });
@@ -23,3 +24,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ demo: DEMO_KEY, note: "Keys are resting for a moment, so here is the shared demo key." }, { headers: { "cache-control": "private, no-store" } });
   }
 }
+
+export const POST = observed("/api/app/keys/starter", handlePOST);

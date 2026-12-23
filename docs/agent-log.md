@@ -278,3 +278,13 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - A CSV with a quote mark that never closes was read as one long row. The page now names the line.
 - Smaller: a dark-mode row heading in the home page table (contrast 1.06 to 1), a space before a comma, "1 rows", and the pilot line on /proof.
 - Left as is: the firewall turns away requests with no User-Agent. It is the Amplify managed firewall, which cannot be changed on the free plan, and every crawler the audit tried got through. The site opens in light mode by design, with a system choice in the theme switch.
+
+## December 23: measuring the site on itself, and a load test
+
+- Every API route now runs inside `observed()`: server time, database wait (through `AsyncLocalStorage` around the query helper), status and route pattern, written after the reply to `public.request_metric` and as a JSON line in the runtime log. A first version wrote CloudWatch Embedded Metric Format lines; the lines arrived in the runtime log but no `ThirdStrike` metrics appeared, since the Amplify runtime wraps each line in its own JSON, so plain JSON lines for Logs Insights replaced them.
+- Browsers report Core Web Vitals to `/api/app/vitals` (page kind and device only). Migration `20261223123032_service_metrics` adds both tables, deny by default like every table.
+- The first build failed: `/api/version` is prerendered, and reading the request there throws. The wrapper skips the build phase and reads the method inside a try.
+- Load test on preview, before any fix: 100 visitors at once gave 3,477 errors. The runtime log said `too many connections for database "amplify"`: 39 server instances started, at 4 connections each, against a database limit of 150. Group pages were never cached (`private, no-store`) because the page read `searchParams` for the tour.
+- Fixes: 2 connections per instance with a 10-second idle close and a 3-second wait cap; retry with jitter on 53300 and 57P03; the tour flag read in the browser, `revalidate = 3600` and an empty `generateStaticParams` on both group pages; search answers `s-maxage=600`; search tries the word index first and runs the trigram search only when the words leave room (identical top 10 on 10 sample searches; 2 to 4 ms against 435 to 508 ms).
+- After: 100 visitors at once, 262 replies a second, median 120 ms, no errors, 100% from the edge. Uncached, every request a different group: about 50 replies a second at 50 visitors, with the searches past the database's limit answering "resting, try again". The load test is left out of the site's own figures by its User-Agent.
+- Checks: 171 unit tests, 9 API contract tests on preview, 77 browser tests on preview and on production.

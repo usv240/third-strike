@@ -1,12 +1,13 @@
 import { apiError, apiJson, authenticate, preflight } from "@/lib/api";
 import { query } from "@/lib/db";
+import { observed } from "@/lib/telemetry";
 
 // Revokes the starter key that makes the call. Nothing else is needed: holding the key is the proof.
 // The call is not counted against the key's daily limit.
 
 export const OPTIONS = preflight;
 
-export async function DELETE(req: Request) {
+async function handleDELETE(req: Request) {
   const caller = await authenticate(req, { count: false });
   if (caller instanceof Response) return caller;
   if (caller.kind === "demo") return apiError(400, "bad_request", "The shared demo key stays on for everyone.", "Starter keys from /developers can be revoked this way.");
@@ -20,3 +21,5 @@ export async function DELETE(req: Request) {
     return apiError(503, "upstream_busy", "The database is busy for a moment.", "Try again in a few seconds.");
   }
 }
+
+export const DELETE = observed("/api/v1/keys/self", handleDELETE);

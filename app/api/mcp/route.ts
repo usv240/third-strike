@@ -6,6 +6,7 @@ import { matchList } from "@/lib/match";
 import { normName } from "@/lib/match-confidence";
 import { getOrg, searchOrgs, type Org } from "@/lib/org";
 import { LEDGER, latestRelease } from "@/lib/release";
+import { observed } from "@/lib/telemetry";
 
 // MCP server over Streamable HTTP in stateless mode: each POST carries one JSON-RPC message and gets one JSON answer.
 // Handshake calls check the key without counting; each tool call counts as one API call.
@@ -143,11 +144,11 @@ async function callTool(name: string, args: Record<string, unknown>, site: strin
   return null;
 }
 
-export async function GET() {
+async function handleGET() {
   return apiError(405, "bad_request", "This MCP server takes POST requests (Streamable HTTP, stateless).");
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let msg: Rpc;
   try {
     msg = await req.json();
@@ -200,3 +201,6 @@ export async function POST(req: Request) {
     return fail(msg.id, -32603, "The data is resting for a moment. Please try again.");
   }
 }
+
+export const GET = observed("/api/mcp", handleGET);
+export const POST = observed("/api/mcp", handlePOST);

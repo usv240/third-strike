@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { preflight } from "@/lib/api";
 import { signingPublicKey, signingReady } from "@/lib/sign";
+import { observed } from "@/lib/telemetry";
 
 export const OPTIONS = preflight;
 
 // The public half of the key that signs result cards and the weekly IRS watch report. Open to everyone, with no key,
 // so anyone can check a signature without this site: ECDSA P-256 with SHA-256, the signature DER-encoded.
-export async function GET() {
+async function handleGET() {
   if (!signingReady()) return NextResponse.json({ error: { code: "not_ready", message: "The signing key is not set up here." } }, { status: 503 });
   try {
     const { der, keyId } = await signingPublicKey();
@@ -30,3 +31,5 @@ export async function GET() {
     return NextResponse.json({ error: { code: "upstream_busy", message: "The key store is busy for a moment." } }, { status: 503 });
   }
 }
+
+export const GET = observed("/api/v1/signing-key", handleGET);

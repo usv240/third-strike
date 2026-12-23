@@ -4,6 +4,7 @@ import { countUse } from "@/lib/debate-store";
 import { guardNow, lastRecorded, runAttack, storedTry, tally } from "@/lib/tamper";
 import { ATTACKS, cleanNote, type AttackId } from "@/lib/tamper-attacks";
 import { visitorHash as visitor } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // "Try to change the answer". Each try runs for real on the made-up sample group and is written
 // to a kept-as-written log. Database tries cost nothing; the two AI tries cost a fraction of a cent.
@@ -16,7 +17,7 @@ const SITE_AI = 300;
 export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   // ?log=<id> reads one stored try back from the database, so a reply can be checked against what Postgres kept.
   const log = new URL(req.url).searchParams.get("log");
   if (log !== null) {
@@ -39,7 +40,7 @@ export async function GET(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { attack?: unknown; note?: unknown };
   try {
     body = await req.json();
@@ -83,3 +84,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "This try is resting for a moment. The answer on file is unchanged." }, { status: 503 });
   }
 }
+
+export const GET = observed("/api/app/tamper", handleGET);
+export const POST = observed("/api/app/tamper", handlePOST);

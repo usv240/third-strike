@@ -4,6 +4,7 @@ import { countUse, getStoredDebate, saveDebate } from "@/lib/debate-store";
 import { factSheet } from "@/lib/facts";
 import { getOrg } from "@/lib/org";
 import { visitorHash as visitor } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // "Could this be wrong?" for one group. A stored run for the same decision facts is returned
 // at no cost; a new run costs about a tenth of a cent and is limited per visitor and per day.
@@ -14,7 +15,7 @@ const SITE_PER_DAY = 400;
 
 export const maxDuration = 60;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let body: { ein?: unknown; again?: unknown };
   try {
     body = await req.json();
@@ -50,3 +51,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The second opinion is resting for a moment. The rule check above still stands." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/debate", handlePOST);

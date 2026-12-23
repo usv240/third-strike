@@ -4,6 +4,7 @@ import { countUse } from "@/lib/debate-store";
 import { query } from "@/lib/db";
 import { SAMPLE_EIN } from "@/lib/format";
 import { visitorHash } from "@/lib/visitor";
+import { observed } from "@/lib/telemetry";
 
 // Corrections from the About page. Only the EIN, a reason and a short note are kept: no names, no contact details.
 const Body = z.object({
@@ -13,7 +14,7 @@ const Body = z.object({
 });
 const PER_VISITOR_PER_DAY = 10;
 
-export async function POST(req: Request) {
+async function handlePOST(req: Request) {
   let raw: unknown;
   try {
     raw = await req.json();
@@ -36,3 +37,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "The form is resting for a moment. Please try again." }, { status: 503 });
   }
 }
+
+export const POST = observed("/api/app/feedback", handlePOST);

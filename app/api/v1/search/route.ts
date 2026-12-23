@@ -1,9 +1,10 @@
 import { apiError, apiJson, authenticate, preflight, releaseId, siteOrigin, toApiOrg } from "@/lib/api";
 import { getOrg, searchOrgs } from "@/lib/org";
+import { observed } from "@/lib/telemetry";
 
 export const OPTIONS = preflight;
 
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const caller = await authenticate(req);
   if (caller instanceof Response) return caller;
   const sp = new URL(req.url).searchParams;
@@ -22,3 +23,5 @@ export async function GET(req: Request) {
     return apiError(503, "upstream_busy", "Search is busy for a moment.", "Try again in a few seconds.");
   }
 }
+
+export const GET = observed("/api/v1/search", handleGET);

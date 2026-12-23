@@ -1,0 +1,255 @@
+{
+  "repeat": {
+    "ran_on": "2026-12-23",
+    "target": "the preview copy of the site (same code, same free plan)",
+    "seconds_per_step": 20,
+    "steps": [
+      {
+        "concurrency": 10,
+        "requests": 1120,
+        "rps": 56,
+        "p50": 70,
+        "p95": 757,
+        "p99": 1996,
+        "errors": 0,
+        "error_codes": {},
+        "cache_hits": 97,
+        "by_kind": {
+          "home page": {
+            "n": 166,
+            "p50": 76,
+            "p95": 388
+          },
+          "version API": {
+            "n": 59,
+            "p50": 53,
+            "p95": 391
+          },
+          "group page": {
+            "n": 549,
+            "p50": 78,
+            "p95": 896
+          },
+          "search": {
+            "n": 346,
+            "p50": 61,
+            "p95": 398
+          }
+        }
+      },
+      {
+        "concurrency": 25,
+        "requests": 1359,
+        "rps": 68,
+        "p50": 101,
+        "p95": 1715,
+        "p99": 7158,
+        "errors": 0,
+        "error_codes": {},
+        "cache_hits": 100,
+        "by_kind": {
+          "home page": {
+            "n": 225,
+            "p50": 127,
+            "p95": 1742
+          },
+          "group page": {
+            "n": 654,
+            "p50": 114,
+            "p95": 1732
+          },
+          "search": {
+            "n": 420,
+            "p50": 63,
+            "p95": 1038
+          },
+          "version API": {
+            "n": 60,
+            "p50": 52,
+            "p95": 539
+          }
+        }
+      },
+      {
+        "concurrency": 50,
+        "requests": 3563,
+        "rps": 178,
+        "p50": 97,
+        "p95": 937,
+        "p99": 3032,
+        "errors": 0,
+        "error_codes": {},
+        "cache_hits": 100,
+        "by_kind": {
+          "group page": {
+            "n": 1777,
+            "p50": 108,
+            "p95": 1094
+          },
+          "search": {
+            "n": 1073,
+            "p50": 70,
+            "p95": 817
+          },
+          "home page": {
+            "n": 534,
+            "p50": 102,
+            "p95": 1038
+          },
+          "version API": {
+            "n": 179,
+            "p50": 54,
+            "p95": 521
+          }
+        }
+      },
+      {
+        "concurrency": 100,
+        "requests": 5248,
+        "rps": 262,
+        "p50": 120,
+        "p95": 1703,
+        "p99": 3736,
+        "errors": 0,
+        "error_codes": {},
+        "cache_hits": 100,
+        "by_kind": {
+          "version API": {
+            "n": 275,
+            "p50": 59,
+            "p95": 510
+          },
+          "search": {
+            "n": 1635,
+            "p50": 88,
+            "p95": 900
+          },
+          "group page": {
+            "n": 2576,
+            "p50": 135,
+            "p95": 1750
+          },
+          "home page": {
+            "n": 762,
+            "p50": 148,
+            "p95": 1808
+          }
+        }
+      }
+    ],
+    "summary": "11,290 requests in 4 steps of 20 seconds, with no errors. At 100 visitors at once, half the replies came back within 120 ms and 95% within 1703 ms."
+  },
+  "cold": {
+    "ran_on": "2026-12-23",
+    "target": "the preview copy of the site (same code, same free plan)",
+    "seconds_per_step": 20,
+    "steps": [
+      {
+        "concurrency": 10,
+        "requests": 262,
+        "rps": 13,
+        "p50": 695,
+        "p95": 2599,
+        "p99": 3902,
+        "errors": 3,
+        "error_codes": {
+          "503": 3
+        },
+        "cache_hits": 30,
+        "by_kind": {
+          "home page": {
+            "n": 42,
+            "p50": 60,
+            "p95": 142
+          },
+          "search": {
+            "n": 73,
+            "p50": 1356,
+            "p95": 3634
+          },
+          "group page": {
+            "n": 127,
+            "p50": 746,
+            "p95": 1398
+          },
+          "version API": {
+            "n": 20,
+            "p50": 52,
+            "p95": 130
+          }
+        }
+      },
+      {
+        "concurrency": 25,
+        "requests": 513,
+        "rps": 26,
+        "p50": 537,
+        "p95": 4514,
+        "p99": 5706,
+        "errors": 38,
+        "error_codes": {
+          "503": 38
+        },
+        "cache_hits": 47,
+        "by_kind": {
+          "search": {
+            "n": 131,
+            "p50": 3246,
+            "p95": 5692
+          },
+          "home page": {
+            "n": 80,
+            "p50": 59,
+            "p95": 140
+          },
+          "group page": {
+            "n": 271,
+            "p50": 646,
+            "p95": 1358
+          },
+          "version API": {
+            "n": 31,
+            "p50": 49,
+            "p95": 86
+          }
+        }
+      },
+      {
+        "concurrency": 50,
+        "requests": 1050,
+        "rps": 53,
+        "p50": 60,
+        "p95": 5696,
+        "p99": 7221,
+        "errors": 136,
+        "error_codes": {
+          "503": 136
+        },
+        "cache_hits": 69,
+        "by_kind": {
+          "version API": {
+            "n": 46,
+            "p50": 50,
+            "p95": 66
+          },
+          "search": {
+            "n": 302,
+            "p50": 3583,
+            "p95": 7001
+          },
+          "home page": {
+            "n": 156,
+            "p50": 58,
+            "p95": 141
+          },
+          "group page": {
+            "n": 546,
+            "p50": 58,
+            "p95": 1196
+          }
+        }
+      }
+    ],
+    "summary": "1,825 requests in 3 steps of 20 seconds, 177 answered \"resting, try again\". At 50 visitors at once, half the replies came back within 60 ms and 95% within 5696 ms."
+  }
+}
