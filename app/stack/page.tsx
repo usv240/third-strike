@@ -71,6 +71,12 @@ const SERVICES = [
     see: [{ href: "/status", label: "The latest run on Status" }],
   },
   {
+    name: "Amazon CloudWatch and AWS CloudFormation (the site measured on itself)",
+    does: "The Status page reads the last 24 hours of the metrics Amplify publishes in CloudWatch: requests each hour, server errors, the edge cache, firewall blocks, the slowest hour and database connections. Six alarms, written as one CloudFormation template, watch the same figures and the weekly IRS watch, and the page shows each alarm's state as it is now. Every API request also writes one line to the runtime log in CloudWatch Logs, with the time it took and the part spent in Postgres. The month's running cost is read from Amplify itself and shown beside the free plan's allowance.",
+    why: "A visitor sees the same figures the builder sees, including the day something was slow. The production role may only read metrics and alarm states, nothing else in CloudWatch.",
+    see: [{ href: "/status#speed-h", label: "Speed and errors on Status" }, { href: `${REPO}/blob/main/infra/alarms/template.yaml`, label: "The alarm template" }],
+  },
+  {
     name: "Amplify environment roles and variables",
     does: "Each copy of the site runs on an IAM role written for it: build and runtime logs, the cache, its own database, Bedrock models, the one guardrail, and its own reminder topics and schedules, nothing more. A secret salt for visitor counting lives in an Amplify secret, read at runtime.",
     why: "No AWS key is stored in the code or the browser, and the server holds only the permissions written for it.",
