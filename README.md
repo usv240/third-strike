@@ -12,6 +12,8 @@ Built for the AWS Builder Center hackathon "Amplify Your Ideas" (Social good), w
 
 **Run it locally** with Node 22, Docker and the AWS CLI: `npm ci`, `aws amplifygen3 local init --type fullstack`, `aws amplifygen3 local run`, then the two seed lines in [Run it yourself](#run-it-yourself), and open http://localhost:3000/org/sample.
 
+![The result card for the made-up sample group](public/shots/carbon-card.jpg)
+
 ## Where to look, by judging criterion
 
 | Criterion | Where to look | What it shows |
@@ -20,8 +22,6 @@ Built for the AWS Builder Center hackathon "Amplify Your Ideas" (Social good), w
 | Craft | [Status](https://third-strike.amplify.app/status), [How it is built](https://third-strike.amplify.app/stack), the `check` and `live` badges above | 178 unit tests and 30 pipeline tests; browser tests run against production every day. Against a second source, ProPublica's Nonprofit Explorer, 267 of 300 sampled groups have the same master file year (the other 33 are one year newer here, from a newer IRS file). The SQL copy of the date rule agrees with the Python pipeline on all 265,585 live rows. The weekly IRS watch on AWS Lambda rebuilds every state, and its signed part hashes match a laptop rebuild byte for byte. |
 | Usefulness | [Check a group](https://third-strike.amplify.app/check), [Check a whole list](https://third-strike.amplify.app/bring-your-list), [For school districts](https://third-strike.amplify.app/for-districts), [Developers](https://third-strike.amplify.app/developers) | 265,584 groups in 59 states and territories, and any other group from two answers. Free, no account. A date to file by, the steps, a calendar file, email reminders, and "Send to the treasurer" with the date filled in. Every group page also has a [Spanish version](https://third-strike.amplify.app/es/org/sample): the same card, dates and steps, and a letter for whoever files, all written by code. |
 | Storytelling | [Two-minute tour](https://third-strike.amplify.app/tour), [Proof](https://third-strike.amplify.app/proof) | One made-up booster club from "2 years missing" to its date. On past IRS files the rules flagged 75% of later cancellations in advance and named the exact day for 99.8% of them. |
-
-![The result card for the made-up sample group](public/shots/carbon-card.jpg)
 
 ## What you can do
 
