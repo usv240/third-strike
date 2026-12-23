@@ -866,3 +866,8 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .verify-meta dd { margin: 0 0 12px; }
 .verify-meta code { font-size: 14px; overflow-wrap: anywhere; }
 .signed-copy .btn { white-space: nowrap; }
+.hour-bars svg { display: block; width: 100%; height: 64px; }
+.hour-bars .bar { fill: color-mix(in srgb, var(--ink) 28%, transparent); }
+.hour-bars .bar-top { fill: var(--ink); }
+.alarm-state.ok, .alarm-state.insufficient_data { color: var(--ink); }
+.alarm-state.alarm { background: var(--pink); color: var(--card-ink); padding: 0 6px; }

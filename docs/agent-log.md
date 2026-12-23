@@ -294,3 +294,10 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - Six alarms on production, as the CloudFormation stack `third-strike-alarms` from [`infra/alarms/template.yaml`](../infra/alarms/template.yaml): server errors (ten 5xx in five minutes), slow replies (p99 over three seconds for fifteen minutes), database connections (120 of the 150 the database takes, the limit the load test reached), firewall blocks (300 in five minutes), the edge cache hit rate (under 40% for three hours; it ran 67% to 84% over the last day) and the weekly IRS watch Lambda failing. Amplify publishes no backend API series for this app, since the site reaches Postgres directly, so none of the alarms watch one.
 - They are single-metric alarms at $0.10 a month each ($0.60 in all): the account's free 10 were already in use by other projects. They have no notification target yet.
 - The production environment role gained one read-only statement, `ReadSiteMetrics`: `cloudwatch:GetMetricData` and `cloudwatch:DescribeAlarms`, for /status.
+
+## December 23: Amplify's metrics and the alarms on /status
+
+- Added `@aws-sdk/client-cloudwatch` 3.1195.0 (installed with `--ignore-scripts`; `npm audit` reads the same before and after).
+- [`lib/aws-metrics.ts`](../lib/aws-metrics.ts) reads 24 hourly periods of the app's AWS/AmplifyGen3 series in one `GetMetricData` call, plus `DescribeAlarms` for the `third-strike-` alarms, each cached 10 minutes with `unstable_cache`. Any error returns nothing and logs the error name, so the page never waits on CloudWatch.
+- /status gained the hourly request bars, six figures from Amplify and the six alarm states. The app and environment names come from `AMPLIFY_APP_NAME` and `AMPLIFY_ENVIRONMENT_NAME`, which Amplify sets for server code.
+- Preview has no CloudWatch permission and logs `AccessDenied`, as intended. On production: 77 browser tests pass, and the page has no sideways scroll on a phone or a desktop.

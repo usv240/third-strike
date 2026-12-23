@@ -13,6 +13,7 @@ import { latestAwsWatch } from "@/lib/irs-watch-aws";
 import { guardNow, type GuardNow } from "@/lib/tamper";
 import { PER_RUN } from "@/content/cost";
 import { budgetLeft, health, SLO, VITAL_GOOD, type Health } from "@/lib/service-health";
+import { alarmStates, amplifyDay, type AlarmState, type AmplifyDay } from "@/lib/aws-metrics";
 import LOAD_JSON from "@/content/load-test.json";
 
 export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
@@ -134,9 +135,9 @@ function nationalLine(files: NonNullable<Watch["national_files"]>, loadedAsOf: s
 }
 
 export default async function StatusPage() {
-  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl] = await Promise.all([
+  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
-    health(),
+    health(), amplifyDay(), alarmStates(),
   ]);
   // The weekly watch runs on AWS (EventBridge Scheduler and Lambda) and signs its report; the GitHub workflow is the
   // second runner, and the only one that also loads the rebuild into a clean Postgres for the SQL check.
@@ -268,7 +269,7 @@ export default async function StatusPage() {
           </dl>
         </section>
 
-        <SpeedSection h={hl} />
+        <SpeedSection h={hl} amp={amp} alarms={alarms} />
 
         <section aria-labelledby="use-h" className="status-group">
           <h2 id="use-h" className="list-h">Use so far<InfoButton id="status.use" /></h2>
@@ -334,7 +335,7 @@ const ms = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`)
 const pctOf = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(a === b ? 0 : 2)}%` : "");
 
 /** Speed and errors, measured on every API request, real visitors' Core Web Vitals, and the latest load test. */
-function SpeedSection({ h }: { h: Health | null }) {
+function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | null; alarms: AlarmState[] | null }) {
   const left = h ? budgetLeft(h.total30, h.errors30) : null;
   const vital = (name: string, device: string) => h?.vitals.find((v) => v.name === name && v.device === device);
   const showVital = (name: string, device: string) => {
@@ -387,6 +388,8 @@ function SpeedSection({ h }: { h: Health | null }) {
       ) : (
         <p className="measure">Every API request is timed from the first one after this section went live. The figures fill in as visitors use the site.</p>
       )}
+      {amp && <AmplifyBlock d={amp} />}
+      {alarms && alarms.length > 0 && <AlarmBlock alarms={alarms} />}
       <h3 className="font-black mt-8">Real visitors&rsquo; pages<InfoButton id="status.vitals" /></h3>
       <dl data-ui>
         {(["LCP", "INP", "CLS"] as const).map((name) => (
@@ -421,6 +424,71 @@ function LoadBlock({ run, title }: { run: LoadRun; title: string }) {
       <p className="t-small muted measure mt-3">
         {run.summary} Run {longDate(run.ran_on)} from one laptop against {run.target}, {run.seconds_per_step} seconds a step, with <code>scripts/load-test.mjs</code>.
       </p>
+    </>
+  );
+}
+
+/** Requests per hour for the last 24 hours, as plain bars: tallest hour full height, quiet hours a sliver. */
+function HourBars({ hours }: { hours: AmplifyDay["hours"] }) {
+  const top = Math.max(1, ...hours.map((x) => x.requests));
+  const busiest = hours.reduce((a, b) => (b.requests > a.requests ? b : a), hours[0]);
+  const at = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric" });
+  return (
+    <figure className="hour-bars mt-4" data-ui="">
+      <svg viewBox="0 0 240 48" preserveAspectRatio="none" role="img" aria-label={`Requests each hour for the last 24 hours. The busiest hour, from ${at(busiest.at)} Eastern, had ${busiest.requests.toLocaleString()}.`}>
+        {hours.map((x, i) => {
+          const hgt = Math.max(1.5, (46 * x.requests) / top);
+          return <rect key={x.at} x={i * 10 + 1} y={48 - hgt} width={8} height={hgt} className={x === busiest ? "bar-top" : "bar"} />;
+        })}
+      </svg>
+      <figcaption className="t-small muted mt-2">Requests each hour, the last 24 hours, Eastern time. Busiest: {at(busiest.at)}, {busiest.requests.toLocaleString()}.</figcaption>
+    </figure>
+  );
+}
+
+function AmplifyBlock({ d }: { d: AmplifyDay }) {
+  return (
+    <>
+      <h3 className="font-black mt-8">What Amplify measured, the last 24 hours<InfoButton id="status.amplify" /></h3>
+      <HourBars hours={d.hours} />
+      <dl data-ui className="mt-4">
+        <Row label="Requests to the site" value={d.requests.toLocaleString()} note={`Pages, files and API calls, ${d.serverRuns.toLocaleString()} of them run by server code; the rest came straight from the edge cache.`} />
+        <Row label="Server errors" value={d.errors5xx.toLocaleString()} note={d.requests ? (d.errors5xx && (100 * d.errors5xx) / d.requests < 0.01 ? "Under 0.01% of requests." : `${((100 * d.errors5xx) / d.requests).toFixed(2)}% of requests.`) : undefined} />
+        <Row label="From the edge cache" value={d.cacheHitRate === null ? "No cacheable requests yet" : `${d.cacheHitRate}%`} note="Of the requests that could be cached, weighted by each hour's traffic." />
+        <Row label="Turned away by the firewall" value={d.firewallBlocked.toLocaleString()} note="AWS managed rules: known attacks, bad bots and requests with no User-Agent." />
+        <Row label="Slowest hour" value={d.slowestHourP99 === null ? "No data yet" : ms(d.slowestHourP99)} note="The 99th percentile time to first byte in the slowest hour." />
+        <Row label="Most database connections" value={d.maxConnections === null ? "No data yet" : `${d.maxConnections} of 150`} note="The highest count in any five minutes. An alarm goes off at 120." />
+      </dl>
+    </>
+  );
+}
+
+const ALARM_LABEL: Record<string, string> = {
+  "third-strike-server-errors": "Server errors",
+  "third-strike-slow-replies": "Slow replies",
+  "third-strike-database-connections": "Database connections",
+  "third-strike-firewall-blocks": "Firewall blocks",
+  "third-strike-cache-hit-rate": "Edge cache",
+  "third-strike-irs-watch-errors": "Weekly IRS watch",
+};
+const ALARM_STATE: Record<AlarmState["state"], string> = { OK: "Quiet", ALARM: "Going off", INSUFFICIENT_DATA: "Waiting for data" };
+
+function AlarmBlock({ alarms }: { alarms: AlarmState[] }) {
+  const going = alarms.filter((a) => a.state === "ALARM").length;
+  return (
+    <>
+      <h3 className="font-black mt-8">Alarms<InfoButton id="status.alarms" /></h3>
+      <p className="mt-2 measure">{going === 0 ? `All ${alarms.length} quiet or waiting for data.` : `${going} of ${alarms.length} going off.`}</p>
+      <dl data-ui className="mt-4">
+        {alarms.map((a) => (
+          <Row
+            key={a.name}
+            label={ALARM_LABEL[a.name] ?? a.name}
+            value={<span className={`alarm-state ${a.state.toLowerCase()}`}>{ALARM_STATE[a.state]}</span>}
+            note={`${a.description} Since ${longDateTime(a.since)}.`}
+          />
+        ))}
+      </dl>
     </>
   );
 }
