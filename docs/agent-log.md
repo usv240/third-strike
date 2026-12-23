@@ -301,3 +301,9 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - [`lib/aws-metrics.ts`](../lib/aws-metrics.ts) reads 24 hourly periods of the app's AWS/AmplifyGen3 series in one `GetMetricData` call, plus `DescribeAlarms` for the `third-strike-` alarms, each cached 10 minutes with `unstable_cache`. Any error returns nothing and logs the error name, so the page never waits on CloudWatch.
 - /status gained the hourly request bars, six figures from Amplify and the six alarm states. The app and environment names come from `AMPLIFY_APP_NAME` and `AMPLIFY_ENVIRONMENT_NAME`, which Amplify sets for server code.
 - Preview has no CloudWatch permission and logs `AccessDenied`, as intended. On production: 77 browser tests pass, and the page has no sideways scroll on a phone or a desktop.
+
+## December 23: the running cost on /status, the database linter and a log filter
+
+- [`scripts/cost.mjs`](../scripts/cost.mjs) reads the month's database compute from `aws amplifygen3 app get` (16.47 of the free plan's 100 BCU-hours on December 23) and sums the month's Bedrock calls on production with `aws amplifygen3 db query` (84 calls, $0.0345). It writes [`content/running-cost.json`](../content/running-cost.json), and /status shows it under the alarms. The Amplify skill's metrics guide says no CloudWatch metric counts database compute and that an absent figure is not zero, so the script stops when the figure is absent.
+- `aws amplifygen3 db lint --env production --level performance` ran clean of problems: it lists one foreign key with no index (`org.release_id`, which no query filters on) and the tables with no API grant, which is the design, as the browser key is meant to reach nothing.
+- Amplify stores each runtime line inside its own JSON, under `message`. A CloudWatch JSON pattern with wildcards on that field finds the site's request lines, and the README gives the command for failed requests. It found none in the last 24 hours.

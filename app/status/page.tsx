@@ -15,6 +15,7 @@ import { PER_RUN } from "@/content/cost";
 import { budgetLeft, health, SLO, VITAL_GOOD, type Health } from "@/lib/service-health";
 import { alarmStates, amplifyDay, type AlarmState, type AmplifyDay } from "@/lib/aws-metrics";
 import LOAD_JSON from "@/content/load-test.json";
+import RUNNING_COST from "@/content/running-cost.json";
 
 export const metadata: Metadata = { title: "Status", description: "The IRS file dates behind every answer, and how the live services are doing right now." };
 export const dynamic = "force-dynamic";
@@ -390,6 +391,7 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
       )}
       {amp && <AmplifyBlock d={amp} />}
       {alarms && alarms.length > 0 && <AlarmBlock alarms={alarms} />}
+        <CostBlock />
       <h3 className="font-black mt-8">Real visitors&rsquo; pages<InfoButton id="status.vitals" /></h3>
       <dl data-ui>
         {(["LCP", "INP", "CLS"] as const).map((name) => (
@@ -472,6 +474,23 @@ const ALARM_LABEL: Record<string, string> = {
   "third-strike-irs-watch-errors": "Weekly IRS watch",
 };
 const ALARM_STATE: Record<AlarmState["state"], string> = { OK: "Quiet", ALARM: "Going off", INSUFFICIENT_DATA: "Waiting for data" };
+
+// From scripts/cost.mjs: `aws amplifygen3 app get` for the database's BCU-hours, `db query` for the Bedrock calls.
+function CostBlock() {
+  const c = RUNNING_COST;
+  const monthName = new Date(`${c.month}-15T12:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  return (
+    <>
+      <h3 className="font-black mt-8">What it costs to run, {monthName}<InfoButton id="status.cost" /></h3>
+      <dl data-ui className="mt-4">
+        <Row label="Hosting, server code and firewall" value="$0" note={`${c.hosting_plan}: pages, the edge cache, server code, logs and the managed firewall.`} />
+        <Row label="Database compute" value={`${c.bcu_hours} of ${c.bcu_free} BCU-hours`} note={`Included in the free plan, across both environments. At this month's pace the whole month uses about ${c.bcu_month_pace}; the database rests when nobody is using the site.`} />
+        <Row label="Amazon Bedrock" value={`$${c.bedrock_usd.toFixed(c.bedrock_usd < 1 ? 4 : 2)}`} note={`${c.bedrock_calls.toLocaleString()} calls on production this month, priced from the tokens each one reported.`} />
+      </dl>
+      <p className="t-small muted measure mt-3">Read {longDateTime(c.as_of)} with <code>scripts/cost.mjs</code>.</p>
+    </>
+  );
+}
 
 function AlarmBlock({ alarms }: { alarms: AlarmState[] }) {
   const going = alarms.filter((a) => a.state === "ALARM").length;

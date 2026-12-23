@@ -34,7 +34,7 @@ export async function health(): Promise<Health | null> {
                 round(percentile_cont(0.95) within group (order by ms))::int as p95,
                 round(percentile_cont(0.99) within group (order by ms))::int as p99,
                 count(*) filter (where status >= 500)::int as errors,
-                round((sum(db_ms)::numeric / nullif(sum(ms), 0)), 2)::float as "dbShare"
+                round((sum(least(db_ms, ms))::numeric / nullif(sum(ms), 0)), 2)::float as "dbShare"
            from public.request_metric where created_at > now() - interval '7 days' and route <> '/api/app/vitals'
           group by route order by count(*) desc limit 14`,
       ),
