@@ -1,0 +1,112 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Third Strike production alarms on the metrics Amplify Gen 3 publishes (AWS/AmplifyGen3) and on the weekly IRS watch
+  function. Six single-metric alarms. The site's /status page reads their state live (cloudwatch:DescribeAlarms).
+  Deploy: aws cloudformation deploy --template-file infra/alarms/template.yaml --stack-name third-strike-alarms --region us-east-1
+
+Parameters:
+  AppName: { Type: String, Default: third-strike }
+  EnvironmentName: { Type: String, Default: production }
+  WatchFunctionName: { Type: String, Default: third-strike-irs-watch }
+
+Resources:
+  # Pages or API answers failing on the server: ten 5xx replies in five minutes.
+  ServerErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: third-strike-server-errors
+      AlarmDescription: Ten or more server errors (5xx) from the site in five minutes.
+      Namespace: AWS/AmplifyGen3
+      MetricName: Web5xxErrors
+      Dimensions: [{ Name: AppName, Value: !Ref AppName }, { Name: EnvironmentName, Value: !Ref EnvironmentName }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # The slowest replies: the 99th percentile time to first byte above three seconds for fifteen minutes.
+  SlowReplies:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: third-strike-slow-replies
+      AlarmDescription: The slowest 1% of replies took over three seconds, three five-minute periods in a row.
+      Namespace: AWS/AmplifyGen3
+      MetricName: WebLatency
+      Dimensions: [{ Name: AppName, Value: !Ref AppName }, { Name: EnvironmentName, Value: !Ref EnvironmentName }]
+      ExtendedStatistic: p99
+      Period: 300
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 3000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  # The database takes 150 connections; the load test ran out at 39 server instances. Warn at 120.
+  DatabaseConnections:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: third-strike-database-connections
+      AlarmDescription: 120 or more open database connections, of the 150 the database takes.
+      Namespace: AWS/AmplifyGen3
+      MetricName: DatabaseConnections
+      Dimensions:
+        - { Name: AppName, Value: !Ref AppName }
+        - { Name: EnvironmentName, Value: !Ref EnvironmentName }
+        - { Name: Branch, Value: !Ref EnvironmentName }
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 120
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # A burst the managed firewall is turning away: 300 blocked requests in five minutes.
+  FirewallBlocks:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: third-strike-firewall-blocks
+      AlarmDescription: The managed firewall blocked 300 or more requests in five minutes.
+      Namespace: AWS/AmplifyGen3
+      MetricName: WafBlockedRequests
+      Dimensions: [{ Name: AppName, Value: !Ref AppName }, { Name: EnvironmentName, Value: !Ref EnvironmentName }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 300
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  # Group pages and searches are built to come from the edge cache. Under 40% for three hours means a change broke it.
+  CacheHitRate:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: third-strike-cache-hit-rate
+      AlarmDescription: Under 40% of cacheable requests came from the Amplify edge cache, three hours in a row.
+      Namespace: AWS/AmplifyGen3
+      MetricName: WebCacheHitRate
+      Dimensions: [{ Name: AppName, Value: !Ref AppName }, { Name: EnvironmentName, Value: !Ref EnvironmentName }]
+      Statistic: Average
+      Period: 3600
+      EvaluationPeriods: 3
+      DatapointsToAlarm: 3
+      Threshold: 40
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: notBreaching
+
+  # The Monday IRS watch on Lambda: any failed run in a day.
+  WatchErrors:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: third-strike-irs-watch-errors
+      AlarmDescription: The weekly IRS watch Lambda function failed at least once in a day.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref WatchFunctionName }]
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
