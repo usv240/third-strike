@@ -21,13 +21,16 @@ export type DistrictRow = { name: string; city: string; zip: string; ein: string
 export { clearlySchool, schoolKind } from "./school-group";
 
 /** Five-digit ZIP codes from whatever was typed: commas, spaces or new lines between them; duplicates dropped. */
+// The lowest US ZIP code is 00501. The IRS file writes 00000 for groups abroad, so that and anything below it is left out.
+const isZip = (t: string) => /^\d{5}$/.test(t) && t >= "00501";
+
 export function parseZips(raw: string): string[] {
-  return [...new Set(raw.match(/\b\d{5}\b/g) ?? [])].slice(0, MAX_ZIPS).sort();
+  return [...new Set((raw.match(/\b\d{5}\b/g) ?? []).filter(isZip))].slice(0, MAX_ZIPS).sort();
 }
 
-/** Entries in what was typed that are not five-digit ZIP codes, so the page can say they were left out. */
+/** Entries in what was typed that are not US ZIP codes, so the page can say they were left out. */
 export function notZips(raw: string): string[] {
-  return [...new Set(raw.split(/[\s,;]+/).map((t) => t.trim()).filter((t) => t && !/^\d{5}$/.test(t)))].slice(0, 20);
+  return [...new Set(raw.split(/[\s,;]+/).map((t) => t.trim()).filter((t) => t && !isZip(t)))].slice(0, 20);
 }
 
 export function districtGroups(zips: string[]): Promise<DistrictRow[]> {

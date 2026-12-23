@@ -804,6 +804,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .guard-list dd { margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
 .table tbody th { text-align: left; font-size: 16px; font-weight: 500; color: var(--ink); padding: 14px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 .table tbody tr:nth-child(even) th { background: var(--paper-2); }
+.band-canary .table tbody tr:nth-child(even) th { background: rgb(255 255 255 / 0.35); }
 .table-fit .table th, .table-fit .table td { overflow-wrap: anywhere; }
 .table-fit .table td { white-space: nowrap; }
 @media (max-width: 639px) { .table-fit .table th, .table-fit .table td { padding: 10px 6px; font-size: 15px; } .table-fit .table thead th { font-size: 13px; } }

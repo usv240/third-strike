@@ -12,13 +12,14 @@ export function parseDelimited(text: string): Sheet {
   let row: string[] = [];
   let cell = "";
   let quoted = false;
+  let openedAt = 0;
   for (let i = 0; i < clean.length; i++) {
     const c = clean[i];
     if (quoted) {
       if (c === '"' && clean[i + 1] === '"') { cell += '"'; i++; }
       else if (c === '"') quoted = false;
       else cell += c;
-    } else if (c === '"' && cell === "") quoted = true;
+    } else if (c === '"' && cell === "") { quoted = true; openedAt = out.length + 1; }
     else if (c === sep) { row.push(cell); cell = ""; }
     else if (c === "\n" || c === "\r") {
       if (c === "\r" && clean[i + 1] === "\n") i++;
@@ -27,6 +28,8 @@ export function parseDelimited(text: string): Sheet {
       row = [];
     } else cell += c;
   }
+  // A quote mark that never closes swallows every row after it into one cell, so say so rather than show one long row.
+  if (quoted) throw new Error(`Line ${openedAt} of this file opens a quote mark that never closes, so the rows after it ran together. Closing that quote, or saving the file again as CSV, fixes it.`);
   row.push(cell);
   if (row.some((v) => v.trim() !== "")) out.push(row);
   return toSheet(out);

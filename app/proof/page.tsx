@@ -324,7 +324,7 @@ export default function ProofPage() {
         <p>
           {STATS.pilotSent
             ? `Sent so far, as of ${longDate(STATS.pilotSent.on)}: ${STATS.pilotSent.notes} of ${P.jan.reached + P.feb.reached} notes and ${STATS.pilotSent.sheets} of ${P.newGroups.reached} welcome sheets.`
-            : "Each note is written and sent by hand. This line carries the count and the date of each batch as it goes out."}{" "}
+            : `The notes are written and sent by hand, in batches before each last day; the count and date of every batch will be listed here, against the ${P.jan.reached + P.feb.reached} notes and ${P.newGroups.reached} welcome sheets planned.`}{" "}
           Results arrive with the IRS monthly files after each last day, and are published whatever they show. Called a pilot,
           because the groups are few.
         </p>

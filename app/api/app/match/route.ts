@@ -1,14 +1,15 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { siteOrigin, toApiOrg } from "@/lib/api";
 import { countUse } from "@/lib/debate-store";
-import { matchList } from "@/lib/match";
+import { matchList, nameLookups } from "@/lib/match";
 import { visitorHash } from "@/lib/visitor";
 
 // The "Check a whole list" page sends its rows here in chunks of 50. Only names, cities, states and EINs arrive;
-// the rest of the visitor's file stays on their device. Limited to 60 chunks (3,000 rows) per visitor a day.
+// the rest of the visitor's file stays on their device. A row with an EIN is one index lookup and is always free, so the
+// presets and the district page never use the allowance; rows looked up by name are limited to 3,000 per visitor a day.
 const CHUNK = 50;
-const CHUNKS_PER_DAY = 60;
+const NAMES_PER_DAY = 3000;
 export const maxDuration = 60;
 
 const Body = z.object({
@@ -25,9 +26,17 @@ export async function POST(req: Request) {
   const parsed = Body.safeParse(raw);
   if (!parsed.success) return NextResponse.json({ error: `Send 1 to ${CHUNK} rows at a time.` }, { status: 400 });
   try {
-    const use = await countUse(visitorHash(req), "list_chunk");
-    if (use.mine > CHUNKS_PER_DAY) {
-      return NextResponse.json({ error: "That is today's list allowance (3,000 rows). The API on the Developers page takes bigger lists." }, { status: 429 });
+    const v = visitorHash(req);
+    after(() => countUse(v, "list_chunk").catch(() => {}));
+    const names = nameLookups(parsed.data.items);
+    if (names > 0) {
+      const use = await countUse(v, "list_name", names);
+      if (use.mine > NAMES_PER_DAY) {
+        return NextResponse.json(
+          { error: "That is today's allowance for rows looked up by name (3,000). Rows with an EIN still check, and the API on the Developers page takes bigger lists." },
+          { status: 429 },
+        );
+      }
     }
     const site = siteOrigin(req);
     const results = await matchList(parsed.data.items);

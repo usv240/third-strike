@@ -48,12 +48,12 @@ export async function saveDebate(ein: number, factsSha: string, d: DebateResult,
 }
 
 /** Counts one use for this visitor today and returns the new count. Also returns today's site-wide debate count. */
-export async function countUse(visitorHash: Buffer, feature: string): Promise<{ mine: number; site: number }> {
+export async function countUse(visitorHash: Buffer, feature: string, by = 1): Promise<{ mine: number; site: number }> {
   const [m] = await query<{ count: number }>(
-    `insert into public.visitor_usage (visitor_hash, day, feature, count) values ($1, current_date, $2, 1)
-     on conflict (visitor_hash, day, feature) do update set count = public.visitor_usage.count + 1
+    `insert into public.visitor_usage (visitor_hash, day, feature, count) values ($1, current_date, $2, $3::int)
+     on conflict (visitor_hash, day, feature) do update set count = public.visitor_usage.count + $3::int
      returning count`,
-    [visitorHash, feature],
+    [visitorHash, feature, by],
   );
   const [s] = await query<{ n: string }>(
     `select coalesce(sum(count), 0)::text as n from public.visitor_usage where day = current_date and feature = $1`,

@@ -47,3 +47,9 @@ describe("CSV out", () => {
     expect(guessMapping(s)).toEqual({ name: 0, city: 1, state: 2, ein: 3 });
   });
 });
+
+describe("a quote mark that never closes", () => {
+  it("names the line instead of merging the rows", () => {
+    expect(() => parseDelimited('name,city\n"Oak PTA,Athens\nPine PTO,Macon\n')).toThrow(/Line 2 .* never closes/);
+  });
+});

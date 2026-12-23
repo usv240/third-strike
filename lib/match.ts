@@ -24,6 +24,11 @@ function einOf(v: MatchInput["ein"]): number | null {
   return n > 0 ? n : null;
 }
 
+/** How many rows need the slower search by name: a row with an EIN is a single index lookup and costs nothing. */
+export function nameLookups(items: MatchInput[]): number {
+  return items.filter((it) => einOf(it.ein) === null && !looksLikeEin(it.name) && (it.name ?? "").trim().length >= 2).length;
+}
+
 type Scored = Org & { score: number; cityBonus: number };
 
 async function byName(name: string, city: string | null, state: string | null, tries = 2): Promise<Scored[]> {

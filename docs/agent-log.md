@@ -266,3 +266,15 @@ Proof files (CLI version, installed skills, skill metadata) are in `docs/agent-t
   147, two moved from the pick step to "high", no wrong "high" in either), Georgia PTA units 150 of 150 in both, the
   messy list unchanged (24 found, 6 to pick). Ten rows take 0.6 seconds instead of 5.9; fifty take about one second.
 - The preset CSV download now carries the state column, so a downloaded Texas list keeps matching in Texas.
+
+## December 23: audit 14 fixes
+
+A strict judge audit of the live site scored 14 of 20 and found five bugs. Each was reproduced, fixed, checked on preview and then on production.
+
+- The list allowance counted 50-row batches, so two pasted names used one of 60 batches and the audit was locked out on its first try. It now counts only rows looked up by name (3,000 a day). A row with an EIN is one index lookup and is always free, so the presets and the district page never use it: a 150-row preset on preview added 0 to the count, and two pasted names added 2.
+- When matching stopped, the message sat 1,900 px above the results and every row said "Checking" for good. The message now sits under the results heading, unchecked rows say "Not checked yet", and a button checks only the rows left. The district page had no message at all and now shares this one.
+- Pressing Check on a shared name left nothing to pick from: the button took focus from the box, and the box's close timer shut the list the press had just opened. The timer is now cleared, and focus returns to the box.
+- ZIP 00000, which the IRS file uses for groups abroad, listed groups in Andorra and Afghanistan. ZIP codes below 00501 are now left out by name, and a ZIP code with no school group is named on the page.
+- A CSV with a quote mark that never closes was read as one long row. The page now names the line.
+- Smaller: a dark-mode row heading in the home page table (contrast 1.06 to 1), a space before a comma, "1 rows", and the pilot line on /proof.
+- Left as is: the firewall turns away requests with no User-Agent. It is the Amplify managed firewall, which cannot be changed on the free plan, and every crawler the audit tried got through. The site opens in light mode by design, with a system choice in the theme switch.

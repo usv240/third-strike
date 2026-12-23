@@ -36,6 +36,15 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
   const autoId = useId();
   const inputId = id ?? autoId;
   const ctrl = useRef<AbortController | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  // Pressing Check takes focus from the box for a moment; this timer would then close the list the press just opened.
+  const closing = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const keepOpen = () => {
+    if (closing.current) clearTimeout(closing.current);
+    closing.current = null;
+    setOpen(true);
+    input.current?.focus();
+  };
 
   const forTerm = useRef("");
   const asked = useRef("");
@@ -96,7 +105,10 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       : await (pending.current = { term, p: load(term) }).p;
     if (!res) return;
     const top = res[0];
-    if (!top) return setMsg(NONE);
+    if (!top) {
+      input.current?.focus();
+      return setMsg(NONE);
+    }
     // Several groups can share a name (a Lincoln Elementary PTA in many states), so a twin keeps the list open.
     const name = (h: Hit) => h.display_name.trim().toLowerCase();
     // A twin counts only when it matched as well as the top one: once the city is typed, only that city's group matches every word.
@@ -107,7 +119,7 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       (top.matched === "words" && (res.length === 1 || (top.sim ?? 0) >= 0.8 || res[1]?.matched !== "words")) ||
       ((top.sim ?? 0) >= 0.75 && (top.sim ?? 0) - (res[1]?.sim ?? 0) >= 0.2));
     if (clear) return go(top);
-    setOpen(true);
+    keepOpen();
     setMsg(res.length === 1
       ? "No clear match. The closest group is in the list: pick it if it is yours, or add the city or the EIN."
       : twin
@@ -125,6 +137,7 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       <div className="search-row">
         <input
           id={inputId}
+          ref={input}
           className="search-input"
           type="search"
           autoComplete="off"
@@ -139,7 +152,11 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           onChange={(e) => { setQ(e.target.value); setHint(""); }}
           onFocus={() => hits.length && setOpen(true)}
-          onBlur={() => setTimeout(() => setOpen(false), 120)}
+          onBlur={(e) => {
+            // Focus moving to the Check button keeps the list; anywhere else closes it.
+            if ((e.relatedTarget as HTMLButtonElement | null)?.type === "submit" && e.currentTarget.form?.contains(e.relatedTarget)) return;
+            closing.current = setTimeout(() => setOpen(false), 120);
+          }}
           onKeyDown={(e) => {
             if (e.key === "ArrowDown") { e.preventDefault(); setOpen(true); setActive((a) => Math.min(hits.length - 1, a + 1)); }
             else if (e.key === "ArrowUp") { e.preventDefault(); setActive((a) => Math.max(-1, a - 1)); }

@@ -122,17 +122,21 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
     }
   }
 
-  async function check(s = sheet, m = map) {
+  // With resume, the rows already checked stay as they are and only the rest are sent.
+  async function check(s = sheet, m = map, resume = false) {
     if (!s || (m.name === null && m.ein === null)) return;
     setRunning(true);
     setError(null);
-    const all: Row[] = s.rows.map((r, idx) => ({ input: r, res: null, picked: null, keep: seed ? seed.rows[idx]?.sure ?? true : true }));
+    const all: Row[] = resume && rows.length === s.rows.length
+      ? [...rows]
+      : s.rows.map((r, idx) => ({ input: r, res: null, picked: null, keep: seed ? seed.rows[idx]?.sure ?? true : true }));
+    const todo = all.map((r, idx) => (r.res ? -1 : idx)).filter((idx) => idx >= 0);
     setRows([...all]);
-    setDone(0);
+    setDone(all.length - todo.length);
     if (!seed) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    for (let i = 0; i < all.length; i += CHUNK) {
-      const part = all.slice(i, i + CHUNK);
-      const items = part.map((r) => ({
+    for (let c = 0; c < todo.length; c += CHUNK) {
+      const at = todo.slice(c, c + CHUNK);
+      const items = at.map((idx) => all[idx]).map((r) => ({
         name: m.name !== null ? (r.input[m.name] ?? "").slice(0, 200) : undefined,
         city: m.city !== null ? (r.input[m.city] ?? "").slice(0, 80) : undefined,
         // A two-letter state keeps a name from matching a namesake in another state.
@@ -146,9 +150,9 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
           setError(d.error ?? "Matching paused. Please try again.");
           break;
         }
-        for (const x of d.results as (Res & { i: number })[]) all[i + x.i] = { ...all[i + x.i], res: { confidence: x.confidence, match: x.match, candidates: x.candidates } };
+        for (const x of d.results as (Res & { i: number })[]) all[at[x.i]] = { ...all[at[x.i]], res: { confidence: x.confidence, match: x.match, candidates: x.candidates } };
         setRows([...all]);
-        setDone(Math.min(all.length, i + CHUNK));
+        setDone(all.length - todo.length + Math.min(todo.length, c + CHUNK));
       } catch {
         setError("The connection dropped. The rows checked so far are below; press Check the list to try again.");
         break;
@@ -272,12 +276,18 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
               placeholder={"Lakeside High Band Boosters, Lakeside\nOak Grove Elementary PTA\n00-1234567"}
             />
             <label htmlFor="paste" className="console-label first">Or paste names or EINs, one per line<InfoButton id="byod.paste" /></label>
-            <button type="button" className="btn btn-secondary mt-4" disabled={!paste.trim()} onClick={() => load(parsePasted(paste), "Pasted list")}>
+            <button type="button" className="btn btn-secondary mt-4" disabled={!paste.trim()} onClick={() => {
+              try {
+                load(parsePasted(paste), "Pasted list");
+              } catch (e) {
+                setError(e instanceof Error ? e.message : "We could not read that list.");
+              }
+            }}>
               Use this list
             </button>
           </div>
         </div>
-        {error && <p className="list-error" role="alert">{error}</p>}
+        {error && !rows.length && <p className="list-error" role="alert">{error}</p>}
 
         <div className="presets" data-ui>
           <h3 className="font-black">Or start from a preset<InfoButton id="presets.what" /></h3>
@@ -312,7 +322,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
         <section aria-labelledby="map-h" className="list-step">
           <h2 id="map-h" className="list-h">Check the columns<InfoButton id="byod.mapping" /></h2>
           <p className="measure">
-            {source}: {sheet.rows.length.toLocaleString()} rows. We matched the columns from their headers and first rows. Change anything
+            {source}: {sheet.rows.length.toLocaleString()} {sheet.rows.length === 1 ? "row" : "rows"}. We matched the columns from their headers and first rows. Change anything
             as needed.
           </p>
           <div className="map-row">
@@ -340,9 +350,21 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
             <span style={{ transform: `scaleX(${rows.length ? done / rows.length : 0})` }} />
           </div>
           <p className="t-lead mt-4 tnum" aria-live="polite">
-            {running ? `Checked ${checked.toLocaleString()} of ${rows.length.toLocaleString()}` : `${found.toLocaleString()} of ${rows.length.toLocaleString()} groups found`}
+            {running
+              ? `Checked ${checked.toLocaleString()} of ${rows.length.toLocaleString()}`
+              : `${found.toLocaleString()} of ${rows.length.toLocaleString()} groups found${checked < rows.length ? `, ${(rows.length - checked).toLocaleString()} not checked yet` : ""}`}
             <InfoButton id="byod.counts" />
           </p>
+          {error && (
+            <div className="list-error" role="alert">
+              <p>{error}</p>
+              {!running && checked < rows.length && (
+                <button type="button" className="btn btn-secondary mt-4" onClick={() => check(sheet, map, true)}>
+                  Check the {(rows.length - checked).toLocaleString()} rows left
+                </button>
+              )}
+            </div>
+          )}
           {seed && !running ? (
             <p className="mt-2">
               <span className="tnum">{kept.length.toLocaleString()}</span> of <span className="tnum">{rows.length.toLocaleString()}</span> ticked for the letters and the CSV.
@@ -385,7 +407,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                         <td>{yours || <span className="muted">Empty row</span>}</td>
                       )}
                       <td>
-                        {!r.res ? <span className="muted">Checking</span> : needsPick(r) ? (
+                        {!r.res ? <span className="muted">{running ? "Checking" : "Not checked yet"}</span> : needsPick(r) ? (
                           <label className="pick">
                             <span className="font-medium">Pick the right group<InfoButton id="byod.pick" /></span>
                             <select className="console-input" defaultValue="" onChange={(e) => e.target.value && pick(i, e.target.value)}>

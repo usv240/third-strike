@@ -11,7 +11,7 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
   const [zips, setZips] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [found, setFound] = useState<{ zips: string[]; skipped?: string[]; groups: Group[] } | null>(null);
+  const [found, setFound] = useState<{ zips: string[]; skipped?: string[]; empty?: string[]; groups: Group[] } | null>(null);
   const [seed, setSeed] = useState<{ key: string; seed: ListSeed } | null>(null);
 
   async function gather(text: string) {
@@ -91,8 +91,11 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
             </p>
             {found.skipped?.length ? (
               <p className="mt-2">
-                {found.skipped.length === 1 ? "One entry was" : `${found.skipped.length} entries were`} not a five-digit ZIP code and {found.skipped.length === 1 ? "was" : "were"} left out: {found.skipped.join(", ")}.
+                {found.skipped.length === 1 ? "One entry was" : `${found.skipped.length} entries were`} not a US five-digit ZIP code and {found.skipped.length === 1 ? "was" : "were"} left out: {found.skipped.join(", ")}.
               </p>
+            ) : null}
+            {found.groups.length > 0 && found.empty?.length ? (
+              <p className="mt-2">No school group is on file for {found.empty.join(", ")}. A neighbouring ZIP code may cover those schools.</p>
             ) : null}
             {found.groups.length ? (
               <>

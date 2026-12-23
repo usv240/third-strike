@@ -23,6 +23,28 @@ test("Enter on a name with no clear match keeps the list open instead of opening
   await expect(page).toHaveURL(/\/check$/);
 });
 
+test("pressing Check on a shared name keeps the list open to pick from (audit 14)", async ({ page }) => {
+  await page.goto("/check");
+  await page.waitForLoadState("networkidle");
+  const box = page.getByRole("combobox", { name: /name, school or EIN/ });
+  await box.fill("Lincoln Elementary PTA");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.getByRole("button", { name: "Check", exact: true }).click();
+  await expect(page.getByText(/come close.*Pick yours/)).toBeVisible();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole("listbox"), "the list is still there to pick from").toBeVisible();
+});
+
+test("the district page leaves out 00000 and names a ZIP code with no groups (audit 14)", async ({ page }) => {
+  const bad = await page.request.get("/api/app/district?zips=00000");
+  expect(bad.status()).toBe(400);
+  expect((await bad.json()).error).toMatch(/00000 is not a US ZIP code/);
+  const d = await (await page.request.get("/api/app/district?zips=30030,99999")).json();
+  expect(d.zips).toEqual(["30030", "99999"]);
+  expect(d.empty).toEqual(["99999"]);
+  expect(d.groups.every((g: { zip: string }) => g.zip === "30030")).toBe(true);
+});
+
 test("adding the city to a shared name opens that city's group (audit 13, gap 244)", async ({ page }) => {
   await page.goto("/check");
   await page.waitForLoadState("networkidle");
