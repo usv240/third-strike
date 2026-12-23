@@ -21,6 +21,7 @@ const FILTERS = [
   { id: "two_years_missing", label: "2 years missing" },
   { id: "one_year_missing", label: "1 year missing" },
   { id: "last_day_passed", label: "Last day passed" },
+  { id: "check_irs_record", label: "Check the IRS record" },
   { id: "cancelled", label: "Cancelled" },
   { id: "all_good", label: "All good" },
   { id: "no_form_needed", label: "No form needed" },

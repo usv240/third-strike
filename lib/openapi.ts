@@ -57,8 +57,8 @@ export function openapi(server: string) {
             ein: { type: "string", examples: ["00-1234567"] },
             name: { type: "string" }, legal_name: { type: "string" },
             city: { type: ["string", "null"] }, state: { type: ["string", "null"] }, zip: { type: ["string", "null"] },
-            status: { enum: ["not_required", "new", "clear", "reinstated", "one", "two", "two_recent", "three_pending", "revoked", "revoked_window"] },
-            visible_status: { enum: ["all_good", "one_year_missing", "two_years_missing", "last_day_passed", "cancelled", "no_form_needed"], description: "Show this one in apps. last_day_passed: the third due date has passed in the IRS file but the IRS has not posted a cancellation; a form filed in time still counts, so ask the treasurer first." },
+            status: { enum: ["not_required", "new", "clear", "reinstated", "one", "two", "two_recent", "three_pending", "unclear", "revoked", "revoked_window"] },
+            visible_status: { enum: ["all_good", "one_year_missing", "two_years_missing", "last_day_passed", "check_irs_record", "cancelled", "no_form_needed"], description: "check_irs_record: the third due date passed more than a year before the IRS file date and the group is still listed, so the record is to be checked (many such groups are covered by a parent organization's form). Show this one in apps. last_day_passed: the third due date has passed in the IRS file but the IRS has not posted a cancellation; a form filed in time still counts, so ask the treasurer first." },
             status_label: { type: "string" },
             missing_years: { type: "integer", minimum: 0, maximum: 3 },
             verdict: { enum: ["file_now", "check_first", null], description: "For a group with missing years, what to do first, from the measured rule. The database holds the stored copy of this answer to the rule. Null for every other group." },
@@ -67,7 +67,7 @@ export function openapi(server: string) {
             filing: {
               type: "object",
               properties: {
-                required_form: { type: "string" }, rule: { enum: ["A", "B", null] }, latest_period: { type: ["string", "null"], examples: ["2023-12"] },
+                required_form: { type: "string" }, rule: { enum: ["A", "B", "R", null], description: "A: counted from the latest form on record. B: no form on record, counted from the ruling month. R: reinstated, counted from the tax year the IRS approved the reinstatement." }, latest_period: { type: ["string", "null"], examples: ["2023-12"] },
                 file_by: { type: ["string", "null"], format: "date", description: "The due date of the next yearly form, moved to the next business day when it falls on a weekend or federal holiday" },
                 opens_on: { type: ["string", "null"], format: "date", description: "The first day the next yearly form can be filed: the day after its tax year ends" },
                 open_now: { type: ["boolean", "null"], description: "True once today (Eastern time) is on or after opens_on, so the next form can be filed now" },

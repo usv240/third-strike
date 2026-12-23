@@ -24,7 +24,13 @@ def test_youth_leagues_by_name_or_sport_code():
 
 
 def test_every_other_group_only_when_close_to_its_date():
-    for status in ("two", "two_recent", "three_pending", "revoked_window"):
+    for status in ("two", "two_recent", "three_pending", "unclear", "revoked_window"):
         assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), status) == "urgent"
     for status in ("clear", "one", "new", "reinstated", "not_required", "revoked"):
         assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), status) is None
+
+
+def test_a_reinstated_group_on_a_new_count_keeps_its_page():
+    assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), "reinstated", "R") == "reinstated"
+    assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), "one", "R") == "reinstated"
+    assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), "reinstated", "A") is None

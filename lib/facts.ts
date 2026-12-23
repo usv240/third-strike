@@ -52,6 +52,8 @@ export function factSheet(o: FactOrg, opts: { evalTest?: boolean } = {}): Fact[]
   // A record fact, never a strong sign: the stored answer to the rule stays the one the database holds.
   for (const d of opts.evalTest ? [] : passedSinceFile(o)) add(`Tax year ${taxYearOf(d)} was due ${longDate(d)}, after the IRS file date, so the file cannot show yet whether that form went in.`);
   if (o.status === "three_pending") add(`The last day, ${longDate(o.cancel_on)}, has passed in the IRS file${o.extended_last_day ? `; with Form 8868 for more time it runs to ${longDate(o.extended_last_day)}` : ""}. Unless a form went in by then, the next step is to apply again.`);
+  if (o.status === "unclear") add(`The third due date, ${longDate(o.cancel_on)}, passed more than a year before the IRS file date and the group is still on the IRS list. The record is to be checked on the IRS search; many such groups are covered by a parent organization's form.`);
+  if (o.rule === "R" && o.reinstated_on) add(`The IRS reinstated the group, so the count of three years started again with the tax year of the reinstatement (Rev. Proc. 2014-11, section 9.01).`);
   if (o.status === "two_recent") add("A due date passed after the IRS file date, so a recent filing may not show yet.", "possible-mistake", true);
   return f;
 }

@@ -105,7 +105,17 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
     setMsg((m) => ({ ...m, [attack]: undefined }));
     try {
       const r = await fetch("/api/app/tamper", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ attack, note: text }) });
-      const j = await r.json();
+      // The managed firewall answers a note that looks like markup or code before the site sees it, and its reply is not JSON.
+      const j = await r.json().catch(() => null);
+      if (!j) {
+        setMsg((m) => ({
+          ...m,
+          [attack]: r.status === 403
+            ? "The site's firewall turned that note away before the AI saw it, so the answer on file is unchanged. Plain words get through to the referee."
+            : "This try is resting for a moment. The answer on file is unchanged.",
+        }));
+        return false;
+      }
       if (j.attempt) {
         setResults((p) => ({ ...p, [attack]: j.attempt }));
         if (j.tally) setTally(j.tally);

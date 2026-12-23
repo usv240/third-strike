@@ -1,10 +1,10 @@
 {
-  "as_of": "2026-12-23T18:42:43.333Z",
+  "as_of": "2026-12-23T21:47:38.878Z",
   "month": "2026-12",
   "hosting_plan": "Amplify Basic (free)",
-  "bcu_hours": 16.47,
+  "bcu_hours": 17.82,
   "bcu_free": 100,
-  "bcu_month_pace": 22.4,
-  "bedrock_calls": 84,
-  "bedrock_usd": 0.0345
+  "bcu_month_pace": 24.1,
+  "bedrock_calls": 89,
+  "bedrock_usd": 0.036
 }

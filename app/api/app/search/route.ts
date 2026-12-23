@@ -19,7 +19,11 @@ async function handleGET(req: Request) {
       // each answer for 10 minutes: a popular search during a deadline week reaches Postgres once, not once per visitor.
       { headers: { "cache-control": "public, max-age=60, s-maxage=600, stale-while-revalidate=3600" } },
     );
-  } catch {
+  } catch (e) {
+    // A search so broad that Postgres stopped it at the time limit is the visitor's cue to add a word, not a fault of the site.
+    if ((e as { code?: string })?.code === "57014") {
+      return NextResponse.json({ results: [], error: "That search covers too many groups. Add a word, such as the school or the city." });
+    }
     return NextResponse.json({ results: [], error: "Search is resting for a moment. Please try again." }, { status: 503 });
   }
 }

@@ -182,8 +182,8 @@ export default async function Home() {
             <p className="t-lead measure">
               We ran Third Strike on the IRS files exactly as they stood in November 2024 and November 2025, then checked
               what really happened. It flagged {recallLo}% to {recallHi}% of the Georgia groups later cancelled.
-              <InfoButton id="proof.recall" /> Of all the groups it flagged, {precision}% were later cancelled; most of the
-              rest filed in time.
+              <InfoButton id="proof.recall" /> Counting both years and both rules, {precision}% of the groups it flagged were
+              later cancelled; most of the rest filed in time.
               <InfoButton id="proof.precision" />
             </p>
             <p className="mt-6 measure">

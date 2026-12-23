@@ -264,7 +264,7 @@ export default async function StatusPage() {
             ) : null}
             <Row
               label="Amazon Bedrock this month"
-              value={`$${l.aiMonthUsd.toFixed(2)}`}
+              value={`$${l.aiMonthUsd.toFixed(l.aiMonthUsd < 1 ? 4 : 2)}`}
               note={<>Calls made by this copy of the site. One second opinion costs {PER_RUN}. <Link href="/stack#cost">The whole build&rsquo;s spend</Link> is on the Stack page.</>}
             />
           </dl>
@@ -364,6 +364,11 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
             />
             <Row label="API requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included; the load test below is left out.` : undefined} />
           </dl>
+          <p className="t-small mt-4 measure">
+            On December 23, 2026 an outside audit found three inputs that returned a server error, 23 requests in all: a district
+            lookup for five Georgia ZIP codes, a search with no letters in it and a key request with a malformed header. Each
+            now gets a plain answer and has a test, and the 23 errors stay in the count above.
+          </p>
           <div className="table-scroll mt-6">
             <table className="table tnum">
               <caption className="t-small muted text-left mb-2">The last 7 days, busiest routes first. Database is the share of the time spent waiting on Postgres.</caption>

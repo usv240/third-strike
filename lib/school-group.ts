@@ -88,10 +88,12 @@ export function clearlySchool(name: string, ntee: string | null | undefined, cit
 export function schoolKind(name: string, ntee: string | null | undefined, city?: string | null, counties?: ReadonlySet<string>): string {
   if (/\bPTSA\b/i.test(name)) return "PTSA";
   if (/\bPTO\b/i.test(name)) return "PTO";
-  if (/\bPTA\b|parent.teacher/i.test(name) || ntee?.startsWith("B94")) return "PTA";
+  if (/\bPTA\b|parent.teacher/i.test(name)) return "PTA";
   if (/band/i.test(name)) return "Band boosters";
   if (/booster|athletic/i.test(name)) return "Boosters";
   if (/foundation/i.test(name)) return clearlySchool(name, ntee, city, counties) ? "School foundation" : "Foundation";
   if (/graduation|grad night/i.test(name)) return "Graduation night";
+  // The IRS code B94 is "Parent/Teacher Group". A name with none of the words above keeps the code's own meaning.
+  if (ntee?.startsWith("B94")) return "Parent group";
   return "School group";
 }

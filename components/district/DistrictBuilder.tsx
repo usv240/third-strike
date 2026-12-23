@@ -80,6 +80,9 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
               Try a set of DeKalb County ZIP codes
             </button>
           </div>
+          {!error && zips.trim().length >= 5 && !/\d{5}/.test(zips) ? (
+            <p className="t-small mt-3" role="status">This tool reads US ZIP codes, five digits each, such as 30030.</p>
+          ) : null}
           {error ? <p className="list-error" role="alert">{error}</p> : null}
         </form>
         <div className="district-found" role="status">

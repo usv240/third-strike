@@ -80,6 +80,7 @@ function summary(o: Org, site: string): string {
   const said = meaning(o).map((l, i) => (i === 0 ? l.replace(new RegExp(`^${api.status_label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\.\\s*`), "") : l)).filter(Boolean);
   const lines = [`${api.name} (${api.city ?? ""}, ${api.state ?? ""}, EIN ${api.ein}): ${api.status_label}.`, ...said];
   if (api.verdict) lines.push(api.verdict === "check_first" ? `What to do first, from the measured rule: check one thing, then file. The check: ${api.check_first_step}` : `What to do first, from the measured rule: ${verdictWords("file_now", o).replace(/^File/, "file")}.`);
+  if (o.status === "unclear") lines.push("What to do first: look the group up on the IRS Tax Exempt Organization Search and ask the treasurer whether a parent organization's yearly form covers it. The IRS file shows no recent form, the third due date passed more than a year ago, and the group is still on the IRS list, so the record is to be checked.");
   if (o.status === "three_pending") lines.push(`What to do first: ask the treasurer whether the yearly form went in by ${longDate(o.extended_last_day ?? o.cancel_on)}${o.extended_last_day ? " (the date with Form 8868 for more time)" : ""}. If it did, the next monthly IRS update shows it. If not, the group applies again; the steps are on the page.`);
   // The IRS advice about a computer is for the e-Postcard; 990 and 990-EZ filers use an e-file provider.
   if (o.file_by && o.missing > 0 && o.filing_req === 2) lines.push(FILING_NOTE);

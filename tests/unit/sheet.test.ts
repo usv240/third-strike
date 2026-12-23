@@ -42,6 +42,9 @@ describe("CSV out", () => {
   it("quotes only what needs it", () => {
     expect(toCsv([["a", "b,c", 'say "hi"']])).toBe('a,"b,c","say ""hi"""\r\n');
   });
+  it("writes a cell a spreadsheet would run as a formula as plain text, and leaves numbers alone", () => {
+    expect(toCsv([["=1+1", "+SUM(A1)", "@x", "-cmd", "-12.5", "00-1234567"]])).toBe("'=1+1,'+SUM(A1),'@x,'-cmd,-12.5,00-1234567\r\n");
+  });
   it("finds a State column, so a name matches in its own state", () => {
     const s = parseDelimited("Group,City,State,EIN\nOak Hill PTA,Austin,TX,\n");
     expect(guessMapping(s)).toEqual({ name: 0, city: 1, state: 2, ein: 3 });

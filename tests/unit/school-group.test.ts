@@ -73,3 +73,13 @@ describe("the county lookup", () => {
     expect(countyCandidate("Whitfield Education Foundation Inc")).toBe("whitfield");
   });
 });
+
+describe("kind labels for groups the IRS codes as parent groups (judge audit 15)", () => {
+  it("names the kind from the group's own name before the IRS code", () => {
+    expect(schoolKind("Murdock Elementary School Foundation Inc", "B94", "Marietta")).toMatch(/oundation$/);
+    expect(schoolKind("Walton Broadcast Booster Club Inc", "B94", "Marietta")).toBe("Boosters");
+    expect(schoolKind("Walton Band Parents", "B94")).toBe("Band boosters");
+    expect(schoolKind("Friends of Oak Grove", "B94")).toBe("Parent group");
+    expect(schoolKind("Oak Grove PTA", "B94")).toBe("PTA");
+  });
+});

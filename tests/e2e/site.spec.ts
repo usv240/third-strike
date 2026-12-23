@@ -431,3 +431,76 @@ test("the printed carbon copy carries a code that opens the signed copy", async 
   await expect(slot.locator("svg")).toBeVisible();
   await expect(page.getByRole("button", { name: "Print the carbon copy", exact: true })).toBeHidden();
 });
+
+// ---- judge audit 15
+
+test("the sample's exact name opens the sample, and a search with no letters is answered at once", async ({ page }) => {
+  const hits = (await (await page.request.get("/api/app/search?q=Maple%20Ridge%20Band%20Boosters")).json()).results as { display_name: string; matched: string }[];
+  expect(hits[0].display_name).toContain("Maple Ridge Band Boosters");
+  expect(hits[0].matched).toBe("words");
+  for (const q of ["...", "%25%25%25%25____"]) {
+    const r = await page.request.get(`/api/app/search?q=${q}`);
+    expect(r.status()).toBe(200);
+    expect((await r.json()).results).toEqual([]);
+  }
+});
+
+test("a district's ZIP codes are gathered for sets of five and of forty", async ({ page }) => {
+  const five = await page.request.get("/api/app/district?zips=30030,30033,30032,30034,30035");
+  expect(five.status()).toBe(200);
+  expect((await five.json()).groups.length).toBeGreaterThan(20);
+  const forty = Array.from({ length: 40 }, (_, i) => 30301 + i).join(",");
+  const r = await page.request.get(`/api/app/district?zips=${forty}`);
+  expect(r.status()).toBe(200);
+  expect((await r.json()).zips.length).toBeGreaterThan(30);
+});
+
+test("a reinstated group reads as restored, and a third date long past asks for a look at the IRS record", async ({ page }) => {
+  await page.goto("/org/202025701");
+  await expect(page.locator("body")).toContainText(/Status restored in [A-Z][a-z]+ 20\d\d/);
+  await expect(page.locator("body")).toContainText("First form due");
+  await expect(page.locator("body")).not.toContainText("Last day passed");
+  await page.goto("/org/582579281");
+  await expect(page.locator("body")).toContainText("still on the IRS list");
+  await expect(page.getByRole("link", { name: "Tax Exempt Organization Search" }).first()).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("Last day passed");
+});
+
+test("a code with no signed copy says so, and a malformed Origin gets a plain refusal", async ({ page }) => {
+  await page.goto(`/verify/${"0".repeat(64)}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No signed copy has this code");
+  await page.goto("/verify/abc");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No signed copy has this code");
+  const r = await page.request.post("/api/app/keys/starter", { headers: { origin: "not a url" } });
+  expect(r.status()).toBe(403);
+});
+
+test("a group page prints on one sheet, in English and in Spanish", async ({ page }, info) => {
+  test.skip(info.project.name !== "desktop", "paper is checked once, from the desktop browser");
+  for (const path of ["/org/sample", "/es/org/sample", "/org/582579281", "/org/202025701"]) {
+    await page.goto(path);
+    const pdf = await page.pdf({ format: "Letter" });
+    expect((pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) ?? []).length, path).toBe(1);
+  }
+});
+
+test("the search form has a page to go to with scripts off, and the Spanish side has its own way in", async ({ page }) => {
+  await page.goto("/check/results?q=Maple%20Ridge%20Band%20Boosters");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Groups matching Maple Ridge Band Boosters");
+  await expect(page.locator(".result-links a").first()).toHaveAttribute("href", "/org/sample");
+  await page.goto("/check/results?q=...");
+  await expect(page.locator("main")).toContainText("No match among the groups loaded");
+  await page.goto("/check");
+  await expect(page.locator("form.search-form")).toHaveAttribute("action", "/check/results");
+  await page.goto("/es");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Third Strike en español");
+  const gone = await page.goto("/es/org/000000001");
+  expect(gone?.status()).toBe(404);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("No está entre los grupos cargados");
+});
+
+test("postcodes from another country get a line saying what the district tool reads", async ({ page }) => {
+  await page.goto("/for-districts");
+  await page.locator("#district-zips").fill("SW1A 1AA, K1A 0B1");
+  await expect(page.locator(".district-form")).toContainText("This tool reads US ZIP codes, five digits each");
+});

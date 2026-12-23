@@ -10,7 +10,7 @@ type Hit = {
 };
 const TAG: Record<string, [string, string]> = {
   one: ["1 year missing", "s-one"], two: ["2 years missing", "s-two"], two_recent: ["2 years missing", "s-two"],
-  three_pending: ["Last day passed", "s-cancelled"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
+  three_pending: ["Last day passed", "s-cancelled"], unclear: ["Check the IRS record", "s-none"], revoked: ["Cancelled", "s-cancelled"], revoked_window: ["Cancelled", "s-cancelled"],
   not_required: ["No yearly form needed", "s-none"],
 };
 const NONE = "No match among the groups loaded. Try the EIN, or fewer words such as the school's name. Every Georgia group is loaded, and in other states the school groups, youth leagues and groups close to their date; any group can work out its date on the Check page.";
@@ -111,8 +111,12 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
     }
     // Several groups can share a name (a Lincoln Elementary PTA in many states), so a twin keeps the list open.
     const name = (h: Hit) => h.display_name.trim().toLowerCase();
+    // A group whose name is exactly what was typed is the one meant, wherever it sits in the list. Two of them keep the list open.
+    const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const exact = res.filter((h) => plain(h.display_name) === plain(term));
+    if (exact.length === 1) return go(exact[0]);
     // A twin counts only when it matched as well as the top one: once the city is typed, only that city's group matches every word.
-    const twin = res.slice(1).some((h) => h.matched === top.matched && name(h) === name(top));
+    const twin = exact.length > 1 || res.slice(1).some((h) => h.matched === top.matched && name(h) === name(top));
     const clear =
       top.matched === "ein" ||
       !twin && (
@@ -131,6 +135,9 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
     <form
       role="search"
       className="search-form"
+      // With scripts off the form goes to a page that runs the same search on the server.
+      action="/check/results"
+      method="get"
       onSubmit={(e) => { e.preventDefault(); void submit(); }}
     >
       {/* The row comes first in the page so Tab reaches the box before the "i" button; CSS shows the label above it. */}
@@ -140,10 +147,11 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
           ref={input}
           className="search-input"
           type="search"
+          name="q"
           autoComplete="off"
           spellCheck={false}
           autoFocus={autoFocus}
-          placeholder="Oak Grove Elementary PTA"
+          placeholder="Oak Grove PTA"
           value={q}
           role="combobox"
           aria-expanded={open && hits.length > 0}

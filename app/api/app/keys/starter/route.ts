@@ -7,7 +7,14 @@ import { observed } from "@/lib/telemetry";
 // Same-origin only: the /developers page calls this to hand out a starter key.
 async function handlePOST(req: Request) {
   const origin = req.headers.get("origin");
-  if (origin && new URL(origin).host !== new URL(req.url).host && origin !== process.env.SITE_URL) {
+  const host = (u: string) => {
+    try {
+      return new URL(u).host;
+    } catch {
+      return null;
+    }
+  };
+  if (origin && host(origin) !== host(req.url) && origin !== process.env.SITE_URL) {
     return NextResponse.json({ error: "Starter keys are made on the Developers page." }, { status: 403 });
   }
   try {

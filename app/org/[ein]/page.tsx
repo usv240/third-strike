@@ -73,7 +73,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
   return (
     <>
       {ein === SAMPLE_EIN ? (
-        <p className="band-canary">
+        <p className="band-canary no-print">
           <span className="wrap block py-3 t-small">
             This is a made-up sample group, so you can see a full result before you search.
             <InfoButton id="hero.card" />{" "}
@@ -81,7 +81,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
           </span>
         </p>
       ) : null}
-      <div className="wrap grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
+      <div className="wrap org-sheet grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
         <div className="lg:sticky lg:top-8 self-start min-w-0">
           <CarbonCard org={org} />
           <OrgActions
@@ -132,10 +132,13 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
 
           <Timeline org={org} />
           <Steps org={org} />
-          {remindable(org) ? <EmailReminder ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} /> : null}
-          {remindable(org) ? <HandoverNote ein={org.ein} page={`${site}/org/${slugFor(org.ein)}`} /> : null}
-          <PostcardAnswers org={org} />
-          {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} fileWords={verdictWords("file_now", org)} /> : null}
+          {/* The paper copy is the card, what it means and the steps: one sheet. The tools below stay on screen. */}
+          <div className="no-print">
+            {remindable(org) ? <EmailReminder ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} /> : null}
+            {remindable(org) ? <HandoverNote ein={org.ein} page={`${site}/org/${slugFor(org.ein)}`} /> : null}
+            <PostcardAnswers org={org} />
+            {debatable ? <SecondOpinion ein={org.ein} facts={facts} initial={stored} name={org.display_name} fileWords={verdictWords("file_now", org)} /> : null}
+          </div>
 
           <section aria-labelledby="src-h" className="mt-16 no-print">
             <h2 id="src-h" className="text-2xl font-black tracking-tight">

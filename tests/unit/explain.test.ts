@@ -103,3 +103,45 @@ describe("when the next form opens", () => {
     expect(meaning(one).some((p) => /opens on/.test(p))).toBe(false);
   });
 });
+
+describe("a reinstated group and a record to check (judge audit 15)", () => {
+  // Cancelled November 15, 2021, reinstated September 15, 2026: tax years end in June, so the new count starts with the year to June 2027.
+  const RESTORED = {
+    ...SAMPLE, status: "reinstated", rule: "R" as const, missing: 0, latest_period: 201806, ruling_ym: 202609, reinstated_on: "2026-09-15",
+    next_due: "2027-11-15", file_by: "2027-11-15", cancel_on: "2029-11-15", as_of: "2026-12-08",
+  };
+  it("says when the status was restored and which tax year the new count starts with", () => {
+    const c = cardCopy(RESTORED, BEFORE);
+    expect(c.paper).toBe("s-good");
+    expect(c.statusLine).toBe("All good. Status restored in September 2026.");
+    expect(c.dateLabel).toBe("First form due");
+    expect(c.date).toBe("2027-11-15");
+    expect(c.stamp).toEqual({ text: "Restored", kind: "filed" });
+    expect(c.note).toContain("tax year 2026");
+    expect(meaning(RESTORED, BEFORE).join(" ")).toContain("Rev. Proc. 2014-11, section 9.01");
+  });
+  it("uses the ruling month when the reinstatement reaches back to the cancellation", () => {
+    const c = cardCopy({ ...RESTORED, reinstated_on: "2021-11-15", ruling_ym: 202609 }, BEFORE);
+    expect(c.statusLine).toBe("All good. Status restored in September 2026.");
+  });
+  it("leaves the form from before the cancellation off the row of years", () => {
+    expect(timeline(RESTORED, BEFORE).map((c) => c.kind)).toEqual(["due", "upcoming", "upcoming"]);
+  });
+  const UNCLEAR = { ...SAMPLE, status: "unclear", missing: 3, latest_period: 199212, next_due: null, file_by: null, cancel_on: "1996-05-15", as_of: "2026-12-08" };
+  it("gives a third date long past its own neutral card with no date to file by", () => {
+    const c = cardCopy(UNCLEAR, BEFORE);
+    expect(c.paper).toBe("s-none");
+    expect(c.statusLine).toBe("No form on file since tax year 1992.");
+    expect(c.note).toContain("still on the IRS list");
+    expect(cardCopy({ ...UNCLEAR, latest_period: null }, BEFORE).statusLine).toBe("No yearly form on file.");
+    expect(c.date).toBeNull();
+    expect(c.stamp?.text).toBe("Check the record");
+    expect(cardCopy({ ...UNCLEAR, group_exemption: 8632 }, BEFORE).note).toContain("parent organization");
+  });
+  it("explains the record in plain words, free of alarm words", () => {
+    const text = meaning({ ...UNCLEAR, group_exemption: 8632 }, BEFORE).join(" ");
+    expect(text).toContain("May 15, 1996");
+    expect(text).toContain("group exemption 8632");
+    expect(text.toLowerCase()).not.toMatch(/fail|penalt|danger|warning|urgent/);
+  });
+});

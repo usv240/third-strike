@@ -57,13 +57,13 @@ Attempt log: 0 of 3 edits applied with the guard on, 3 of 3 with it off.
 
 Rows left behind by this script: 0.
 
-## Deployed site (2026-12-18, https://third-strike.amplify.app)
+## Deployed site (2026-12-23, https://third-strike.amplify.app)
 
 No guard is switched off on a deployed database. These are the same visitor requests, plus the six tries on the site's own page.
 
 | Caller | Requests | Held | Got through |
 |---|---:|---:|---:|
-| Visitor with the publishable key, over the Data API | 71 | 71 | 0 |
+| Visitor with the publishable key, over the Data API | 102 | 102 | 0 |
 | Trying to become a signed-in user (sign-up, sign-in, made-up tokens) | 5 | 5 | 0 |
 | The "Try to change the answer" page, six tries | 6 | 6 | 0 |
 
@@ -76,7 +76,7 @@ No guard is switched off on a deployed database. These are the same visitor requ
 | public_key | grants | 42501 |
 | erase_log | append_only | 42501 |
 
-The site's live reading at the time of this run: 6 of 6 stored second opinions carry the rule's answer, and 150 of 150 cards drawn at random carry the dates the SQL rule gives.
+The site's live reading at the time of this run: 13 of 13 stored second opinions carry the rule's answer, and 150 of 150 cards drawn at random carry the dates the SQL rule gives.
 
 ## What counts as held
 

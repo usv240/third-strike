@@ -110,7 +110,7 @@ export default async function TourPage() {
           next one by the date resets the count to zero. The older years do not have to be filed to keep the status.
         </p>
         <p>
-          <Link href="/org/sample#steps-h">See the steps, with what to have ready</Link>
+          <Link href="/org/sample#todo-h">See the steps, with what to have ready</Link>
         </p>
       </ReadSection>
 

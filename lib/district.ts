@@ -1,6 +1,6 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { query } from "./db";
+import { query, queryLong } from "./db";
 import { SAMPLE_EIN } from "./format";
 import { clearlySchool, countyCandidate, schoolKind } from "./school-group";
 
@@ -33,13 +33,36 @@ export function notZips(raw: string): string[] {
   return [...new Set(raw.split(/[\s,;]+/).map((t) => t.trim()).filter((t) => t && !isZip(t)))].slice(0, 20);
 }
 
+/**
+ * The names that come before "County" in a state's group names ("bartow" from "Bartow County Farm Bureau"), read
+ * once per state and kept for a day. One pass over the name index answers every "is this a county" question for
+ * that state, however many ZIP codes a district sends.
+ */
+function countyNames(state: string): Promise<string[]> {
+  return unstable_cache(
+    async () => {
+      const rows = await queryLong<{ p: string }>(
+        `select distinct split_part(public.ts_unaccent(lower(display_name)), ' county ', 1) p
+           from public.org
+          where state = $1 and public.ts_unaccent(lower(display_name)) like '% county %'`,
+        [state],
+      );
+      return rows.map((r) => r.p).filter((p) => p && p.length <= 40);
+    },
+    ["county-names-v1", state],
+    { tags: ["release"], revalidate: 86400 },
+  )();
+}
+
 export function districtGroups(zips: string[]): Promise<DistrictRow[]> {
   return unstable_cache(
     async () => {
+      // zip5 is char(5): the list is cast to the same type so Postgres reads the ZIP index for it. Cast to text[], the
+      // column is what gets cast, the index goes unused and some ZIP sets scan every group.
       const rows = await query<{ name: string; city: string; zip: string; ein: string; ntee: string | null; state: string }>(
         `select display_name name, coalesce(initcap(lower(city)), '') city, zip5 zip, lpad(ein::text, 9, '0') ein, ntee, state
            from public.org
-          where ein <> $3 and zip5 = any($1::text[])
+          where ein <> $3 and zip5 = any($1::bpchar[])
             and (ntee like 'B94%' or display_name ~* $2 or name ~* $2)
           order by zip5, display_name
           limit ${MAX_GROUPS}`,
@@ -55,13 +78,9 @@ export function districtGroups(zips: string[]): Promise<DistrictRow[]> {
           .map(([st, p]) => [`${st}|${p}`, [st, p]] as const),
       ).values()];
       const counties = new Map<string, Set<string>>();
-      if (ask.length) {
-        const found = await query<{ st: string; p: string }>(
-          `select q.st, q.p from unnest($1::text[], $2::text[]) q(st, p)
-            where exists (select 1 from public.org o where o.state = q.st and ts_unaccent(lower(o.display_name)) like q.p || ' county %')`,
-          [ask.map(([st]) => st), ask.map(([, p]) => p)],
-        );
-        for (const { st, p } of found) counties.set(st, (counties.get(st) ?? new Set()).add(p));
+      for (const st of new Set(ask.map(([s]) => s))) {
+        const known = new Set(await countyNames(st));
+        counties.set(st, new Set(ask.filter(([s, p]) => s === st && known.has(p)).map(([, p]) => p)));
       }
       return rows.map(({ ntee, state, ...r }) => ({
         ...r,
@@ -69,7 +88,7 @@ export function districtGroups(zips: string[]): Promise<DistrictRow[]> {
         sure: clearlySchool(r.name, ntee, r.city, counties.get(state)),
       }));
     },
-    ["district-v4", ...zips],
+    ["district-v5", ...zips],
     { tags: ["release"], revalidate: 86400 },
   )();
 }

@@ -36,7 +36,8 @@ SCHOOL = re.compile(r"\bPTA\b|\bPTO\b|\bPTSA\b|PARENT.TEACHER|BOOSTER|BAND PAREN
 LEAGUE = re.compile(r"\b(LITTLE LEAGUE|BABE RUTH|POP WARNER|CAL RIPKEN|PONY BASEBALL|AYSO)\b")
 YOUTH = re.compile(r"\b(YOUTH|JUNIOR|JR|LEAGUE|SOCCER|BASEBALL|SOFTBALL|FOOTBALL|BASKETBALL|CHEER\w*|WRESTLING|HOCKEY|LACROSSE"
                    r"|VOLLEYBALL|SWIM\w*|GYMNASTICS)\b")
-URGENT = {"two", "two_recent", "three_pending", "revoked_window"}
+# "unclear" stays in the set so a group whose record is to be checked keeps its page.
+URGENT = {"two", "two_recent", "three_pending", "unclear", "revoked_window"}
 # The columns this build reads. Each master file row is held as one string of these, joined by a unit separator, so the
 # 1.8 million rows fit in well under half the memory full rows would take (the IRS watch runs this on AWS Lambda).
 KEEP = ("NAME", "SORT_NAME", "CITY", "STATE", "ZIP", "GROUP", "SUBSECTION", "RULING", "FILING_REQ_CD", "PF_FILING_REQ_CD",
@@ -48,7 +49,7 @@ def unpack(packed: str) -> dict:
     return dict(zip(KEEP, packed.split(SEP)))
 
 
-def reason(r: dict, status: str) -> str | None:
+def reason(r: dict, status: str, rule: str | None = None) -> str | None:
     text = (r["NAME"] + " | " + r["SORT_NAME"]).upper()
     if r["NTEE_CD"].startswith("B94") or SCHOOL.search(text):
         return "school"
@@ -56,6 +57,9 @@ def reason(r: dict, status: str) -> str | None:
         return "youth"
     if status in URGENT:
         return "urgent"
+    # A reinstated group on a new count of three years (Rule R) keeps its page: its first form of the new count is ahead.
+    if rule == "R":
+        return "reinstated"
     return None
 
 
@@ -133,7 +137,7 @@ def main() -> None:
             ruling=r["RULING"], acct_pd=r["ACCT_PD"], revocations=rev.get(e, []), as_of=as_of, today=today,
             epostcard_period=ep.get(e, ""),
         )
-        why = reason(r, s.status)
+        why = reason(r, s.status, s.rule)
         if not why:
             continue
         umbrella = r["GROUP"] not in ("", "0000") and name_count[r["NAME"] + SEP + r["GROUP"]] >= 20

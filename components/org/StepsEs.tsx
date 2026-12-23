@@ -6,6 +6,7 @@ import { checkFirstStepEs, longDateEs, opensSentenceEs } from "@/lib/explain-es"
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
 const FORM990 = "https://www.irs.gov/charities-non-profits/form-990-series-which-forms-do-exempt-organizations-file-filing-phase-in";
 const REINSTATE = "https://www.irs.gov/es/charities-non-profits/automatic-revocation-of-exemption";
+const TEOS = "https://apps.irs.gov/app/eos/";
 
 /** "Qué hacer ahora": the same steps as components/org/Steps.tsx, in Spanish, for the same group and dates. */
 export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; english: string }) {
@@ -46,6 +47,24 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
           </li>
           <li>Si no se presentó, la exención termina ese día y el IRS publica el cambio unos meses después. Para restablecerla, se vuelve a solicitar:</li>
           {reapply}
+        </ol>
+      ) : org.status === "unclear" ? (
+        <ol className="steps mt-4 measure">
+          <li>
+            <strong>Verifique primero:</strong> busque el grupo en la <a href={TEOS} hrefLang="en">búsqueda de organizaciones exentas del IRS</a> (Tax Exempt
+            Organization Search, en inglés). Muestra cada formulario que el IRS tiene registrado para el grupo y dice si el grupo está en la lista de cancelados.
+          </li>
+          <li>
+            Pregunte al tesorero o la tesorera qué formulario cubre al grupo. A un capítulo de una organización estatal o nacional muchas veces lo cubre el
+            formulario anual de la organización matriz, y entonces el capítulo no presenta nada por su cuenta.
+          </li>
+          <li>
+            Si el grupo presenta por su cuenta, presente ahora el formulario anual del año fiscal más reciente:{" "}
+            {org.filing_req === 2
+              ? <a href={EPOSTCARD} hrefLang="en">la e-Postcard, que es gratis</a>
+              : <a href={FORM990} hrefLang="en">el formulario que indica la guía del IRS para un grupo de este tamaño</a>}. Un formulario registrado pone la cuenta en cero.
+          </li>
+          <li>Vuelva después de la próxima actualización mensual del IRS. Con un formulario registrado, esta tarjeta mostrará una fecha límite.</li>
         </ol>
       ) : org.filing_req === 2 ? (
         <ol className="steps mt-4 measure">

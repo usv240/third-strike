@@ -59,7 +59,7 @@ export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" 
             </p>
           ) : null}
 
-          {org.status !== "not_required" ? (
+          {org.status !== "not_required" && org.status !== "unclear" ? (
             <>
               <div className="marks-row">
                 <div className="marks" role="img" aria-label={w.marks(marks)}>

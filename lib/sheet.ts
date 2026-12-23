@@ -161,6 +161,9 @@ export function guessMapping(s: Sheet): Mapping {
 }
 
 export function toCsv(rows: string[][]): string {
+  // A cell that opens with =, +, @, or a minus sign before anything but a number, would run as a formula
+  // when the file is opened in a spreadsheet. A leading apostrophe makes it plain text there.
+  const plain = (v: string) => (/^[=+@\t\r]/.test(v) || /^-(?![\d.]+$)/.test(v) ? `'${v}` : v);
   const q = (v: string) => (/[",\n\r]/.test(v) || /^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-  return rows.map((r) => r.map((v) => q(v ?? "")).join(",")).join("\r\n") + "\r\n";
+  return rows.map((r) => r.map((v) => q(plain(v ?? ""))).join(",")).join("\r\n") + "\r\n";
 }

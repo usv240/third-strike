@@ -7,7 +7,7 @@ export const OPTIONS = preflight;
 
 const CODE: Record<string, string> = {
   "All good": "all_good", "1 year missing": "one_year_missing", "2 years missing": "two_years_missing",
-  "Last day passed": "last_day_passed", Cancelled: "cancelled", "No yearly form needed": "no_form_needed",
+  "Last day passed": "last_day_passed", "Check the IRS record": "check_irs_record", Cancelled: "cancelled", "No yearly form needed": "no_form_needed",
 };
 
 async function handleGET(req: Request) {

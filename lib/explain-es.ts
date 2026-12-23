@@ -4,7 +4,7 @@ import { businessDayOnOrAfter } from "./date-rule";
 import { addMonthsDay, formatEin, parseDay } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
-import { cardCopy, nextFormIsTheStep, opensAhead, passedSinceFile, taxYear, type CardCopy, type OrgLike } from "./explain";
+import { cardCopy, nextFormIsTheStep, opensAhead, passedSinceFile, restart, taxYear, type CardCopy, type OrgLike } from "./explain";
 
 /** "17 de mayo de 2027". */
 export function longDateEs(d: string | null | undefined): string {
@@ -51,6 +51,23 @@ export function passedNoteEs(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" |
     : `Un formulario vencía el ${longDateEs(d)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará.${more} Si no, presentarlo ahora mantiene el historial en orden.`;
 }
 
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+/** Rule R in Spanish: the month the IRS approved the reinstatement and the tax year the new count starts with. */
+function restartEs(o: OrgLike): { month: string; year: string } | null {
+  const again = restart(o);
+  if (!again || !o.reinstated_on) return null;
+  const r = parseDay(o.reinstated_on);
+  const ym = Math.max(r.getUTCFullYear() * 100 + r.getUTCMonth() + 1, o.ruling_ym ?? 0);
+  return { month: `${MESES[(ym % 100) - 1]} de ${Math.floor(ym / 100)}`, year: again.year };
+}
+
+function lastOnRecordEs(o: Pick<OrgLike, "latest_period">): string {
+  if (!o.latest_period) return "El archivo del IRS no muestra ningún formulario anual";
+  const y = Math.floor(o.latest_period / 100), m = o.latest_period % 100;
+  return `El archivo del IRS no muestra ningún formulario anual desde el año fiscal ${taxYear(y, m).year}`;
+}
+
 export function formNameEs(o: Pick<OrgLike, "filing_req" | "pf_filing_req">): string {
   if (o.pf_filing_req === 1) return "el Formulario 990-PF";
   if (o.filing_req === 2) return "el Formulario 990-N (e-Postcard)";
@@ -85,6 +102,14 @@ export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date =
           ? `Puede que el último día haya pasado. Si el grupo presentó el Formulario 8868 a tiempo, tiene hasta el ${longDateEs(o.extended_last_day)}.`
           : "Una presentación reciente aparecerá en la próxima actualización mensual. Abajo están los pasos para volver a solicitar.",
       };
+    case "unclear":
+      return {
+        ...base, statusLine: o.latest_period ? `Sin formulario registrado desde el año fiscal ${taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year}.` : "Sin formulario anual registrado.",
+        dateLabel: null, stamp: { text: "Revise el registro", kind: "stamp" },
+        note: o.group_exemption
+          ? "El grupo sigue en la lista del IRS. El formulario anual de la organización matriz puede cubrir a sus capítulos, y un capítulo cubierto no presenta nada por su cuenta."
+          : "El grupo sigue en la lista del IRS, así que lo más probable es que el registro esté atrasado, no que el grupo esté por ser cancelado. Los pasos muestran cómo verificarlo.",
+      };
     case "revoked":
     case "revoked_window":
       return {
@@ -97,6 +122,14 @@ export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date =
       return { ...base, statusLine: "Este tipo de grupo no tiene que presentar el formulario anual.", dateLabel: null, stamp: null, note: null };
     default: {
       const y = o.latest_period ? taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year : null;
+      const again = restartEs(o);
+      if (again) {
+        return {
+          ...base, statusLine: `Todo en orden. Exención restablecida en ${again.month}.`,
+          dateLabel: "Primer formulario vence", stamp: { text: "Restablecida", kind: "filed" },
+          note: passed ?? `La cuenta de tres años empezó de nuevo con el año fiscal ${again.year}.`,
+        };
+      }
       return {
         ...base,
         statusLine: o.status === "new" ? "Todo en orden. Un grupo reciente." : y ? `Todo en orden. Presentado para ${y}.` : "Todo en orden.",
@@ -127,6 +160,11 @@ export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
   } else if (o.status === "three_pending") {
     out.push("La tercera fecha límite ya pasó según el archivo del IRS. El IRS suele publicar la cancelación unos meses después.");
     out.push("Si el grupo presentó hace poco, la próxima actualización mensual lo mostrará. Si no, se siguen los pasos para restablecer la exención.");
+  } else if (o.status === "unclear") {
+    out.push(`${lastOnRecordEs(o)}, así que la tercera fecha límite pasó el ${longDateEs(o.cancel_on)}.`);
+    out.push("El IRS publica nueve de cada diez cancelaciones dentro de los nueve meses siguientes a esa fecha, y este grupo sigue en su lista de grupos exentos. Lo más probable es que el registro esté atrasado, no que el grupo esté por ser cancelado.");
+    if (o.group_exemption) out.push(`El grupo pertenece a la exención de grupo ${o.group_exemption}. El formulario anual de la organización matriz puede cubrir a sus capítulos, y un capítulo cubierto no presenta nada por su cuenta.`);
+    out.push("Los pasos de abajo muestran cómo confirmar la situación del grupo.");
   } else if (o.status === "revoked" || o.status === "revoked_window") {
     out.push(`El IRS canceló la exención de este grupo el ${longDateEs(o.revoked_on)}, después de tres años sin el formulario anual.`);
     out.push(`Los grupos pueden solicitar que se restablezca, y muchos grupos pequeños califican para el Formulario 1023-EZ, más corto, con una tarifa del IRS de $${REAPPLY_FEE.ez} ($${REAPPLY_FEE.full} para el Formulario 1023).`);

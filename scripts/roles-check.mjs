@@ -25,11 +25,14 @@ const TABLES = {
   data_release: "counts", org: "name", revocation: "posted_on", status_change: "new_status", zcta: "state", debate: "verdict",
   fix_pack: "handover_md", ai_call: "feature", api_key: "prefix", api_usage: "count", visitor_usage: "count", feedback: "status",
   opt_out: "created_at", heartbeat: "source", tamper_attempt: "attack", handover: "version", remind_follow: "groups",
-  state_load: "groups", signed_card: "payload", irs_watch_run: "report",
+  state_load: "groups", signed_card: "payload", irs_watch_run: "report", request_metric: "route", web_vital: "page",
 };
 // Every function the migrations add, each called with arguments of the right shape where it takes plain ones.
+// A name with two forms is listed once per form: the label after the space says which.
 const FUNCTIONS = {
-  rule_verdict: { p_ein: 1234567 }, debate_guard: {}, keep_as_written: {},
+  rule_verdict: { p_ein: 1234567 }, debate_guard: {}, keep_as_written: {}, keep_as_signed: {},
+  restart_year: { reinstated: "2026-10-15", ruling_ym: 201608, acct_pd: 12, latest_period: 202112 },
+  "due_dates (with a reinstatement date)": { latest_period: 202112, ruling_ym: 201608, acct_pd: 12, reinstated: "2026-10-15" },
   observed_holiday: { d: "2027-05-15" }, nth_weekday: { y: 2027, m: 5, dow: 1, n: 1 }, is_federal_holiday: { d: "2027-05-31" },
   business_day_on_or_after: { d: "2027-05-15" }, due_date: { y: 2027, period_end_month: 12 },
   due_dates: { latest_period: 202312, ruling_ym: 201608, acct_pd: 12 }, org_date_fault: {}, org_date_guard: {},
@@ -55,7 +58,7 @@ async function asVisitor(api, key) {
     out.push({ what: `delete ${t}`, ...(await call(api, `/rest/${t}?${col}=not.is.null`, { method: "DELETE", headers: h })) });
   }
   for (const [f, args] of Object.entries(FUNCTIONS)) {
-    out.push({ what: `call ${f}()`, ...(await call(api, `/rest/rpc/${f}`, { method: "POST", headers: h, body: JSON.stringify(args) })) });
+    out.push({ what: `call ${f.includes(" ") ? f.replace(" (", "(") : `${f}()`}`, ...(await call(api, `/rest/rpc/${f.split(" ")[0]}`, { method: "POST", headers: h, body: JSON.stringify(args) })) });
   }
   return out;
 }

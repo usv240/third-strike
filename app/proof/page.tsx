@@ -104,6 +104,12 @@ export default function ProofPage() {
               groups that have never filed (the first three due dates after IRS recognition). Only fields in each snapshot are used,
               so nothing from the future leaks in.
             </p>
+            <p>
+              Rule R joined them on December 23, 2026, after an outside audit: a group the IRS has reinstated starts a new count
+              of three years with the tax year of the reinstatement, as Rev. Proc. 2014-11, section 9.01 says. The figures on this
+              page measure Rules A and B. Rule R is checked by its own tests, which include the worked example in the IRS text,
+              and by the database guard on every row.
+            </p>
           </div>
           <ProofBars />
         </div>
@@ -281,8 +287,8 @@ export default function ProofPage() {
           <strong>In Georgia today.</strong> {fmt(STATS.schoolGroups.school.mustFile)} school parent groups and booster clubs file a
           yearly form. {fmt(STATS.schoolGroups.school.behind)} of them ({pct(STATS.schoolGroups.school.behind, STATS.schoolGroups.school.mustFile)}%)
           have a form missing or have lost their status: {fmt(STATS.schoolGroups.school.one)} with one year missing,{" "}
-          {fmt(STATS.schoolGroups.school.two)} with two, and {fmt(STATS.schoolGroups.school.cancelled)} cancelled or past the third
-          date. Across every kind of group the share is {pct(STATS.schoolGroups.all.behind, STATS.schoolGroups.all.mustFile)}% (
+          {fmt(STATS.schoolGroups.school.two)} with two, {fmt(STATS.schoolGroups.school.cancelled)} cancelled or past the third
+          date, and {fmt(STATS.schoolGroups.school.unclear)} whose IRS record needs a look. Across every kind of group the share is {pct(STATS.schoolGroups.all.behind, STATS.schoolGroups.all.mustFile)}% (
           {fmt(STATS.schoolGroups.all.behind)} of {fmt(STATS.schoolGroups.all.mustFile)}).
           <InfoButton id="proof.school-groups" />
         </p>
@@ -408,8 +414,8 @@ export default function ProofPage() {
           went in.
         </p>
         <p>
-          The same script asked as a visitor holding the publishable key, against every table and action: {ROLES.local.visitor.held} of{" "}
-          {ROLES.local.visitor.tried} requests were held.
+          The same script asked as a visitor holding the publishable key, against every table and action: {(ROLES.deployed ?? ROLES.local).visitor.held} of{" "}
+          {(ROLES.deployed ?? ROLES.local).visitor.tried} requests were held.
         </p>
         <p>
           <Link href="/change-the-answer">Try to change an answer yourself</Link>, or read{" "}

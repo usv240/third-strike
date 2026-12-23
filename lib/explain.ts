@@ -5,10 +5,11 @@ import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
 
 export type OrgLike = {
-  display_name: string; name: string; status: string; missing: number; rule: "A" | "B" | null;
+  display_name: string; name: string; status: string; missing: number; rule: "A" | "B" | "R" | null;
   latest_period: number | null; ruling_ym: number | null; next_due: string | null; file_by: string | null;
   cancel_on: string | null; extended_last_day: string | null; revoked_on: string | null; reinstated_on: string | null;
   filing_req: number | null; pf_filing_req: number | null; as_of: string;
+  group_exemption?: number | null; acct_pd?: number | null;
 };
 
 export type CardCopy = {
@@ -170,6 +171,24 @@ function periodLabel(p: number | null): string {
   return m === 12 ? `tax year ${y}` : `tax year ${t.year} (${t.span})`;
 }
 
+/**
+ * Rule R: the month the IRS approved a reinstatement (the later of the day it took effect and the new ruling
+ * letter), and the tax year the new count of three starts with. Null for a group on Rule A or B.
+ */
+export function restart(o: Pick<OrgLike, "rule" | "reinstated_on" | "ruling_ym" | "cancel_on">): { month: string; year: string } | null {
+  if (o.rule !== "R" || !o.reinstated_on || !o.cancel_on) return null;
+  const r = parseDay(o.reinstated_on);
+  const ym = Math.max(r.getUTCFullYear() * 100 + r.getUTCMonth() + 1, o.ruling_ym ?? 0);
+  // The first due date of the count is two years before the third; its tax year ended five months earlier.
+  const end = parseDay(addMonthsDay(addMonthsDay(o.cancel_on, -24), -5));
+  return { month: monthYear(Math.floor(ym / 100), ym % 100), year: taxYear(end.getUTCFullYear(), end.getUTCMonth() + 1).year };
+}
+
+/** What the IRS file last shows for a group whose record is to be checked. */
+function lastOnRecord(o: Pick<OrgLike, "latest_period">): string {
+  return o.latest_period ? `The IRS file shows no yearly form since ${periodLabel(o.latest_period)}` : "The IRS file shows no yearly form on record";
+}
+
 export function formName(o: Pick<OrgLike, "filing_req" | "pf_filing_req">): string {
   if (o.pf_filing_req === 1) return "Form 990-PF";
   if (o.filing_req === 2) return "the e-Postcard (Form 990-N)";
@@ -201,6 +220,14 @@ export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = n
         dateLabel: null, date: null, stamp: { text: "Last day passed", kind: "stamp" }, check: null, opens: null,
         note: o.extended_last_day ? `Last day may have passed. If the group filed Form 8868 in time, it has until ${longDate(o.extended_last_day)}.` : "A recent filing shows in the next monthly update. The steps to apply again are below.",
       };
+    case "unclear":
+      return {
+        paper: "s-none", statusLine: o.latest_period ? `No form on file since ${periodLabel(o.latest_period).replace(/ \(.*$/, "")}.` : "No yearly form on file.",
+        dateLabel: null, date: null, stamp: { text: "Check the record", kind: "stamp" }, check: null, opens: null,
+        note: o.group_exemption
+          ? "The group is still on the IRS list. A parent organization's yearly form can cover its chapters, and a covered chapter files nothing of its own."
+          : "The group is still on the IRS list, so the record is more likely behind than the group about to be cancelled. The steps show how to check.",
+      };
     case "revoked":
     case "revoked_window":
       return {
@@ -214,6 +241,15 @@ export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = n
       return { paper: "s-none", statusLine: "This kind of group is exempt from the yearly form.", dateLabel: null, date: null, stamp: null, check: null, opens: null, note: null };
     default: {
       const y = o.latest_period ? taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year : null;
+      const again = restart(o);
+      // A reinstated group with no form on record since: the count of three started again, so the card says when.
+      if (again) {
+        return {
+          paper: "s-good", statusLine: `All good. Status restored in ${again.month}.`,
+          dateLabel: "First form due", date: o.file_by, stamp: { text: "Restored", kind: "filed" }, check: null, opens: null,
+          note: passed ?? `The count of three years started again with tax year ${again.year}.`,
+        };
+      }
       return {
         paper: "s-good",
         statusLine: o.status === "new" ? "All good. A newer group." : y ? `All good. Filed for ${y}.` : "All good.",
@@ -240,7 +276,8 @@ export function timeline(o: OrgLike, now: Date = new Date()): Cell[] {
   const passed = passedSinceFile(o, now);
   // The first date still ahead: after the missing years and any date that passed since the IRS file.
   const ahead = o.missing + passed.length;
-  if (o.latest_period) {
+  // On Rule R the last form on record is from before the cancellation, so the row starts at the new count.
+  if (o.latest_period && o.rule !== "R") {
     const t = taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100);
     cells.push({ label: "Filed", kind: "filed", year: t.year, detail: `Filed for ${periodLabel(o.latest_period)}.` });
   }
@@ -283,13 +320,24 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
   } else if (o.status === "three_pending") {
     out.push("The third due date has passed in the IRS file. The IRS usually posts the cancellation a few months later.");
     out.push("If the group filed recently, the next monthly update will show it. Otherwise the reinstatement steps apply.");
+  } else if (o.status === "unclear") {
+    out.push(`${lastOnRecord(o)}, so a third due date passed on ${longDate(o.cancel_on)}.`);
+    out.push("The IRS posts nine cancellations in ten within nine months of that date, and this group is still on its list of exempt groups. The record is more likely behind than the group about to be cancelled.");
+    if (o.group_exemption) out.push(`The group belongs to group exemption ${o.group_exemption}. A parent organization's yearly form can cover its chapters, and a covered chapter files nothing of its own.`);
+    out.push("The steps below show how to confirm where the group stands.");
   } else if (o.status === "revoked" || o.status === "revoked_window") {
     out.push(`The IRS cancelled this group's status on ${longDate(o.revoked_on)} after three missing years.`);
     out.push(`Groups can apply to restore it, and many small groups qualify for the shorter Form 1023-EZ, with a $${REAPPLY_FEE.ez} IRS fee ($${REAPPLY_FEE.full} for Form 1023).`);
   } else if (o.status === "not_required") {
     out.push("Churches, government units and some other groups do not file a yearly form, so the three-year rule does not apply.");
   } else {
-    out.push(`All good. The group files ${form}, and the next one is due by ${longDate(o.file_by)}.`);
+    const again = restart(o);
+    if (again) {
+      out.push(`The IRS restored this group's status in ${again.month}. The count of three missed years started again with tax year ${again.year} (Rev. Proc. 2014-11, section 9.01).`);
+      out.push(`The group files ${form}, and the first form of the new count is due by ${longDate(o.file_by)}.`);
+    } else {
+      out.push(`All good. The group files ${form}, and the next one is due by ${longDate(o.file_by)}.`);
+    }
     if (passed) out.push(passed);
   }
   return out;

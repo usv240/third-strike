@@ -52,7 +52,11 @@ export default async function ChangeTheAnswerPage() {
     query<{ v: string | null }>(`select file_by::text as v from public.org where ein = $1`, [SAMPLE_EIN]).then((r) => r[0]?.v ?? null).catch(() => null),
   ]);
   const l = check.local;
-  const d = "deployed" in check ? (check as { deployed?: { ran_on: string; visitor: { tried: number; held: number }; signed_in: { tried: number; held: number }; page: { tried: number; held: number } } }).deployed : undefined;
+  const d = "deployed" in check ? (check as { deployed?: { ran_on: string; visitor: { tried: number; held: number; requests: { what: string }[] }; signed_in: { tried: number; held: number }; page: { tried: number; held: number } } }).deployed : undefined;
+  // The visitor row comes from the newest run on the live database, so it counts every table and function that exists today.
+  const v = d?.visitor ?? l.visitor;
+  const tables = v.requests.filter((r) => r.what.startsWith("read ")).length;
+  const fns = v.requests.filter((r) => r.what.startsWith("call ")).length;
   const on = l.server.guard_on;
   const off = l.server.guard_off;
   const kinds = Object.keys(on.by_kind) as (keyof typeof on.by_kind)[];
@@ -170,7 +174,7 @@ export default async function ChangeTheAnswerPage() {
               <tr><th scope="col">Caller</th><th scope="col">Requests</th><th scope="col">Held</th><th scope="col">Got through</th></tr>
             </thead>
             <tbody className="tnum">
-              <tr><th scope="row" className="font-medium">A visitor holding the publishable key: read, insert, update and delete on all 15 tables, plus the 11 database functions</th><td>{l.visitor.tried}</td><td>{l.visitor.held}</td><td>{l.visitor.tried - l.visitor.held}</td></tr>
+              <tr><th scope="row" className="font-medium">A visitor holding the publishable key: read, insert, update and delete on all {tables} tables, plus the {fns} database functions</th><td>{v.tried}</td><td>{v.held}</td><td>{v.tried - v.held}</td></tr>
               <tr><th scope="row" className="font-medium">Trying to become a signed-in user: sign-up, sign-in and made-up tokens</th><td>{l.signed_in.tried}</td><td>{l.signed_in.held}</td><td>{l.signed_in.tried - l.signed_in.held}</td></tr>
               <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, storing a wrong answer</th><td>{fmt(on.wrong_tried)}</td><td>{fmt(on.wrong_tried - on.wrong_stored)}</td><td>{on.wrong_stored}</td></tr>
               <tr><th scope="row" className="font-medium">The site&rsquo;s own connection, storing a wrong date on a card</th><td>{fmt(dOn.wrong_tried)}</td><td>{fmt(dOn.wrong_tried - dOn.wrong_stored)}</td><td>{dOn.wrong_stored}</td></tr>
@@ -186,8 +190,8 @@ export default async function ChangeTheAnswerPage() {
         ) : null}
         <p className="t-small muted measure">
           The site has no accounts, so the signed-in row counts tries to become one: sign-up and sign-in are switched off, and a made-up
-          token is turned away. Twelve of the 15 tables are in use today; three are set aside for later features and are locked the
-          same way.
+          token is turned away. All {tables} tables are locked the same way, the ones the site only writes to included.
+          {d ? <> The visitor row was measured on the live database on {longDate(d.ran_on)}; the rows for the site&rsquo;s own connection come from the local stack, where a guard can be switched off and put back.</> : null}
         </p>
       </ReadSection>
 
@@ -248,7 +252,7 @@ export default async function ChangeTheAnswerPage() {
           <div>
             <dt>The publishable key reaches no table</dt>
             <dd>
-              All 15 tables have row level security on, with no policy and no grant, so the Data API returns code 42501 to a browser.{" "}
+              All {tables} tables have row level security on, with no policy and no grant, so the Data API returns code 42501 to a browser.{" "}
               <a href={`${REPO}/blob/main/migrations/20261213184020_core_schema.sql`}>The schema</a>
             </dd>
           </div>
@@ -267,8 +271,16 @@ export default async function ChangeTheAnswerPage() {
         </p>
         <p>
           The rule is short on purpose. In the <Link href="/proof#debate-eval">second-opinion test</Link>, 12 of its 23
-          &ldquo;check this first&rdquo; picks had filed in time, against 1 in 5 of the rest. The AI referee now picks about as
-          well, and a note can talk it round, so the rule gives the answer and the AI explains it.
+          &ldquo;check this first&rdquo; picks had filed in time, against 1 in 5 of the rest. The AI referee&apos;s own picks were
+          right less often (10 of 32), and a note can talk it round, so the rule gives the answer and the AI explains it.
+        </p>
+        <p>
+          It has changed once this way. On December 23, 2026 an outside audit found that a group the IRS had just reinstated
+          still read as three years missing, because the count ran from its last form before the cancellation. The{" "}
+          <a href="https://github.com/usv240/third-strike/blob/main/migrations/20261223205645_reinstated_count_and_record_check.sql">migration of that day</a>{" "}
+          starts the count again with the tax year of the reinstatement (Rev. Proc. 2014-11, section 9.01), and gives a third
+          due date more than a year old, on a group the IRS still lists, its own card: check the IRS record. The same file moved
+          every affected row, and the guard checked each one against the new rule as it was written.
         </p>
       </ReadSection>
 

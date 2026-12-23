@@ -5,6 +5,7 @@ import { checkFirstStep, opensAhead, opensSentence, taxYearOfDue, type OrgLike }
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
 const FORM990 = "https://www.irs.gov/charities-non-profits/form-990-series-which-forms-do-exempt-organizations-file-filing-phase-in";
 const REINSTATE = "https://www.irs.gov/charities-non-profits/reinstating-tax-exempt-status";
+const TEOS = "https://apps.irs.gov/app/eos/";
 
 export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   const cancelled = org.status === "revoked" || org.status === "revoked_window";
@@ -44,6 +45,23 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
           <li>If it did not, the status ends on that day and the IRS posts the change a few months later. Applying again restores it:</li>
           {reapply}
         </ol>
+      ) : org.status === "unclear" ? (
+        <ol className="steps mt-4 measure">
+          <li>
+            <strong>Check first:</strong> look the group up on the IRS <a href={TEOS}>Tax Exempt Organization Search</a>. It lists every form the IRS has on
+            record for the group and says whether the group is on the cancelled list.
+          </li>
+          <li>
+            Ask the treasurer which form covers the group. A chapter of a state or national organization is often covered by the parent&apos;s yearly
+            form, and then the chapter files nothing of its own.
+          </li>
+          <li>
+            If the group files for itself, file the yearly form for the most recent tax year now:{" "}
+            {org.filing_req === 2 ? <a href={EPOSTCARD}>the free e-Postcard</a> : <a href={FORM990}>the form the IRS guide names for a group this size</a>}. A form on
+            record starts the count again at zero.
+          </li>
+          <li>Come back after the next monthly IRS update. A form on record turns this card into one with a date to file by.</li>
+        </ol>
       ) : org.filing_req === 2 ? (
         <ol className="steps mt-4 measure">
           {check}
@@ -55,7 +73,8 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
             Sign in with a Login.gov or ID.me account. Setting this up takes the longest, so start here.
             <InfoButton id="todo.sign-in" />
           </li>
-          <li>Enter the EIN, the tax year, and confirm gross receipts are normally $50,000 or less. <a href="#pc-h">Your e-Postcard answers</a> below has each one ready to copy.</li>
+          <li>Enter the EIN, the tax year, and confirm gross receipts are normally $50,000 or less.{" "}
+            <span className="no-print"><a href="#pc-h">Your e-Postcard answers</a> below has each one ready to copy.</span></li>
           <li>Add the group&apos;s legal name and mailing address, a principal officer&apos;s name and address, and a website if there is one.</li>
           <li>Submit, then save the confirmation page. The IRS file shows the filing within a few weeks.</li>
           {org.file_by && from ? (

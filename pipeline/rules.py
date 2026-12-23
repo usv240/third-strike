@@ -7,6 +7,14 @@ on the 15th day of the 5th month after the end of the group's tax year.
 Rule A: a group that has filed before. Due dates follow its latest tax period.
 Rule B: a group with no filing on record. Due dates follow its ruling month and
 accounting period.
+Rule R: a group reinstated after a cancellation, with no filing on record for the tax
+year of the reinstatement or later. The count of three years starts again with the tax
+year in which the IRS approved the reinstatement (Rev. Proc. 2014-11, section 9.01).
+
+A third due date that passed more than STALE_DAYS before the IRS file date, on a group
+the IRS file still lists, is reported as "unclear": the IRS posts nine cancellations in
+ten within 271 days of that date, so the record is more likely behind than the group
+about to be cancelled (many such groups file through a parent organisation).
 """
 from __future__ import annotations
 
@@ -167,6 +175,28 @@ class Status:
     due_dates: tuple[dt.date, ...]
 
 
+# A third due date older than this, on a group still in the IRS file, reads as a record to check, not a pending cancellation.
+STALE_DAYS = 365
+
+
+def restart_year(reinstated: dt.date | None, ruling: int | None, acct_pd: int | None, latest: int | None) -> int | None:
+    """The year the first tax year of a new count ends in, for a reinstated group, or None when Rule R does not apply.
+
+    The count starts again with the tax year in which the IRS approved the reinstatement. The IRS file gives two dates:
+    the day the reinstatement took effect (which can reach back to the cancellation) and the month of the new ruling
+    letter. The later of the two is the approval month. A filing on record for that tax year or a later one means the
+    group is counted from its filings again (Rule A).
+    """
+    if reinstated is None or acct_pd is None:
+        return None
+    ym = max(reinstated.year * 100 + reinstated.month, ruling or 0)
+    y, m = divmod(ym, 100)
+    fy = y if acct_pd >= m else y + 1
+    if latest is not None and latest >= fy * 100 + acct_pd:
+        return None
+    return fy
+
+
 VISIBLE = {
     "not_required": "No yearly form needed",
     "new": "All good",
@@ -176,6 +206,7 @@ VISIBLE = {
     "two": "2 years missing",
     "two_recent": "2 years missing",
     "three_pending": "Cancelled",
+    "unclear": "Check the IRS record",
     "revoked": "Cancelled",
     "revoked_window": "Cancelled",
 }
@@ -219,12 +250,16 @@ def classify(
     if not must_file(filing_req, pf_filing_req):
         return Status(None, "not_required", VISIBLE["not_required"], 0, None, None, None, None, None, None, ())
 
-    if latest is not None:
+    r = valid_period(ruling)
+    a = acct_pd.strip()
+    restart = restart_year(reinstated, r, int(a) if a.isdigit() and 1 <= int(a) <= 12 else None, latest)
+    if restart is not None:
+        rule = "R"
+        dues = tuple(due_date(restart + k, int(a)) for k in (0, 1, 2))
+    elif latest is not None:
         rule = "A"
         dues = tuple(due_after_period(latest, k) for k in (1, 2, 3))
     else:
-        r = valid_period(ruling)
-        a = acct_pd.strip()
         if r is None or not a.isdigit() or not 1 <= int(a) <= 12:
             return Status("B", "new", VISIBLE["new"], 0, None, None, None, None, None, None, ())
         rule = "B"
@@ -247,6 +282,6 @@ def classify(
     elif missing == 2:
         code = "two_recent" if passed_since_file else "two"
     else:
-        code = "three_pending"
-    file_by = business_day_on_or_after(next_due) if next_due and code != "three_pending" else None
+        code = "three_pending" if (as_of - cancel_on).days <= STALE_DAYS else "unclear"
+    file_by = business_day_on_or_after(next_due) if next_due and missing < 3 else None
     return Status(rule, code, VISIBLE[code], missing, next_due, file_by, cancel_on, extended, None, reinstated, dues)

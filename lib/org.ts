@@ -1,8 +1,9 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { query } from "./db";
+import { normName, wordQuery } from "./match-confidence";
 
-export type VisibleStatus = "All good" | "1 year missing" | "2 years missing" | "Last day passed" | "Cancelled" | "No yearly form needed";
+export type VisibleStatus = "All good" | "1 year missing" | "2 years missing" | "Last day passed" | "Check the IRS record" | "Cancelled" | "No yearly form needed";
 
 export type Org = {
   ein: number;
@@ -19,7 +20,7 @@ export type Org = {
   pf_filing_req: number | null;
   acct_pd: number | null;
   latest_period: number | null;
-  rule: "A" | "B" | null;
+  rule: "A" | "B" | "R" | null;
   missing: number;
   status: string;
   next_due: string | null;
@@ -40,6 +41,7 @@ export const VISIBLE: Record<string, VisibleStatus> = {
   two: "2 years missing",
   two_recent: "2 years missing",
   three_pending: "Last day passed",
+  unclear: "Check the IRS record",
   revoked: "Cancelled",
   revoked_window: "Cancelled",
 };
@@ -49,7 +51,7 @@ export function statusClass(status: string): string {
   if (v === "1 year missing") return "s-one";
   if (v === "2 years missing") return "s-two";
   if (v === "Cancelled" || v === "Last day passed") return "s-cancelled";
-  if (v === "No yearly form needed") return "s-none";
+  if (v === "No yearly form needed" || v === "Check the IRS record") return "s-none";
   return "s-good";
 }
 
@@ -84,7 +86,8 @@ export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "st
  * crowded out of the first page by the same words elsewhere. */
 export async function searchOrgs(raw: string, limit = 12, state: string | null = null): Promise<SearchHit[]> {
   const q = raw.trim().slice(0, 120);
-  if (!q) return [];
+  // A term with no letter or digit ("...", "%%") names no group, so it is answered here and never reaches the database.
+  if (!/[\p{L}\p{N}]/u.test(q)) return [];
   const digits = q.replace(/[^0-9]/g, "");
   if (digits.length === 9 || (digits.length >= 7 && /^[\d\s-]+$/.test(q))) {
     return query<SearchHit>(
@@ -98,36 +101,43 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
     .replace(/parent teacher organi[sz]ation/g, "pto")
     .replace(/boosters\b/g, "booster");
   const st = state && /^[A-Z]{2}$/.test(state) ? state : null;
+  // The word index keeps each IRS name's own spelling, so the query asks for both "booster" and "boosters"
+  // (and the long and short forms of PTA, PTO and PTSA). The typed text itself is kept for the closeness score,
+  // so a group whose name is exactly what was typed sorts first.
+  const words = wordQuery(normName(q));
+  const typed = q.toLowerCase();
   // Rows that hold every typed word always sort first, so when they alone fill the page the full answer is exactly
   // these rows. That word-index query takes a few milliseconds; the close-spelling search below takes about half a
   // second on common words, so it runs only when the words leave room on the page.
   const byWords = await query<SearchHit>(
     `with q as (select public.ts_unaccent(lower($1)) as t,
-                       plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
+                       public.ts_unaccent(lower($5)) as typed,
+                       case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
      select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym, 'words' as matched,
-            round(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t)::numeric, 2)::float8 as sim
+            round(greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed))::numeric, 2)::float8 as sim
      from public.org o, q
      where o.search @@ q.ts and ($3::text is null or o.state = $3)
-     order by extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) desc, o.missing desc
+     order by greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed)) desc, o.missing desc
      limit $2`,
-    [norm, limit, st],
+    [norm, limit, st, words, typed],
   );
   if (byWords.length >= limit) return byWords;
   return query<SearchHit>(
     `with q as (select public.ts_unaccent(lower($1)) as t,
-                       plainto_tsquery('simple', public.ts_unaccent($1)) as ts)
+                       public.ts_unaccent(lower($5)) as typed,
+                       case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
      select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym,
             case when o.search @@ q.ts then 'words' else 'close' end as matched,
-            round(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t)::numeric, 2)::float8 as sim
+            round(greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed))::numeric, 2)::float8 as sim
      from public.org o, q
      where (o.search @@ q.ts
         or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t)
        and ($3::text is null or o.state = $3)
      order by (o.search @@ q.ts) desc,
-              extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t) desc,
+              greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed)) desc,
               o.missing desc
      limit $2`,
-    [norm, limit, st],
+    [norm, limit, st, words, typed],
   );
 }
 

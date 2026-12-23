@@ -54,7 +54,7 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
 
   return (
     <div lang="es">
-      <p className={ein === SAMPLE_EIN ? "band-canary" : "band-2"}>
+      <p className={`no-print ${ein === SAMPLE_EIN ? "band-canary" : "band-2"}`}>
         <span className="wrap block py-3 t-small">
           {ein === SAMPLE_EIN ? "Este es un grupo de ejemplo inventado, para ver una respuesta completa antes de buscar. " : null}
           Versión en español: las mismas fechas y la misma respuesta que la página en inglés.
@@ -62,7 +62,7 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
           <Link href={english} hrefLang="en" lang="en">English version</Link>
         </span>
       </p>
-      <div className="wrap grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
+      <div className="wrap org-sheet grid gap-16 py-12 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:gap-24 lg:py-20">
         <div className="lg:sticky lg:top-8 self-start min-w-0">
           <CarbonCard org={org} lang="es" />
           <div className="flex flex-wrap gap-3 mt-8 no-print">
@@ -93,7 +93,8 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
           </section>
 
           <StepsEs org={org} english={english} />
-          {org.status !== "not_required" ? <LetterEs letter={letter} /> : null}
+          {/* The paper copy is the card, what it means and the steps: one sheet. The letter stays on screen. */}
+          {org.status !== "not_required" ? <div className="no-print"><LetterEs letter={letter} /></div> : null}
 
           <section aria-labelledby="src-h" className="mt-16 no-print">
             <h2 id="src-h" className="text-2xl font-black tracking-tight">De dónde sale esto</h2>
