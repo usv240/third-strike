@@ -5,6 +5,16 @@ export type Found = { title: string; on: string; by: string; found: string; chan
 
 export const FOUND: Found[] = [
   {
+    title: "A search by name slowed once every state was loaded",
+    on: "2026-12-24",
+    by: "our live browser tests",
+    found:
+      "Two test runs against the live site saw a name search, a pasted list and a district page run past their time limit while other searches ran beside them. With every state loaded, the close-spelling search folded the name of about 20,000 candidate groups on each request: 0.8 seconds measured.",
+    changed:
+      "The folded name is now stored on each row and indexed, so the search, the list matcher and the county lookup read a column. The same search took 0.19 seconds on the full data, and all 137 browser tests pass three at a time.",
+    guard: "a unit test that fails if a search query folds a stored name again, and the live browser tests that run after every push.",
+  },
+  {
     title: "A listed group read as cancelled",
     on: "2026-12-24",
     by: "outside audit",

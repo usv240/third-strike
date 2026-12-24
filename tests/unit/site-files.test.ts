@@ -66,3 +66,16 @@ describe("the statuses /developers counts", () => {
     expect(page).not.toMatch(/one of the (five|seven|\d+) statuses/);
   });
 });
+
+// December 24, 2026: with every state loaded, folding each candidate's name inside the query took 0.8 seconds. The
+// folded name is a stored column now (migration 20261224130258), and these three files must keep reading it.
+it("a search reads the stored folded name and never folds a row's name inside the query", () => {
+  for (const file of ["lib/org.ts", "lib/match.ts", "lib/district.ts"]) {
+    const src = readFileSync(root(file), "utf8");
+    expect(src, file).not.toMatch(/ts_unaccent\(lower\((o\.)?display_name\)\)/);
+  }
+  const org = readFileSync(root("lib/org.ts"), "utf8");
+  expect(org).toContain("g.fold");
+  expect(org).toContain("c.fold");
+  expect(org).toContain("o.fold operator(extensions.%)");
+});

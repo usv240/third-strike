@@ -55,9 +55,9 @@ function countyNames(state: string): Promise<string[]> {
   return unstable_cache(
     async () => {
       const rows = await queryLong<{ p: string }>(
-        `select distinct split_part(public.ts_unaccent(lower(display_name)), ' county ', 1) p
+        `select distinct split_part(fold, ' county ', 1) p
            from public.org
-          where state = $1 and public.ts_unaccent(lower(display_name)) like '% county %'`,
+          where state = $1 and fold like '% county %'`,
         [state],
       );
       return rows.map((r) => r.p).filter((p) => p && p.length <= 40);

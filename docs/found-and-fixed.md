@@ -4,6 +4,12 @@ What outside audits and our own tests found on the live site, what changed, and 
 
 An outside audit here means a strict review of the production site by a reviewer with no part in building it, who opens real cards, compares them with the IRS files and writes down every defect.
 
+## December 24, 2026: our live browser tests
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| Three test runs against the live sites saw a name search, a pasted list and a district page pass their time limit (2.5 seconds for a search) while other searches ran beside them. `EXPLAIN ANALYZE` on production showed why: the close-spelling search called `ts_unaccent(lower(display_name))` for 19,675 candidate rows on a four-word name, 0.82 seconds. The wrapper has a fixed `search_path`, so Postgres runs it once per row. | Both tables store the folded name in a generated column, `fold`, with its own trigram index ([migration](../migrations/20261224130258_stored_folded_name_for_search.sql)). Search, the list matcher and the county lookup read the column. The same plan on the full data: 0.19 seconds. The browser suite went from 2 timeouts in 148 to none, and from 4.4 minutes to 3.5. | [`tests/unit/site-files.test.ts`](../tests/unit/site-files.test.ts) fails if a query folds a stored name again. The `live` workflow runs the browser tests against production after every push. |
+
 ## December 24, 2026: audit 16
 
 | Found | Changed | Guarded by |

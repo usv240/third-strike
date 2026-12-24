@@ -371,3 +371,8 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
   screenshots taken from the live site ([`guides/`](guides/README.md)).
 - `scripts/cost.mjs`: 21.75 BCU-hours of the free 100 used by December 24 and $0.04 of Bedrock on production. The log filter
   for failed requests listed 23 in 24 hours, all from the audit's half hour on December 23.
+- The `live` workflow failed on the push: a name search on production passed its 2.5 second limit while other tests
+  searched beside it. `EXPLAIN ANALYZE` (read-only) put 0.6 of 0.82 seconds in rechecking 19,675 trigram candidates,
+  each through `ts_unaccent`. A thirteenth migration stores the folded name in a generated column on both tables and
+  indexes it; the same plan took 0.19 seconds on preview's full data, and all 137 browser tests passed there three at
+  a time (two had timed out before the change).

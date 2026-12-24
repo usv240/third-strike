@@ -53,8 +53,8 @@ const nameSql = (where: string) =>
    select ${ORG_COLS},
           s.sim + s.bonus as score, s.bonus as "cityBonus", s.sim as "nameSim"
    from ${GROUPS} o join public.data_release r on r.id = o.release_id, q,
-   lateral (select greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t),
-                            extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed)) as sim,
+   lateral (select greatest(extensions.similarity(o.fold, q.t),
+                            extensions.similarity(o.fold, q.typed)) as sim,
                    case when $2::text is not null and lower(o.city) = lower($2) then 0.25 else 0 end as bonus) s
    where (${where})
      and ($3::text is null or o.state = upper($3))
@@ -64,7 +64,7 @@ const nameSql = (where: string) =>
 const BY_WORDS = nameSql(`o.search @@ q.ts`);
 /** Every word, or a close spelling through the trigram index. A name of common words ("high school softball booster")
  *  is close to about 15,000 groups across the country, which costs about half a second each. */
-const SPELLING = `public.ts_unaccent(lower(o.display_name)) operator(extensions.%)`;
+const SPELLING = `o.fold operator(extensions.%)`;
 const BY_WORDS_OR_SPELLING = nameSql(`o.search @@ q.ts or ${SPELLING} q.t`);
 /** The same, for a name with a school level spelled out: close to the folded form or to the form as typed. */
 const BY_WORDS_OR_EITHER_SPELLING = nameSql(`o.search @@ q.ts or ${SPELLING} q.t or ${SPELLING} q.typed`);
