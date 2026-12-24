@@ -11,7 +11,7 @@ export default async function OrgNotFoundEs() {
       <p className="t-lead mt-6 measure">
         Buscamos ese EIN en los archivos del IRS{rel ? ` del ${longDateEs(rel.as_of)}` : ""}. Están cargados todos los grupos de
         Georgia y, en los demás estados, los grupos escolares, los clubes de apoyo, las ligas juveniles y los grupos cercanos a
-        su fecha límite.
+        su fecha límite. También están, de cualquier estado, los grupos que el IRS canceló y publicó en los últimos tres años.
       </p>
       <ul className="mt-8 grid gap-3 measure">
         <li><Link href="/es/org/sample">Ver una respuesta completa con el grupo de ejemplo</Link></li>

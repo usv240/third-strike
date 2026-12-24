@@ -16,6 +16,10 @@ export const normName = (s: string) =>
     .replace(/parent teacher association/g, "pta")
     .replace(/parent teacher organi[sz]ation/g, "pto")
     .replace(/\bboosters\b/g, "booster")
+    // The IRS writes school levels short ("Decatur Hs PTSA", "Redan Ms PTSA", "Poole Es PTA"); people type them in full.
+    .replace(/\b(?:high school|high)\b/g, "hs")
+    .replace(/\b(?:middle school|middle)\b/g, "ms")
+    .replace(/\b(?:elementary school|elementary|elem)\b\.?/g, "es")
     .replace(/\b(inc|incorporated|corp|co|the)\b\.?/g, "")
     .replace(/[^a-z0-9 ]+/g, " ")
     .replace(/\s+/g, " ")
@@ -28,12 +32,62 @@ const SPELLINGS: Record<string, string> = {
   pta: "(pta | parent & teacher & association)",
   ptsa: "(ptsa | parent & teacher & student & association)",
   pto: "(pto | parent & teacher & organization | parent & teacher & organisation)",
+  hs: "(hs | high)",
+  ms: "(ms | middle)",
+  es: "(es | elementary | elem)",
 };
 
 /** A to_tsquery text that needs every word of a normalised name, in any spelling the IRS name may use. */
 export function wordQuery(normalised: string): string | null {
   const words = normalised.split(" ").filter((w) => /^[a-z0-9]+$/.test(w));
   return words.length ? words.map((w) => SPELLINGS[w] ?? w).join(" & ") : null;
+}
+
+type Named = { display_name: string; city?: string | null; state?: string | null };
+
+/**
+ * True when the group's own name accounts for what was typed. With `city`, the typed text may also end with the
+ * group's city or state ("Lincoln Elementary PTA Springfield"); a city word in front is part of a school's name,
+ * so it has to be in the name.
+ */
+export function nameHolds(typed: string, h: Named, city = false): boolean {
+  const want = normName(typed).split(" ").filter(Boolean);
+  const have = new Set(normName(h.display_name).split(" "));
+  let i = 0;
+  while (i < want.length && have.has(want[i])) i++;
+  if (i === want.length) return want.length > 0;
+  if (!city || i === 0) return false;
+  const place = new Set([...normName(h.city ?? "").split(" "), (h.state ?? "").toLowerCase()].filter(Boolean));
+  return want.slice(i).every((w) => place.has(w));
+}
+
+export type Pick = "one" | "twins" | "several" | "none";
+
+/**
+ * Which search hit, if any, is clear enough to open without asking. A group opens on its own only when its name
+ * accounts for what was typed: the same name once the spellings are folded, or the one hit whose name holds every
+ * typed word (with its city after the name, when a city was typed), or a close spelling that stands well clear of
+ * the rest. A hit that matched through its city alone stays in the list for the visitor to pick.
+ */
+export function clearPick<T extends Named & { matched?: string; sim?: number }>(typed: string, hits: T[]): { hit: T | null; why: Pick } {
+  const top = hits[0];
+  if (!top) return { hit: null, why: "none" };
+  if (top.matched === "ein") return { hit: top, why: "one" };
+  const want = normName(typed);
+  const same = hits.filter((h) => normName(h.display_name) === want);
+  if (same.length === 1) return { hit: same[0], why: "one" };
+  if (same.length > 1) return { hit: null, why: "twins" };
+  for (const city of [false, true]) {
+    const holds = hits.filter((h) => nameHolds(typed, h, city));
+    if (holds.length === 1) return { hit: holds[0], why: "one" };
+    if (holds.length > 1) {
+      const names = new Set(holds.map((h) => normName(h.display_name)));
+      return { hit: null, why: names.size < holds.length ? "twins" : "several" };
+    }
+  }
+  const next = Math.max(0, ...hits.slice(1).map((h) => h.sim ?? 0));
+  const sim = top.sim ?? 0;
+  return sim >= 0.75 && sim - next >= 0.2 ? { hit: top, why: "one" } : { hit: null, why: "several" };
 }
 
 /** Words shared by thousands of group names. They say what kind of group it is, not which one. */

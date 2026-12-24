@@ -10,14 +10,29 @@ accounting period.
 Rule R: a group reinstated after a cancellation, with no filing on record for the tax
 year of the reinstatement or later. The count of three years starts again with the tax
 year in which the IRS approved the reinstatement (Rev. Proc. 2014-11, section 9.01).
+An approval month in the master file later than the cancellation is such an approval,
+whether or not the IRS list of cancelled groups shows a reinstatement date yet.
 
-A third due date that passed more than STALE_DAYS before the IRS file date, on a group
-the IRS file still lists, is reported as "unclear": the IRS posts nine cancellations in
-ten within 271 days of that date, so the record is more likely behind than the group
-about to be cancelled (many such groups file through a parent organisation).
+Three kinds of record are reported as "unclear", a record to check, because the IRS
+files do not settle them:
+- A third due date that passed more than STALE_DAYS before the IRS file date, on a group
+  the IRS file still lists. The IRS posts nine cancellations in ten within 271 days of
+  that date, so the record is more likely behind than the group about to be cancelled
+  (many such groups file through a parent organisation).
+- A cancellation on the IRS list with no reinstatement date, no later form and no later
+  approval month, on a group the master file still lists. The master file holds only
+  groups the IRS treats as exempt, so its two lists disagree and nothing in them dates a
+  new count. Twelve such groups looked up on the IRS search on December 24, 2026 were
+  all on its list of groups eligible for deductible gifts.
+- No form on record and no approval month, so there is no date to count from.
+
+Every row this engine sees is in the IRS master file, so none of them reads as cancelled.
+A group on the IRS list of cancelled groups that has left the master file is loaded from
+that list (see cancelled_window_end and build_national.py).
 """
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import re
 from dataclasses import dataclass
@@ -90,10 +105,11 @@ def business_day_on_or_after(d: dt.date) -> dt.date:
 
 
 def add_months(d: dt.date, months: int) -> dt.date:
+    """The same day of the month `months` later, or the last day of that month when it is shorter (as Postgres counts)."""
     m = d.month - 1 + months
     y = d.year + m // 12
     m = m % 12 + 1
-    return dt.date(y, m, min(d.day, 28 if m == 2 else 30 if m in (4, 6, 9, 11) else 31))
+    return dt.date(y, m, min(d.day, calendar.monthrange(y, m)[1]))
 
 
 # ---------------------------------------------------------------- inputs
@@ -104,6 +120,23 @@ def valid_period(p: str | int | None) -> int | None:
     if len(s) == 6 and s.isdigit() and 1990 <= int(s[:4]) <= 2030 and 1 <= int(s[4:]) <= 12:
         return int(s)
     return None
+
+
+def valid_ruling(p: str | int | None) -> int | None:
+    """An approval month from the IRS master file (YYYYMM). Group exemptions go back to the 1930s, so the floor is 1900."""
+    s = str(p or "").strip()
+    if len(s) == 6 and s.isdigit() and 1900 <= int(s[:4]) <= 2030 and 1 <= int(s[4:]) <= 12:
+        return int(s)
+    return None
+
+
+def cancelled_window_end(revoked_on: dt.date, posted_on: dt.date | None) -> dt.date:
+    """The last day to ask for backdating inside 15 months (Rev. Proc. 2014-11, sections 4.01 and 5.01).
+
+    The procedure counts from the later of the IRS revocation letter and the day the IRS posted the group on its list of
+    cancelled groups. The posting day is the one in the IRS files, so the count here runs from it.
+    """
+    return add_months(max(revoked_on, posted_on or revoked_on), 15)
 
 
 def must_file(filing_req: str, pf_filing_req: str) -> bool:
@@ -162,9 +195,9 @@ def display_name(name: str, sort_name: str, umbrella: bool) -> str:
 
 @dataclass(frozen=True)
 class Status:
-    rule: str | None            # "A", "B" or None
+    rule: str | None            # "A", "B", "R" or None
     status: str                 # internal code (technical design section 3.3)
-    visible: str                # one of the five visible statuses
+    visible: str                # the status a visitor reads (VISIBLE)
     missing: int
     next_due: dt.date | None
     file_by: dt.date | None     # business-day-adjusted date to file by
@@ -205,8 +238,9 @@ VISIBLE = {
     "one": "1 year missing",
     "two": "2 years missing",
     "two_recent": "2 years missing",
-    "three_pending": "Cancelled",
+    "three_pending": "Last day passed",
     "unclear": "Check the IRS record",
+    # The two below belong to groups loaded from the IRS list of cancelled groups; classify() never returns them.
     "revoked": "Cancelled",
     "revoked_window": "Cancelled",
 }
@@ -232,38 +266,41 @@ def classify(
     """
     ext = extension_possible(filing_req, pf_filing_req)
     latest = max(filter(None, [valid_period(tax_period), valid_period(epostcard_period)]), default=None)
+    r = valid_ruling(ruling)
+    a = acct_pd.strip()
+    ap = int(a) if a.isdigit() and 1 <= int(a) <= 12 else None
 
-    # Latest revocation, and whether the group has filed or been reinstated since.
-    rev = max(revocations, key=lambda r: r[0]) if revocations else None
+    # Latest cancellation on the IRS list, and what the files show since: a reinstatement date, a form for a later tax
+    # year, or an approval month in the master file later than the cancellation.
+    rev = max(revocations, key=lambda x: x[0]) if revocations else None
+    reinstated = None
     if rev:
-        revoked_on, posted_on, reinstated_on = rev
+        revoked_on, _posted_on, reinstated_on = rev
         filed_since = latest is not None and due_after_period(latest, 0) > revoked_on
-        if reinstated_on or filed_since:
+        approved_since = r is not None and r > revoked_on.year * 100 + revoked_on.month
+        if reinstated_on or filed_since or approved_since:
             reinstated = reinstated_on or revoked_on
         else:
-            window_end = add_months(posted_on or revoked_on, 15)
-            code = "revoked_window" if today <= window_end else "revoked"
-            return Status(None, code, VISIBLE[code], 3, None, None, None, None, revoked_on, None, ())
-    else:
-        reinstated = None
+            # The master file lists the group as exempt and the list of cancelled groups shows no reinstatement: the two
+            # IRS records disagree, and nothing in them dates a new count.
+            return Status(None, "unclear", VISIBLE["unclear"], 3, None, None, None, None, revoked_on, None, ())
 
     if not must_file(filing_req, pf_filing_req):
         return Status(None, "not_required", VISIBLE["not_required"], 0, None, None, None, None, None, None, ())
 
-    r = valid_period(ruling)
-    a = acct_pd.strip()
-    restart = restart_year(reinstated, r, int(a) if a.isdigit() and 1 <= int(a) <= 12 else None, latest)
+    restart = restart_year(reinstated, r, ap, latest)
     if restart is not None:
         rule = "R"
-        dues = tuple(due_date(restart + k, int(a)) for k in (0, 1, 2))
+        dues = tuple(due_date(restart + k, ap) for k in (0, 1, 2))
     elif latest is not None:
         rule = "A"
         dues = tuple(due_after_period(latest, k) for k in (1, 2, 3))
     else:
-        if r is None or not a.isdigit() or not 1 <= int(a) <= 12:
-            return Status("B", "new", VISIBLE["new"], 0, None, None, None, None, None, None, ())
+        if r is None or ap is None:
+            # No form on record and no approval month: there is no date to count from.
+            return Status(None, "unclear", VISIBLE["unclear"], 0, None, None, None, None, None, None, ())
         rule = "B"
-        y, m, ap = r // 100, r % 100, int(a)
+        y, m = r // 100, r % 100
         fy = y if ap >= m else y + 1
         dues = tuple(due_date(fy + k, ap) for k in (0, 1, 2))
 
@@ -271,7 +308,8 @@ def classify(
     passed_since_file = [d for d in dues if as_of < d <= today]
     next_due = next((d for d in dues if d > today), None)
     cancel_on = dues[2]
-    extended = add_months(cancel_on, 6) if ext else None
+    # With Form 8868 the third form has six more months, and that day moves to the next business day like any other.
+    extended = business_day_on_or_after(add_months(cancel_on, 6)) if ext else None
 
     if missing == 0:
         code = "reinstated" if reinstated else ("new" if rule == "B" else "clear")

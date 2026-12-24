@@ -18,6 +18,14 @@ export type Coverage = {
   asOf: Record<string, string>;
 };
 
+/**
+ * The code public.state_load files a group under when its IRS record gives no US state. The group's own row holds no
+ * state at all (null), so a count for this code reads the rows with no state.
+ */
+export const NO_STATE = "XX";
+/** What the code stands for, in words, for API replies. */
+export const NO_STATE_LABEL = "No US state on file";
+
 /** The rule for the states loaded in part, in one sentence for pages and API replies. */
 export const PART_RULE =
   "school parent groups, booster clubs and youth leagues, and every other group with two years missing or past its last day";
@@ -30,8 +38,8 @@ export function coverage(): Promise<Coverage> {
       );
       const full = rows.filter((r) => r.scope === "full");
       // "XX" holds the few rows the IRS file gives no state; they count as groups, not as a state.
-      const loose = rows.filter((r) => r.scope === "part" && r.state === "XX");
-      const part = rows.filter((r) => r.scope === "part" && r.state !== "XX");
+      const loose = rows.filter((r) => r.scope === "part" && r.state === NO_STATE);
+      const part = rows.filter((r) => r.scope === "part" && r.state !== NO_STATE);
       const partGroups = [...part, ...loose].reduce((n, r) => n + r.groups, 0);
       // The date of the national files behind the states loaded in part: the oldest, so a newer IRS posting always shows.
       const partAsOf = part.map((r) => r.as_of).sort()[0] ?? null;
@@ -44,9 +52,10 @@ export function coverage(): Promise<Coverage> {
   )();
 }
 
+/** One row of the load table by its code: a state or territory, or NO_STATE for the groups with no state on file. */
 export async function stateLoad(state: string): Promise<StateLoad | null> {
   const c = await coverage();
-  return [...c.full, ...c.part].find((r) => r.state === state.toUpperCase()) ?? null;
+  return [...c.full, ...c.part, ...c.loose].find((r) => r.state === state.toUpperCase()) ?? null;
 }
 
 /** "Every Georgia group, and 210,036 groups in 58 more states and territories: ..." (the count includes the few with no state). */

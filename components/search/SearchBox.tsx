@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { InfoButton } from "@/components/info/InfoButton";
+import { clearPick } from "@/lib/match-confidence";
 
 type Hit = {
   ein: number; display_name: string; name: string; city: string | null; state: string | null; status: string;
@@ -109,24 +110,14 @@ export function SearchBox({ autoFocus = false, label = "Your group's name, schoo
       input.current?.focus();
       return setMsg(NONE);
     }
-    // Several groups can share a name (a Lincoln Elementary PTA in many states), so a twin keeps the list open.
-    const name = (h: Hit) => h.display_name.trim().toLowerCase();
-    // A group whose name is exactly what was typed is the one meant, wherever it sits in the list. Two of them keep the list open.
-    const plain = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const exact = res.filter((h) => plain(h.display_name) === plain(term));
-    if (exact.length === 1) return go(exact[0]);
-    // A twin counts only when it matched as well as the top one: once the city is typed, only that city's group matches every word.
-    const twin = exact.length > 1 || res.slice(1).some((h) => h.matched === top.matched && name(h) === name(top));
-    const clear =
-      top.matched === "ein" ||
-      !twin && (
-      (top.matched === "words" && (res.length === 1 || (top.sim ?? 0) >= 0.8 || res[1]?.matched !== "words")) ||
-      ((top.sim ?? 0) >= 0.75 && (top.sim ?? 0) - (res[1]?.sim ?? 0) >= 0.2));
-    if (clear) return go(top);
+    // A group opens on its own only when its name accounts for what was typed; a hit that matched through its city,
+    // or one of several with the same name, stays in the list to pick from.
+    const pick = clearPick(term, res);
+    if (pick.hit) return go(pick.hit);
     keepOpen();
     setMsg(res.length === 1
       ? "No clear match. The closest group is in the list: pick it if it is yours, or add the city or the EIN."
-      : twin
+      : pick.why === "twins"
         ? `${res.length} groups come close, some with the same name. Pick yours by its city and state, or add the city or the EIN.`
         : `${res.length} groups come close. Pick yours from the list, or add the city or the EIN.`);
   }

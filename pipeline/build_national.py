@@ -8,8 +8,13 @@ Georgia is loaded in full by build_seed.py. A full national load (about 1.9 mill
 indexes) would not fit the Basic plan's 1 GB per branch, so for every other state this keeps:
 
   - every school parent group and booster club (NTEE B94, or the same name test as the For school districts page),
-  - every youth league (the named leagues, or a youth or sport word under NTEE N or O), whatever their status, and
-  - every other group with two missing years, or past its third due date, or cancelled in the last fifteen months.
+  - every youth league (the named leagues, or a youth or sport word under NTEE N or O), whatever their status,
+  - every other group with two missing years, past its third due date, or with a record to check, and
+  - every reinstated group on a new count of three years.
+
+It also writes, for every state and Georgia too, the groups the IRS has cancelled that have left the master file:
+each group on the IRS list of cancelled groups with no reinstatement date, posted in the three years before the IRS
+file date, whose EIN is in none of the four regional master files (cancelled-<n>.sql, for public.cancelled_group).
 
 The date rule is the same one build_seed.py uses (pipeline/rules.py), and every row goes through the database's
 date guard on the way in. The output is split into parts of about 12 MB, one region of states at a time, so each
@@ -37,7 +42,15 @@ LEAGUE = re.compile(r"\b(LITTLE LEAGUE|BABE RUTH|POP WARNER|CAL RIPKEN|PONY BASE
 YOUTH = re.compile(r"\b(YOUTH|JUNIOR|JR|LEAGUE|SOCCER|BASEBALL|SOFTBALL|FOOTBALL|BASKETBALL|CHEER\w*|WRESTLING|HOCKEY|LACROSSE"
                    r"|VOLLEYBALL|SWIM\w*|GYMNASTICS)\b")
 # "unclear" stays in the set so a group whose record is to be checked keeps its page.
-URGENT = {"two", "two_recent", "three_pending", "unclear", "revoked_window"}
+URGENT = {"two", "two_recent", "three_pending", "unclear"}
+# Cancelled groups are kept when the IRS posted the cancellation in this many months before the IRS file date.
+CANCELLED_MONTHS = 36
+CANCELLED_INSERT = ("insert into public.cancelled_group (ein, name, display_name, city, state, zip5, subsection, revoked_on, posted_on, "
+                    "times_cancelled, built_on, release_id) values\n")
+CANCELLED_CONFLICT = ("\non conflict (ein) do update set name = excluded.name, display_name = excluded.display_name, city = excluded.city, "
+                      "state = excluded.state, zip5 = excluded.zip5, subsection = excluded.subsection, revoked_on = excluded.revoked_on, "
+                      "posted_on = excluded.posted_on, times_cancelled = excluded.times_cancelled, built_on = excluded.built_on, "
+                      "release_id = excluded.release_id;\n")
 # The columns this build reads. Each master file row is held as one string of these, joined by a unit separator, so the
 # 1.8 million rows fit in well under half the memory full rows would take (the IRS watch runs this on AWS Lambda).
 KEEP = ("NAME", "SORT_NAME", "CITY", "STATE", "ZIP", "GROUP", "SUBSECTION", "RULING", "FILING_REQ_CD", "PF_FILING_REQ_CD",
@@ -93,16 +106,36 @@ def main() -> None:
         check = {"regional_ga": len(ga_regional), "eo_ga": len(ga_file), "same": ga_regional == ga_file}
 
     rev: dict[str, list] = collections.defaultdict(list)
+    since = rules.add_months(as_of, -CANCELLED_MONTHS)
+    cancelled: dict[str, tuple] = {}
     with open(os.path.join(a.data, "data-download-revocation.txt"), encoding="utf-8", errors="replace") as f:
         for line in f:
             p = line.rstrip("\n").split("|")
             if len(p) < 11 or not p[0].strip().isdigit():
                 continue
             e = p[0].strip()
+            rd = pdate(p[9])
+            if not rd:
+                continue
             if e in bmf:
-                rd = pdate(p[9])
-                if rd:
-                    rev[e].append((rd, pdate(p[10]), pdate(p[11]) if len(p) > 11 else None))
+                rev[e].append((rd, pdate(p[10]), pdate(p[11]) if len(p) > 11 else None))
+            elif e not in ga_regional:
+                # Absent from every master file. The newest row for the EIN is the one that counts; a row older than the
+                # cut-off is only kept long enough to lose to a newer one.
+                posted = pdate(p[10])
+                if (posted or rd) < since and e not in cancelled:
+                    continue
+                if e not in cancelled or rd > cancelled[e][0]:
+                    cancelled[e] = (rd, posted, pdate(p[11]) if len(p) > 11 else None, p[1].strip(), p[4].strip(), p[5].strip(),
+                                    p[6].strip()[:5], p[8].strip())
+    cancelled = {e: c for e, c in cancelled.items() if c[2] is None and (c[1] or c[0]) >= since}
+    # How many times each of those groups is on the list: a second cancellation closes the short route to backdating.
+    times: collections.Counter = collections.Counter()
+    with open(os.path.join(a.data, "data-download-revocation.txt"), encoding="utf-8", errors="replace") as f:
+        for line in f:
+            e = line.split("|", 1)[0].strip()
+            if e in cancelled:
+                times[e] += 1
 
     # Only the period end is read; the officer name and address columns are never read or stored.
     ep: dict[str, str] = {}
@@ -186,7 +219,7 @@ def main() -> None:
                     rules.nice_case(r["CITY"]) if r["CITY"].strip() else None, r["STATE"].strip() or None, r["ZIP"][:5] or None,
                     int(r["GROUP"]) if r["GROUP"].strip().isdigit() and int(r["GROUP"]) else None,
                     int(r["SUBSECTION"]) if r["SUBSECTION"].strip().isdigit() else None, r["NTEE_CD"].strip() or None,
-                    per(r["RULING"]), int(r["FILING_REQ_CD"]) if r["FILING_REQ_CD"].strip().isdigit() else None,
+                    rules.valid_ruling(r["RULING"]), int(r["FILING_REQ_CD"]) if r["FILING_REQ_CD"].strip().isdigit() else None,
                     int(r["PF_FILING_REQ_CD"]) if r["PF_FILING_REQ_CD"].strip().isdigit() else None,
                     int(r["ACCT_PD"]) if r["ACCT_PD"].strip().isdigit() else None,
                     max(filter(None, [per(r["TAX_PERIOD"]), per(ep.get(e, ""))]), default=None),
@@ -210,10 +243,63 @@ def main() -> None:
     if out:
         out.close()
 
+    # The cancelled groups, Georgia's in a file of its own (the local stack loads that one), then the other states.
+    for old in os.listdir(a.out):
+        if old.startswith("cancelled-") and old.endswith(".sql"):
+            os.remove(os.path.join(a.out, old))
+    rows_c = []
+    for e, (rd, posted, _reinst, name, city, state, zip5, kind) in cancelled.items():
+        rows_c.append((
+            state if re.fullmatch(r"[A-Z]{2}", state) else "", int(e), re.sub(r"\s+", " ", name), rules.nice_case(name),
+            rules.nice_case(city) if city else None, zip5 if re.fullmatch(r"\d{5}", zip5) else None,
+            int(kind) if kind.isdigit() else None, rd, posted, times[e],
+        ))
+    rows_c.sort(key=lambda x: (x[0], x[1]))
+    c_states = collections.Counter(x[0] or "XX" for x in rows_c)
+
+    def c_text(chunk):
+        return CANCELLED_INSERT + ",\n".join(
+            "(" + ", ".join(q(v) for v in (x[1], x[2], x[3], x[4], x[0] or None, x[5], x[6], x[7], x[8], x[9], today, 1)) + ")"
+            for x in chunk) + CANCELLED_CONFLICT
+
+    ga_rows = [x for x in rows_c if x[0] == "GA"]
+    other_rows = [x for x in rows_c if x[0] != "GA"]
+    parts_c = []
+    if ga_rows:
+        parts_c.append(("ga", [c_text(ga_rows[i:i + 1000]) for i in range(0, len(ga_rows), 1000)]))
+    cur, cur_size, n_c = [], 0, 0
+    for i in range(0, len(other_rows), 1000):
+        t = c_text(other_rows[i:i + 1000])
+        if cur and cur_size + len(t.encode()) > limit:
+            n_c += 1
+            parts_c.append((str(n_c), cur))
+            cur, cur_size = [], 0
+        cur.append(t)
+        cur_size += len(t.encode())
+    if cur:
+        n_c += 1
+        parts_c.append((str(n_c), cur))
+    c_files = []
+    for k, (label, texts) in enumerate(parts_c):
+        path = os.path.join(a.out, f"cancelled-{label}.sql")
+        with open(path, "w", encoding="utf-8", newline="\n") as cf:
+            cf.write("-- Generated by pipeline/build_national.py from the IRS list of cancelled groups. Re-runnable; run the parts in order.\n")
+            cf.write(f"-- Groups cancelled with no reinstatement date, posted since {since}, absent from the IRS master files dated {as_of}.\n")
+            # A group that is back in the master file is loaded from it, so its row here goes.
+            cf.write("delete from public.cancelled_group c using public.org o where o.ein = c.ein;\n")
+            cf.writelines(texts)
+            if k == len(parts_c) - 1:
+                # The last part clears rows an earlier build wrote and this one no longer holds.
+                cf.write(f"delete from public.cancelled_group where built_on < {q(today)};\n")
+        c_files.append(path)
+
     summary = {
         "as_of": str(as_of), "groups": sum(reasons.values()), "states": len(by_state), "by_reason": dict(reasons),
         "by_status": dict(statuses), "outside_georgia_in_irs_files": sum(all_states.values()), "georgia_check": check,
-        "parts": [{"file": os.path.basename(p), "bytes": os.path.getsize(p)} for p in files], "by_state": states_out,
+        "parts": [{"file": os.path.basename(p), "bytes": os.path.getsize(p)} for p in files],
+        "cancelled": {"groups": len(rows_c), "since": str(since), "georgia": c_states.get("GA", 0), "states": len(c_states),
+                      "parts": [{"file": os.path.basename(p), "bytes": os.path.getsize(p)} for p in c_files]},
+        "by_state": states_out,
     }
     if a.counts_json:
         with open(a.counts_json, "w", encoding="utf-8") as cj:

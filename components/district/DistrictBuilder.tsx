@@ -11,7 +11,9 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
   const [zips, setZips] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [found, setFound] = useState<{ zips: string[]; skipped?: string[]; empty?: string[]; groups: Group[] } | null>(null);
+  // `total` counts every school group in the ZIP codes. `groups` holds them all unless the safety cap was reached, in
+  // which case `truncated` is true, `left_out` says how many are missing and `last_zip` is the ZIP code the list reaches.
+  const [found, setFound] = useState<{ zips: string[]; skipped?: string[]; empty?: string[]; total?: number; truncated?: boolean; left_out?: number; last_zip?: string | null; groups: Group[] } | null>(null);
   const [seed, setSeed] = useState<{ key: string; seed: ListSeed } | null>(null);
 
   async function gather(text: string) {
@@ -19,23 +21,29 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
     setError(null);
     try {
       const r = await fetch(`/api/app/district?zips=${encodeURIComponent(text)}`);
-      const d = await r.json();
-      if (!r.ok) throw new Error(d.error);
+      // The managed firewall answers text that looks like markup or code before the site sees it, and its reply is not JSON.
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d?.groups) {
+        setError(d?.error ?? (r.status === 403
+          ? "The site's firewall set that entry aside before the search ran. ZIP codes on their own, such as 30030, 30033, go straight through."
+          : "The district list is resting for a moment. Please try again."));
+        return;
+      }
       setFound(d);
       setSeed(d.groups.length ? { key: d.zips.join(","), seed: { title: `School groups in ${d.zips.length} ZIP codes`, rows: d.groups } } : null);
-    } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "The connection dropped. Please try again.");
+    } catch {
+      setError("The connection dropped. Please try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  const kinds = found
-    ? Object.entries(found.groups.reduce<Record<string, number>>((m, g) => ({ ...m, [g.kind]: (m[g.kind] ?? 0) + 1 }), {}))
-        .sort((a, b) => b[1] - a[1])
-        .map(([k, n]) => `${n} ${k}`)
-        .join(", ")
-    : "";
+  // Every count below is worked out from all the rows that came back, however many of them the table draws.
+  const tally = new Map<string, number>();
+  for (const g of found?.groups ?? []) tally.set(g.kind, (tally.get(g.kind) ?? 0) + 1);
+  const kinds = [...tally].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${n.toLocaleString()} ${k}`).join(", ");
+  const total = found ? found.total ?? found.groups.length : 0;
+  const sure = found ? found.groups.filter((g) => g.sure).length : 0;
 
   return (
     <>
@@ -89,9 +97,15 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
         {found ? (
           <>
             <p className="district-count">
-              <strong className="tnum">{found.groups.length.toLocaleString()}</strong> school group{found.groups.length === 1 ? "" : "s"} in{" "}
+              <strong className="tnum">{total.toLocaleString()}</strong> school group{total === 1 ? "" : "s"} in{" "}
               {found.zips.length} ZIP code{found.zips.length === 1 ? "" : "s"}
             </p>
+            {found.truncated ? (
+              <p className="mt-2">
+                Showing the first <span className="tnum">{found.groups.length.toLocaleString()}</span> of <span className="tnum">{total.toLocaleString()}</span> groups, in ZIP code order
+                {found.last_zip ? <>; the list reaches ZIP code <span className="tnum">{found.last_zip}</span></> : null}. Two shorter ZIP lists bring in the rest.
+              </p>
+            ) : null}
             {found.skipped?.length ? (
               <p className="mt-2">
                 {found.skipped.length === 1 ? "One entry was" : `${found.skipped.length} entries were`} not a US five-digit ZIP code and {found.skipped.length === 1 ? "was" : "were"} left out: {found.skipped.join(", ")}.
@@ -104,8 +118,8 @@ export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
               <>
                 <p className="mt-2">{kinds}.</p>
                 <p className="mt-2">
-                  <span className="tnum">{found.groups.filter((g) => g.sure).length}</span> read clearly as school groups and start ticked below. The other{" "}
-                  <span className="tnum">{found.groups.filter((g) => !g.sure).length}</span> could be a church team, a city league or a fund for another cause, so they start unticked for you to decide.
+                  <span className="tnum">{sure.toLocaleString()}</span> read clearly as school groups and start ticked below. The other{" "}
+                  <span className="tnum">{(found.groups.length - sure).toLocaleString()}</span> could be a church team, a city league or a fund for another cause, so they start unticked for you to decide.
                   <InfoButton id="district.csv" />
                 </p>
               </>

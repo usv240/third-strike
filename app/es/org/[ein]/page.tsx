@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import QRCode from "qrcode";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { LetterEs } from "@/components/org/LetterEs";
 import { PrintCopy } from "@/components/org/PrintCopy";
+import { SendToTreasurer } from "@/components/org/SendToTreasurer";
 import { StepsEs } from "@/components/org/StepsEs";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { letterEs, longDateEs, meaningEs } from "@/lib/explain-es";
 import { SAMPLE_EIN, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
+import { masterFileUrl } from "@/lib/coverage";
+import { PRINT_ES, SEND_ES, SOURCES_ES, TIMELINE_ES, onEnglishPageEs, shareMessageEs, timelineEs } from "@/lib/es-labels";
+import { cancelledGroup, postcardAnswers, timeline } from "@/lib/explain";
+import { remindable } from "@/lib/remind-plan";
 
 function parseEin(raw: string): number | null {
   if (raw === "sample") return SAMPLE_EIN;
@@ -51,6 +57,17 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
   const english = `/org/${slug}`;
   const icsHref = org.file_by ? `/feeds/org/${slug}.ics` : null;
   const letter = letterEs(org, `${site}/es/org/${slug}`);
+  // Added parts of the page: the code on the printed sheet, which opens this Spanish page, the year strip, the
+  // message for whoever files, and what the English page has that this page leaves to it.
+  const spanish = `${site}/es/org/${slug}`;
+  const qr = await QRCode.toString(spanish, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => null);
+  const years = timelineEs(timeline(org), org);
+  const cancelled = cancelledGroup(org);
+  const onEnglish = onEnglishPageEs({
+    reminders: remindable(org),
+    answers: Boolean(postcardAnswers(org)),
+    secondOpinion: ["one", "two", "two_recent"].includes(org.status),
+  });
 
   return (
     <div lang="es">
@@ -76,6 +93,10 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
               <PrintCopy ein={org.ein === SAMPLE_EIN ? "sample" : String(org.ein)} lang="es" />
               <InfoButton id="es.print" />
             </span>
+            <span className="inline-flex items-center">
+              <SendToTreasurer share={shareMessageEs(org, spanish)} words={SEND_ES} />
+              <InfoButton id="es.card.send" />
+            </span>
           </div>
           <div id="print-verify" className="print-only print-verify" />
         </div>
@@ -92,7 +113,37 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
             </div>
           </section>
 
+          {years.length ? (
+            // On screen only. Spanish runs longer than English, so on the one printed sheet the years give way to the code below.
+            <section aria-labelledby="tl-h" className="mt-16 no-print">
+              <h2 id="tl-h" className="text-2xl font-black tracking-tight">
+                {TIMELINE_ES.heading}
+                <InfoButton id="es.timeline" />
+              </h2>
+              <ol className="timeline mt-4">
+                {years.map((c, i) => (
+                  <li key={i}>
+                    <span className={`cell ${c.kind}`} aria-hidden="true" />
+                    <p className="y tnum">{TIMELINE_ES.year(c.year)}</p>
+                    <p className="l"><strong>{c.label}</strong>. {c.detail}</p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
+
           <StepsEs org={org} english={english} />
+          {/* On paper only, at the foot of the steps: a code that opens this Spanish page. The card's column keeps its
+              room for the signed copy's code, so the sheet stays one page with both. */}
+          {qr ? (
+            <div className="print-only print-qr">
+              <div className="print-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />
+              <div>
+                <p>{PRINT_ES.scan(Boolean(icsHref))}</p>
+                <p className="t-small mt-1">{PRINT_ES.file(org.as_of)} {spanish.replace(/^https?:\/\//, "")}</p>
+              </div>
+            </div>
+          ) : null}
           {/* The paper copy is the card, what it means and the steps: one sheet. The letter stays on screen. */}
           {org.status !== "not_required" ? <div className="no-print"><LetterEs letter={letter} /></div> : null}
 
@@ -101,8 +152,10 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
             <p className="mt-4 measure">
               Del archivo maestro del IRS al {longDateEs(org.as_of)}, la lista de la e-Postcard del IRS y la lista de revocaciones
               automáticas del IRS. Las fechas salen de la misma regla que la página en inglés, y la IA no escribe ninguna frase de esta
-              página.
+              página.{cancelled ? null : <> {SOURCES_ES.latest(org.latest_period)}</>}{" "}
+              <Link href="/learn" hrefLang="en">Cómo se calculan las fechas</Link> (en inglés)
             </p>
+            <h3 className="mt-8 font-black text-lg">{SOURCES_ES.checkHeading}</h3>
             <ul className="steps mt-3 measure">
               {org.ein !== SAMPLE_EIN ? (
                 <li>
@@ -115,11 +168,39 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
               ) : (
                 <li>Este grupo de ejemplo es inventado, así que la búsqueda del IRS no lo tiene. Cada página de un grupo real enlaza aquí a su registro del IRS.</li>
               )}
+              {org.ein !== SAMPLE_EIN && (org.filing_req === 1 || org.pf_filing_req === 1) ? (
+                <li>
+                  <a href={`https://projects.propublica.org/nonprofits/organizations/${org.ein}`} rel="noopener" hrefLang="en">Nonprofit Explorer de ProPublica</a>{" "}
+                  (en inglés) muestra las declaraciones del Formulario 990 que el IRS ha publicado de este grupo, un segundo lugar
+                  donde mirar. <Link href="/proof#second-source" hrefLang="en">Con qué frecuencia coincide con esta página</Link> (en inglés)
+                </li>
+              ) : null}
+              {cancelled ? null : (
+                <li>
+                  Los campos leídos del{" "}
+                  <a href={masterFileUrl(org.state)} hrefLang="en">archivo maestro del IRS{org.state ? ` de ${org.state}` : ""}</a> (en inglés):{" "}
+                  <span className="tnum">
+                    TAX_PERIOD {org.latest_period ?? SOURCES_ES.blank}, FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, RULING{" "}
+                    {org.ruling_ym ?? SOURCES_ES.blank}
+                  </span>.
+                </li>
+              )}
               <li>
-                La <Link href={english} hrefLang="en">página en inglés</Link> tiene además la línea de tiempo, las respuestas de la
-                e-Postcard listas para copiar, los recordatorios por correo y la segunda opinión de la IA.
+                La <a href="https://apps.irs.gov/pub/epostcard/data-download-epostcard.zip" hrefLang="en">lista de la e-Postcard</a> añade
+                cualquier período más reciente del Formulario 990-N, y la{" "}
+                <a href="https://apps.irs.gov/pub/epostcard/data-download-revocation.zip" hrefLang="en">lista de revocaciones</a> añade
+                cualquier cancelación. Las dos son archivos de datos del IRS, en inglés. La{" "}
+                <Link href="/status" hrefLang="en">página de estado</Link> (en inglés) muestra la fecha de cada archivo y la revisión
+                semanal de los archivos del IRS.
               </li>
             </ul>
+            <p className="mt-4 measure">
+              La <Link href={english} hrefLang="en">página en inglés</Link> de este grupo tiene además {onEnglish}.
+            </p>
+            <p className="mt-4 measure">
+              ¿Algo se ve distinto de lo que usted sabe? <Link href={`/about?ein=${slug}#feedback`} hrefLang="en">Avísenos</Link> (el
+              formulario está en inglés) y lo comprobamos con los próximos archivos del IRS.
+            </p>
           </section>
         </div>
       </div>

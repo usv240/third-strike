@@ -5,6 +5,7 @@ import { CopyBlock } from "@/components/dev/CopyBlock";
 import { Console } from "@/components/dev/Console";
 import { InfoButton } from "@/components/info/InfoButton";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
+import { VISIBLE_STATUS_CODES } from "@/lib/openapi";
 
 export const metadata: Metadata = {
   title: "Build with Third Strike",
@@ -104,7 +105,7 @@ export default async function DevelopersPage() {
           </table>
         </div>
         <p>
-          Apps should show <code>visible_status</code>, one of the five statuses the site uses. <code>file_by</code> is the due date
+          Apps should show <code>visible_status</code>, one of the {VISIBLE_STATUS_CODES.length} statuses the site uses. <code>file_by</code> is the due date
           moved to the next business day, and <code>cancel_on</code> is the legal date of the third missing year. Errors share one
           shape: <code>{"{ error: { code, message, next, request_id } }"}</code>.
         </p>

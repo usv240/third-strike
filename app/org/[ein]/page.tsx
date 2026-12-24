@@ -17,7 +17,7 @@ import { TourGate } from "@/components/org/TourGate";
 import { SecondOpinion } from "@/components/debate/SecondOpinion";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { PEERS, peerKey } from "@/content/peers";
-import { meaning, verdictWords } from "@/lib/explain";
+import { approvalMonth, cancelledGroup, meaning, recordKind, verdictWords } from "@/lib/explain";
 import { SAMPLE_EIN, longDate, slugFor } from "@/lib/format";
 import { getOrg } from "@/lib/org";
 import { shareMessage } from "@/lib/share";
@@ -47,7 +47,9 @@ export async function generateMetadata({ params }: PageProps<"/org/[ein]">): Pro
   if (!org) return { title: "Group not found" };
   return {
     title: org.display_name,
-    description: `IRS filing status for ${org.display_name}${org.city ? `, ${org.city}` : ""}: missing years, the last day to file, and the steps.`,
+    description: cancelledGroup(org)
+      ? `IRS record for ${org.display_name}${org.city ? `, ${org.city}` : ""}: the day its tax-exempt status was cancelled, and the steps to restore it.`
+      : `IRS filing status for ${org.display_name}${org.city ? `, ${org.city}` : ""}: missing years, the last day to file, and the steps.`,
     alternates: { languages: { en: `/org/${slugFor(org.ein)}`, es: `/es/org/${slugFor(org.ein)}` } },
     // Pages with missing years or a cancellation stay out of search engines (04 section 1); the sample is indexed.
     robots: ein === SAMPLE_EIN || ["clear", "new", "reinstated", "not_required"].includes(org.status) ? undefined : { index: false, follow: true },
@@ -62,9 +64,20 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
   if (!org) notFound();
 
   const two = org.status === "two" || org.status === "two_recent";
-  const peer = two ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
+  // The peer line names the day to file by, so it shows only while that day is on the card.
+  const peer = two && org.file_by ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
+  const cancelled = cancelledGroup(org);
+  const since = approvalMonth(org);
+  // What the dates are counted from, in one sentence, for the kind of record this is.
+  const basis = org.status === "not_required" ? "The IRS filing code shows no yearly form of the group's own."
+    : org.status === "unclear" && recordKind(org) === "lists_disagree" ? "The two IRS lists disagree about this group, so no dates are worked out until they agree."
+    : org.status === "unclear" && recordKind(org) === "no_date" ? "The file holds no yearly form and no approval month for this group, so there is no date to count from."
+    : org.rule === "R" ? "The IRS restored the group's status, so the dates count from the tax year of that approval (Rule R)."
+    : org.latest_period ? `The latest yearly form on record is for the period ending ${String(org.latest_period).slice(4)}/${String(org.latest_period).slice(0, 4)}, and the dates count from it (Rule A).`
+    : `No yearly form is on record yet, so the dates count from the IRS approval month${since ? `, ${since}` : ""} (Rule B).`;
   const icsHref = org.file_by ? `/feeds/org/${slugFor(org.ein)}.ics` : null;
-  const debatable = ["one", "two", "two_recent"].includes(org.status);
+  // The second opinion weighs "file now" against "check first", so it shows while a day to file by is still ahead.
+  const debatable = ["one", "two", "two_recent"].includes(org.status) && Boolean(org.file_by);
   const facts = debatable ? factSheet(org) : [];
   const site = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const qr = icsHref ? await QRCode.toString(`${site}${icsHref}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" }).catch(() => null) : null;
@@ -146,8 +159,9 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
               <InfoButton id="history.source" />
             </h2>
             <p className="mt-4 measure">
-              The IRS master file dated {longDate(org.as_of)}, the IRS e-Postcard list and the IRS automatic revocation
-              list. {org.latest_period ? `The latest yearly form on record is for the period ending ${String(org.latest_period).slice(4)}/${String(org.latest_period).slice(0, 4)}.` : "No yearly form is on record yet, so the dates count from the IRS approval month."}{" "}
+              {cancelled
+                ? `The IRS automatic revocation list, and the IRS master file dated ${longDate(org.as_of)}, which no longer lists this group.`
+                : `The IRS master file dated ${longDate(org.as_of)}, the IRS e-Postcard list and the IRS automatic revocation list. ${basis}`}{" "}
               <Link href="/learn">How the dates are worked out</Link>
             </p>
             {/* Everything a reader needs to check this answer at the source, with no trust in this site. */}
@@ -167,15 +181,36 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
                   <Link href="/proof#second-source">How often it agrees with this page</Link>
                 </li>
               ) : null}
-              <li>
-                The fields read from the <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a>:{" "}
-                <span className="tnum">TAX_PERIOD {org.latest_period ?? "blank"}, FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, RULING {org.ruling_ym ?? "blank"}</span>.
-              </li>
-              <li>
-                The <a href="https://apps.irs.gov/pub/epostcard/data-download-epostcard.zip">e-Postcard list</a> adds any newer 990-N period, and the{" "}
-                <a href="https://apps.irs.gov/pub/epostcard/data-download-revocation.zip">revocation list</a> adds any cancellation. The{" "}
-                <Link href="/status">status page</Link> shows the date of each file and the weekly IRS watch.
-              </li>
+              {cancelled ? (
+                <li>
+                  The entry read from the IRS <a href="https://apps.irs.gov/pub/epostcard/data-download-revocation.zip">automatic revocation list</a>:{" "}
+                  <span className="tnum">
+                    cancelled {longDate(org.revoked_on)}{org.posted_on ? `, posted ${longDate(org.posted_on)}` : ""}
+                    {(org.times_cancelled ?? 1) > 1 ? `, on the list ${org.times_cancelled} times` : ""}
+                  </span>. The <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a> dated {longDate(org.as_of)} has no row
+                  for this EIN. The <Link href="/status">status page</Link> shows the date of each file and the weekly IRS watch.
+                </li>
+              ) : (
+                <>
+                  <li>
+                    The fields read from the <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a>:{" "}
+                    <span className="tnum">
+                      FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, PF_FILING_REQ_CD {org.pf_filing_req ?? 0}
+                      {org.acct_pd ? `, ACCT_PD ${String(org.acct_pd).padStart(2, "0")}` : ""}, {org.ruling_ym ? `RULING ${org.ruling_ym}` : "RULING with no usable month"}
+                    </span>.{" "}
+                    {org.latest_period
+                      ? <>Latest tax period on record: <span className="tnum">{org.latest_period}</span>, the newer of TAX_PERIOD in the master file and the period on the e-Postcard list.</>
+                      : "No tax period is on record, in the master file or on the e-Postcard list."}
+                  </li>
+                  <li>
+                    The <a href="https://apps.irs.gov/pub/epostcard/data-download-epostcard.zip">e-Postcard list</a> adds any newer 990-N period, and the{" "}
+                    <a href="https://apps.irs.gov/pub/epostcard/data-download-revocation.zip">revocation list</a> adds any cancellation
+                    {org.revoked_on ? <> (for this group: <span className="tnum">{longDate(org.revoked_on)}{org.posted_on ? `, posted ${longDate(org.posted_on)}` : ""}</span>)</> : null}
+                    {org.reinstated_on && org.reinstated_on !== org.revoked_on ? <> and reinstatement (<span className="tnum">{longDate(org.reinstated_on)}</span>)</> : null}. The{" "}
+                    <Link href="/status">status page</Link> shows the date of each file and the weekly IRS watch.
+                  </li>
+                </>
+              )}
             </ul>
             <p className="mt-4 measure">
               Something look different from what you know? <Link href={`/about?ein=${slugFor(org.ein)}#feedback`}>Tell us</Link> and we check it

@@ -1,4 +1,4 @@
-import { apiError, apiJson, authenticate, preflight, releaseId } from "@/lib/api";
+import { apiError, apiJson, authenticate, methodNotAllowed, preflight, releaseId } from "@/lib/api";
 import { LEDGER, latestRelease } from "@/lib/release";
 import { observed } from "@/lib/telemetry";
 
@@ -22,3 +22,7 @@ async function handleGET(req: Request) {
 }
 
 export const GET = observed("/api/v1/releases/latest", handleGET);
+
+// Every other method: a JSON 405 with an Allow header.
+const otherMethod = methodNotAllowed("GET");
+export { otherMethod as POST, otherMethod as PUT, otherMethod as PATCH, otherMethod as DELETE };

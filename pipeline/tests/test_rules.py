@@ -38,6 +38,9 @@ def test_sample_group_two_missing():
 def test_longer_form_gets_extended_date():
     s = classify(tax_period="202312", filing_req="01")
     assert s.extended_last_day == D(2027, 11, 15)
+    # Six months after May 15, 2026 is Sunday, November 15, so the extended day is Monday the 16th.
+    s = classify(tax_period="202212", filing_req="01")
+    assert s.cancel_on == D(2026, 5, 15) and s.extended_last_day == D(2026, 11, 16)
 
 
 def test_clear_and_one():
@@ -47,7 +50,7 @@ def test_clear_and_one():
 
 def test_three_pending_has_no_file_by():
     s = classify(tax_period="202212")
-    assert s.status == "three_pending" and s.file_by is None and s.visible == "Cancelled"
+    assert s.status == "three_pending" and s.file_by is None and s.visible == "Last day passed"
 
 
 def test_two_recent_when_due_passed_after_file_date():
@@ -62,11 +65,7 @@ def test_rule_b_never_filed():
     assert s.missing == 2 and s.cancel_on == D(2027, 5, 15)
 
 
-def test_revoked_window_and_reinstated():
-    s = classify(tax_period="202012", revocations=[(D(2025, 5, 15), D(2025, 11, 1), None)])
-    assert s.status == "revoked_window"  # posted Nov 1, 2025: window open to Feb 1, 2027
-    s = classify(tax_period="202012", revocations=[(D(2023, 5, 15), D(2023, 8, 1), None)])
-    assert s.status == "revoked"
+def test_cancelled_group_that_has_filed_since_is_restored():
     s = classify(tax_period="202512", revocations=[(D(2023, 5, 15), D(2023, 8, 1), None)])
     assert s.status == "reinstated" and s.visible == "All good"
 
@@ -132,7 +131,7 @@ def test_reinstated_group_can_miss_years_again():
 def test_third_date_within_a_year_is_still_pending():
     s = classify(tax_period="202212")            # due May 2024, 2025, 2026
     assert s.status == "three_pending" and s.cancel_on == D(2026, 5, 15)
-    assert s.visible == "Cancelled"
+    assert s.visible == "Last day passed"
 
 
 def test_third_date_long_past_is_unclear():
@@ -143,3 +142,78 @@ def test_third_date_long_past_is_unclear():
     edge = classify(tax_period="202112")         # third date May 15, 2025: 572 days before the file date
     assert edge.status == "unclear"
     assert (D(2026, 12, 8) - D(2025, 12, 8)).days == rules.STALE_DAYS
+
+
+# ---- A cancellation on the IRS list, on a group the master file still lists (judge audit 16)
+
+
+def test_cancelled_then_approved_again_counts_from_the_approval():
+    # A Georgia school PTO: last e-Postcard for the year ending June 2020, cancelled November 15, 2023, and a master
+    # file approval month of April 2026. The IRS list of cancelled groups shows no reinstatement date.
+    s = classify(epostcard_period="202006", acct_pd="06", ruling="202604",
+                 revocations=[(D(2023, 11, 15), D(2024, 2, 12), None)])
+    assert s.rule == "R" and s.revoked_on is None and s.reinstated_on == D(2023, 11, 15)
+    # April 2026 falls in the tax year that ends June 2026. Its form was due November 15, 2026, before the file date.
+    assert s.due_dates == (D(2026, 11, 15), D(2027, 11, 15), D(2028, 11, 15))
+    assert s.status == "one" and s.missing == 1 and s.file_by == D(2027, 11, 15)
+    assert s.visible == "1 year missing"
+
+
+def test_approval_between_the_cancellation_and_its_posting_also_counts():
+    s = classify(tax_period="202012", acct_pd="12", ruling="202409",
+                 revocations=[(D(2024, 5, 15), D(2025, 2, 10), None)])
+    assert s.rule == "R" and s.due_dates[0] == D(2025, 5, 15)
+
+
+def test_cancelled_and_still_listed_is_a_record_to_check():
+    # No reinstatement date, no later form, and an approval month older than the cancellation.
+    for posted in (D(2023, 8, 1), D(2026, 7, 14), D(2026, 11, 11)):
+        s = classify(tax_period="202012", ruling="201608", revocations=[(D(2025, 5, 15), posted, None)])
+        assert s.status == "unclear" and s.visible == "Check the IRS record"
+        assert s.revoked_on == D(2025, 5, 15) and s.reinstated_on is None and s.missing == 3
+        assert s.rule is None and s.file_by is None and s.next_due is None and s.cancel_on is None
+    # An approval in the month of the cancellation is not later than it.
+    s = classify(tax_period="202012", ruling="202505", revocations=[(D(2025, 5, 15), D(2025, 8, 12), None)])
+    assert s.status == "unclear"
+    # A group with no yearly form to file reads the same way: the cancellation on the list is the open question.
+    s = classify(filing_req="06", ruling="201608", revocations=[(D(2019, 5, 15), D(2019, 8, 21), None)])
+    assert s.status == "unclear" and s.revoked_on == D(2019, 5, 15)
+
+
+def test_no_row_in_the_master_file_reads_as_cancelled():
+    for kw in (dict(tax_period="202012"), dict(tax_period="202012", ruling="202604"), dict(filing_req="00")):
+        s = classify(revocations=[(D(2025, 5, 15), D(2025, 11, 1), None)], **kw)
+        assert s.status not in ("revoked", "revoked_window")
+
+
+def test_approval_month_before_1990_is_read():
+    # A chapter under a parent's group exemption approved in March 1970, with no form on record.
+    s = classify(filing_req="01", ruling="197003", acct_pd="06")
+    assert s.rule == "B" and s.due_dates == (D(1970, 11, 15), D(1971, 11, 15), D(1972, 11, 15))
+    assert s.status == "unclear" and s.missing == 3 and s.cancel_on == D(1972, 11, 15)
+    assert rules.valid_ruling("197003") == 197003 and rules.valid_ruling("189912") is None
+    assert rules.valid_ruling("000000") is None and rules.valid_ruling("") is None
+    # A tax period keeps its own floor: the IRS files hold no form older than 1990.
+    assert rules.valid_period("197003") is None
+
+
+def test_no_form_and_no_approval_month_is_a_record_to_check():
+    s = classify(ruling="", acct_pd="12")
+    assert s.status == "unclear" and s.rule is None and s.missing == 0
+    assert s.cancel_on is None and s.file_by is None and s.revoked_on is None
+    s = classify(ruling="202403", acct_pd="")
+    assert s.status == "unclear" and s.cancel_on is None
+
+
+def test_new_group_always_carries_its_first_date():
+    s = classify(ruling="202607", acct_pd="12")
+    assert s.status == "new" and s.file_by == D(2027, 5, 17) and s.cancel_on == D(2029, 5, 15)
+
+
+def test_cancelled_window_runs_from_the_posting_day():
+    # Cancelled May 15, 2025 and posted January 13, 2026: 15 months from the posting is April 13, 2027.
+    assert rules.cancelled_window_end(D(2025, 5, 15), D(2026, 1, 13)) == D(2027, 4, 13)
+    assert rules.cancelled_window_end(D(2025, 5, 15), None) == D(2026, 8, 15)
+    assert rules.cancelled_window_end(D(2025, 11, 30), D(2025, 11, 30)) == D(2027, 2, 28)
+    # A leap year keeps its last day, the way the database counts the same 15 months.
+    assert rules.cancelled_window_end(D(2022, 11, 30), D(2022, 11, 30)) == D(2024, 2, 29)

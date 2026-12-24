@@ -36,7 +36,7 @@ export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" 
             </p>
           ) : null}
           <p className="meta tnum">
-            {[org.city, org.state].filter(Boolean).join(", ")}, EIN {formatEin(org.ein)}
+            {[org.city, org.state, `EIN ${formatEin(org.ein)}`].filter(Boolean).join(", ")}
             <InfoButton id={info("card.ein")} />
           </p>
 
@@ -75,7 +75,7 @@ export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" 
             <>
               <p className="date-label">
                 {c.dateLabel}
-                <InfoButton id={info("card.file-by")} />
+                <InfoButton id={info(org.status === "revoked_window" ? "card.backdating" : "card.file-by")} />
               </p>
               <p className="date tnum">{day(c.date)}</p>
               <p className="days">

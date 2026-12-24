@@ -23,6 +23,14 @@ export default function BringYourListPage() {
         </div>
       </header>
       <div className="wrap list-wrap">
+        {/* The list is read and checked by script in the browser. With scripts off the form would sit there doing nothing, so say what works instead. */}
+        <noscript>
+          <p className="noscript-note">
+            Checking a list runs in your browser, so this page needs JavaScript switched on. With JavaScript off,{" "}
+            <Link href="/#check-search">the group search on the home page</Link> checks one group at a time, and each preset list below
+            still downloads as a CSV file.
+          </p>
+        </noscript>
         <ListChecker presets={PRESET_META} />
         <section aria-labelledby="gtk-h" className="list-step no-print">
           <h2 id="gtk-h" className="list-h">Good to know</h2>

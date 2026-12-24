@@ -86,6 +86,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ digest:
           <li>Save the lines above, exactly, to a file named <code>card.txt</code>, with no newline at the end.</li>
           <li>
             Save the public key to <code>key.pem</code>, from the <a href={REPO_KEY}>public repository</a> or the{" "}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a JSON endpoint, opened as a document */}
             <code>pem</code> field of <a href="/api/v1/signing-key">/api/v1/signing-key</a>, and the signature below to{" "}
             <code>sig.b64</code>. Both copies of the key have the fingerprint below.
           </li>

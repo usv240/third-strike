@@ -84,11 +84,28 @@ export function clearlySchool(name: string, ntee: string | null | undefined, cit
   return false;
 }
 
+/** A parent and teacher group written out in full, with the IRS shortenings ("Assn", "Org", "Organiz"). */
+const SPELLED_OUT = /\bparents? (?:and )?teachers? (?:and )?(students? )?(?:and )?(ass|org)/;
+
+/**
+ * Which of the four parent and teacher names a group carries: by its letters ("PTO"), or written out ("Parent Teacher
+ * Organization" is a PTO, "Parent Teacher Student Association" a PTSA). Null when the name has neither.
+ */
+function parentTeacherKind(name: string): string | null {
+  const n = norm(name);
+  const letters = n.match(/\b(ptsa|ptso|pto|pta)\b/);
+  if (letters) return letters[1].toUpperCase();
+  const m = n.match(SPELLED_OUT);
+  if (!m) return null;
+  return `PT${m[1] ? "S" : ""}${m[2] === "org" ? "O" : "A"}`;
+}
+
 /** What sort of school group a name reads as, for the list's "kind" column. */
 export function schoolKind(name: string, ntee: string | null | undefined, city?: string | null, counties?: ReadonlySet<string>): string {
-  if (/\bPTSA\b/i.test(name)) return "PTSA";
-  if (/\bPTO\b/i.test(name)) return "PTO";
-  if (/\bPTA\b|parent.teacher/i.test(name)) return "PTA";
+  const pt = parentTeacherKind(name);
+  if (pt) return pt;
+  // "Parent Teacher Club", "Parent Teacher Fellowship": a parent group, though neither an association nor an organization.
+  if (/\bparents? (and )?teachers?\b/.test(norm(name))) return "Parent group";
   if (/band/i.test(name)) return "Band boosters";
   if (/booster|athletic/i.test(name)) return "Boosters";
   if (/foundation/i.test(name)) return clearlySchool(name, ntee, city, counties) ? "School foundation" : "Foundation";
@@ -96,4 +113,23 @@ export function schoolKind(name: string, ntee: string | null | undefined, city?:
   // The IRS code B94 is "Parent/Teacher Group". A name with none of the words above keeps the code's own meaning.
   if (ntee?.startsWith("B94")) return "Parent group";
   return "School group";
+}
+
+/**
+ * Puts a district's rows together from one or more sources. Each source gives its count of groups per ZIP code, taken
+ * before any cap, and its rows in ZIP code then name order. The counts are added up, so the total and the list of ZIP
+ * codes with no group are true even when the rows are cut; the rows are merged in the same order and cut at `cap`.
+ * Pure, so the cap is tested without a database.
+ */
+export function mergeDistrict<R extends { zip: string; name: string }>(
+  counts: { zip: string; n: number }[][],
+  lists: R[][],
+  cap: number,
+): { rows: R[]; perZip: Record<string, number>; total: number } {
+  const perZip: Record<string, number> = {};
+  for (const { zip, n } of counts.flat()) perZip[zip] = (perZip[zip] ?? 0) + Number(n);
+  const total = Object.values(perZip).reduce((a, b) => a + b, 0);
+  // One source arrives in the database's own order and is left in it. Two or more are put in one order here.
+  const all = lists.length === 1 ? lists[0] : lists.flat().sort((a, b) => (a.zip < b.zip ? -1 : a.zip > b.zip ? 1 : a.name.localeCompare(b.name)));
+  return { rows: all.slice(0, cap), perZip, total };
 }

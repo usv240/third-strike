@@ -1,4 +1,4 @@
-import { apiError, apiJson, authenticate, parseEin, preflight, releaseId, toApiTimeline } from "@/lib/api";
+import { apiError, apiJson, authenticate, methodNotAllowed, parseEin, preflight, releaseId, toApiTimeline } from "@/lib/api";
 import { getOrg } from "@/lib/org";
 import { observed } from "@/lib/telemetry";
 
@@ -19,3 +19,7 @@ async function handleGET(req: Request, ctx: RouteContext<"/api/v1/orgs/[ein]/tim
 }
 
 export const GET = observed("/api/v1/orgs/[ein]/timeline", handleGET);
+
+// Every other method: a JSON 405 with an Allow header.
+const otherMethod = methodNotAllowed("GET");
+export { otherMethod as POST, otherMethod as PUT, otherMethod as PATCH, otherMethod as DELETE };

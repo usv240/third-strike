@@ -2,18 +2,30 @@
 
 import { useEffect } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { INFO, type InfoId } from "@/content/info";
 import { announcePrefs, useBrowser } from "@/lib/use-browser";
+import { SHELL, type Lang } from "./lang";
 
 type Theme = "light" | "dark" | "system";
 const NEXT: Record<Theme, Theme> = { light: "dark", dark: "system", system: "light" };
-const LABEL: Record<Theme, string> = { light: "Light", dark: "Dark", system: "Device" };
+
+/**
+ * The "i" beside a header control. A Spanish page shows the Spanish explanation, the entry named "es." plus the same
+ * id in content/info.ts, as soon as that entry is written, so Spanish words never open an English explanation.
+ */
+function ToggleInfo({ id, lang }: { id: "theme.toggle" | "explain.toggle"; lang: Lang }) {
+  if (lang === "en") return <InfoButton id={id} />;
+  const twin = `es.${id}`;
+  return twin in INFO ? <InfoButton id={twin as InfoId} /> : null;
+}
 
 function apply(theme: Theme) {
   const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
   document.documentElement.dataset.theme = dark ? "dark" : "light";
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ lang = "en" }: { lang?: Lang }) {
+  const w = SHELL[lang];
   const theme = useBrowser(() => ((localStorage.getItem("theme") as Theme | null) ?? "light"), "light" as Theme);
   useEffect(() => {
     const mq = matchMedia("(prefers-color-scheme: dark)");
@@ -27,16 +39,16 @@ export function ThemeToggle() {
         type="button"
         className="toggle"
         onClick={() => { const t = NEXT[theme]; localStorage.setItem("theme", t); apply(t); announcePrefs(); }}
-        aria-label={`Theme: ${LABEL[theme]}. Change theme`}
+        aria-label={w.themeLabel(w.theme[theme])}
       >
-        {LABEL[theme]}
+        {w.theme[theme]}
       </button>
-      <InfoButton id="theme.toggle" />
+      <ToggleInfo id="theme.toggle" lang={lang} />
     </span>
   );
 }
 
-export function ExplainToggle() {
+export function ExplainToggle({ lang = "en" }: { lang?: Lang }) {
   const on = useBrowser(() => document.documentElement.dataset.explain === "on", false);
   return (
     <span className="inline-flex items-center">
@@ -51,9 +63,9 @@ export function ExplainToggle() {
           announcePrefs();
         }}
       >
-        Explain this page
+        {SHELL[lang].explain}
       </button>
-      <InfoButton id="explain.toggle" />
+      <ToggleInfo id="explain.toggle" lang={lang} />
     </span>
   );
 }

@@ -14,16 +14,23 @@ async function handleGET(req: Request) {
     return NextResponse.json({ error: `${why}Add the ZIP codes your schools serve, up to ${MAX_ZIPS}, like 30030, 30033.` }, { status: 400 });
   }
   try {
-    const groups = await districtGroups(zips);
+    const { groups, total, perZip } = await districtGroups(zips);
     if (url.searchParams.get("format") === "csv") {
       const body = toCsv([["name", "city", "zip", "ein", "kind", "clearly_school"], ...groups.map((g) => [g.name, g.city, g.zip, g.ein, g.kind, g.sure ? "yes" : "check"])]);
       return new NextResponse(body, {
         headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="third-strike-school-groups-${zips.length}-zips.csv"`, "cache-control": "public, max-age=3600" },
       });
     }
-    // ZIP codes that gave no school group at all, so the page can name them rather than pass over them.
-    const empty = zips.filter((z) => !groups.some((g) => g.zip === z));
-    return NextResponse.json({ zips, skipped, empty, groups }, { headers: { "cache-control": "public, max-age=3600" } });
+    // ZIP codes that gave no school group at all, so the page can name them rather than pass over them. This reads the
+    // count per ZIP code taken before the safety cap, so a ZIP code whose groups were cut is never called empty.
+    const empty = zips.filter((z) => !perZip[z]);
+    // `total` is every group in these ZIP codes. When it passes the cap, `groups` holds the first of them in ZIP code
+    // order, `left_out` says how many are missing and `last_zip` is the ZIP code the list reaches.
+    const truncated = total > groups.length;
+    return NextResponse.json(
+      { zips, skipped, empty, total, truncated, left_out: total - groups.length, ...(truncated ? { last_zip: groups.at(-1)?.zip ?? null } : {}), groups },
+      { headers: { "cache-control": "public, max-age=3600" } },
+    );
   } catch (e) {
     console.error("district", (e as Error).message);
     return NextResponse.json({ error: "The district list is resting for a moment. Please try again." }, { status: 503 });

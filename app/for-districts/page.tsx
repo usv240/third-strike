@@ -44,6 +44,13 @@ export default function ForDistrictsPage() {
           </dl>
         </section>
 
+        {/* The ZIP code search runs by script in the browser. With scripts off the button would do nothing, so say what works instead. */}
+        <noscript>
+          <p className="noscript-note">
+            Gathering a district&apos;s groups runs in your browser, so this page needs JavaScript switched on. With JavaScript off,{" "}
+            <Link href="/#check-search">the group search on the home page</Link> checks one group at a time.
+          </p>
+        </noscript>
         <DistrictBuilder sampleZips={SAMPLE_ZIPS} />
 
         <section aria-labelledby="why-d-h" className="list-step no-print">

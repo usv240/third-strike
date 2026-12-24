@@ -4,7 +4,10 @@ import { businessDayOnOrAfter } from "./date-rule";
 import { addMonthsDay, formatEin, parseDay } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
-import { cardCopy, nextFormIsTheStep, opensAhead, passedSinceFile, restart, taxYear, type CardCopy, type OrgLike } from "./explain";
+import {
+  beforeTheRule, cardCopy, cancelledGroup, extensionAhead, lastDayPassed, nextFormIsTheStep, opensAhead, passedSinceFile, reapply, recordKind, restart, taxYear,
+  type CardCopy, type OrgLike,
+} from "./explain";
 
 /** "17 de mayo de 2027". */
 export function longDateEs(d: string | null | undefined): string {
@@ -23,8 +26,11 @@ export const CHECK_STEP_ES = {
   any: "Busque la presentación más reciente del grupo en la búsqueda de organizaciones exentas del IRS (Tax Exempt Organization Search). Luego, preséntelo.",
 } as const;
 
-export function checkFirstStepEs(o: { filing_req: number | null; status: string }): string | null {
+export function checkFirstStepEs(o: { filing_req: number | null; status: string; cancel_on?: string | null }): string | null {
   if (ruleFromRecord(o) !== "check_first") return null;
+  if (o.status === "two_recent" && o.cancel_on) {
+    return `Pregunte al tesorero o a la tesorera si el formulario anual se presentó a más tardar el ${longDateEs(businessDayOnOrAfter(o.cancel_on))}, y busque el grupo en la búsqueda de organizaciones exentas del IRS (Tax Exempt Organization Search).`;
+  }
   if (o.status === "two_recent") return CHECK_STEP_ES.recent;
   return o.filing_req === 1 ? CHECK_STEP_ES.long : CHECK_STEP_ES.any;
 }
@@ -75,6 +81,16 @@ export function formNameEs(o: Pick<OrgLike, "filing_req" | "pf_filing_req">): st
   return "el formulario anual";
 }
 
+/** The month the IRS approved the group, in Spanish words, or null when the file has none. */
+function approvalMonthEs(o: Pick<OrgLike, "ruling_ym">): string | null {
+  return o.ruling_ym ? `${MESES[(o.ruling_ym % 100) - 1]} de ${Math.floor(o.ruling_ym / 100)}` : null;
+}
+
+/** "Form 1023-EZ" as the Spanish pages write it. */
+const formEs = (f: string) => `el ${f.replace(/^Form /, "Formulario ")}`;
+
+const PARENT_ES = "El formulario anual de la organización matriz puede cubrir a sus capítulos, y un capítulo cubierto no presenta nada por su cuenta.";
+
 /** The card in Spanish. The paper colour, the date and the stamp's kind come from the English card, so they always match. */
 export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date = new Date()): CardCopy {
   const en = cardCopy(o, now);
@@ -82,58 +98,95 @@ export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date =
   const passed = passedNoteEs(o, now);
   const ext = o.extended_last_day ? `Si el grupo presentó el Formulario 8868 para pedir más tiempo, su último día es el ${longDateEs(o.extended_last_day)}.` : null;
   const base = { paper: en.paper, date: en.date, check: null, opens: null };
+  const none = { ...base, dateLabel: null };
   switch (o.status) {
     case "two":
-    case "two_recent":
+    case "two_recent": {
+      const gone = lastDayPassed(o);
       return {
-        ...base, statusLine: "Faltan 2 años", dateLabel: "Fecha límite",
-        stamp: { text: ruleFromRecord(o) === "check_first" ? "Verificar y presentar" : ahead ? `Presentar desde ${dayMonthShort(ahead)}` : "Presentar ya", kind: "stamp" },
+        ...base, statusLine: "Faltan 2 años", dateLabel: gone ? "El último día fue" : o.file_by ? "Fecha límite" : null,
+        stamp: { text: gone ? "Verifique el plazo" : ruleFromRecord(o) === "check_first" ? "Verificar y presentar" : ahead ? `Presentar desde ${dayMonthShort(ahead)}` : "Presentar ya", kind: "stamp" },
         check: checkFirstStepEs(o),
         opens: opensSentenceEs(o, now),
-        note: o.status === "two_recent" ? "Puede que haya una presentación en camino: una fecha límite pasó después de la fecha del archivo del IRS." : ext,
+        note: gone
+          ? `Puede que haya una presentación en camino: este día pasó después de la fecha del archivo del IRS.${o.extended_last_day ? ` Con el Formulario 8868 presentado para entonces, el último día es el ${longDateEs(o.extended_last_day)}.` : ""}`
+          : ext,
       };
+    }
     case "one":
-      return { ...base, statusLine: "Falta 1 año", dateLabel: "Fecha límite", stamp: null, note: passed };
-    case "three_pending":
+      return { ...base, statusLine: "Falta 1 año", dateLabel: o.file_by ? "Fecha límite" : null, stamp: null, note: passed };
+    case "three_pending": {
+      const more = extensionAhead(o, now);
       return {
-        ...base, statusLine: `Faltan tres años según el archivo al ${longDateEs(o.cancel_on)}. El IRS publica el cambio unos meses después.`,
-        dateLabel: null, stamp: { text: "Plazo vencido", kind: "stamp" },
-        note: o.extended_last_day
+        ...none,
+        statusLine: o.cancel_on ? `Faltan tres años desde el ${longDateEs(o.cancel_on)}. El IRS publica el cambio unos meses después.` : "Faltan tres años. El IRS publica el cambio unos meses después.",
+        stamp: { text: more ? "Verifique el plazo" : "Plazo vencido", kind: "stamp" },
+        note: more
           ? `Puede que el último día haya pasado. Si el grupo presentó el Formulario 8868 a tiempo, tiene hasta el ${longDateEs(o.extended_last_day)}.`
-          : "Una presentación reciente aparecerá en la próxima actualización mensual. Abajo están los pasos para volver a solicitar.",
+          : o.extended_last_day
+            ? `El último día ya pasó, y también el ${longDateEs(o.extended_last_day)}, el día al que lo habría movido el Formulario 8868. Una presentación reciente aparecerá en la próxima actualización mensual. Abajo están los pasos para volver a solicitar.`
+            : "Una presentación reciente aparecerá en la próxima actualización mensual. Abajo están los pasos para volver a solicitar.",
       };
-    case "unclear":
+    }
+    case "unclear": {
+      const stamp = { text: "Revise el registro", kind: "stamp" } as const;
+      const kind = recordKind(o);
+      if (kind === "lists_disagree") {
+        return {
+          ...none, statusLine: "Dos listas del IRS no coinciden sobre este grupo.", stamp,
+          note: `La lista de grupos cancelados del IRS muestra una cancelación el ${longDateEs(o.revoked_on)} sin restablecimiento, y el archivo maestro del IRS de grupos exentos sigue incluyendo al grupo. Los pasos muestran cómo aclararlo.`,
+        };
+      }
+      if (kind === "no_date") {
+        return {
+          ...none, statusLine: "Sin formulario anual ni mes de aprobación en el archivo.", stamp,
+          note: o.group_exemption ? `El grupo está en la lista del IRS bajo una organización matriz. ${PARENT_ES}` : "El archivo del IRS no da una fecha desde la cual contar los tres años. Los pasos muestran dónde encontrarla.",
+        };
+      }
+      const since = approvalMonthEs(o);
       return {
-        ...base, statusLine: o.latest_period ? `Sin formulario registrado desde el año fiscal ${taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year}.` : "Sin formulario anual registrado.",
-        dateLabel: null, stamp: { text: "Revise el registro", kind: "stamp" },
+        ...none, stamp,
+        statusLine: o.latest_period ? `Sin formulario registrado desde el año fiscal ${taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year}.`
+          : since ? `Sin formulario anual registrado desde la aprobación del IRS en ${since}.` : "Sin formulario anual registrado.",
         note: o.group_exemption
-          ? "El grupo sigue en la lista del IRS. El formulario anual de la organización matriz puede cubrir a sus capítulos, y un capítulo cubierto no presenta nada por su cuenta."
+          ? `El grupo sigue en la lista del IRS. ${PARENT_ES}`
           : "El grupo sigue en la lista del IRS, así que lo más probable es que el registro esté atrasado, no que el grupo esté por ser cancelado. Los pasos muestran cómo verificarlo.",
       };
+    }
     case "revoked":
-    case "revoked_window":
+    case "revoked_window": {
+      const r = reapply(o);
       return {
-        ...base, statusLine: `Exención cancelada el ${longDateEs(o.revoked_on)}. Puede volver a solicitarla: los pasos están abajo.`,
-        dateLabel: o.status === "revoked_window" ? "Plazo para pedir la fecha original" : null,
+        ...base,
+        statusLine: o.revoked_on ? `Exención cancelada el ${longDateEs(o.revoked_on)}. Los pasos para restablecerla están abajo.` : "Exención cancelada. Los pasos para restablecerla están abajo.",
+        dateLabel: r.inside ? "Plazo para pedir la fecha original" : null,
         stamp: { text: "Cancelada", kind: "stamp" },
-        note: o.status === "revoked_window" ? "Está dentro del plazo de 15 meses para pedir que la exención cuente desde la fecha original." : null,
+        note: r.inside
+          ? `${o.posted_on ? `El IRS publicó la cancelación el ${longDateEs(o.posted_on)}. ` : ""}Una solicitud enviada a más tardar este día puede restablecer la exención desde la fecha de la cancelación.`
+          : r.ends
+            ? `Los 15 meses para pedir la fecha original por la vía más sencilla terminaron el ${longDateEs(r.ends)}. El grupo puede solicitar en cualquier momento, y los pasos muestran las dos vías.`
+            : "El grupo puede solicitar en cualquier momento, y los pasos muestran cómo.",
       };
+    }
     case "not_required":
-      return { ...base, statusLine: "Este tipo de grupo no tiene que presentar el formulario anual.", dateLabel: null, stamp: null, note: null };
+      return {
+        ...none, stamp: null, note: null,
+        statusLine: o.filing_req === 3 ? "El formulario de grupo de la organización matriz cubre a este grupo." : "Este tipo de grupo no tiene que presentar el formulario anual.",
+      };
     default: {
       const y = o.latest_period ? taxYear(Math.floor(o.latest_period / 100), o.latest_period % 100).year : null;
       const again = restartEs(o);
       if (again) {
         return {
           ...base, statusLine: `Todo en orden. Exención restablecida en ${again.month}.`,
-          dateLabel: "Primer formulario vence", stamp: { text: "Restablecida", kind: "filed" },
+          dateLabel: o.file_by ? "Primer formulario vence" : null, stamp: { text: "Restablecida", kind: "filed" },
           note: passed ?? `La cuenta de tres años empezó de nuevo con el año fiscal ${again.year}.`,
         };
       }
       return {
         ...base,
         statusLine: o.status === "new" ? "Todo en orden. Un grupo reciente." : y ? `Todo en orden. Presentado para ${y}.` : "Todo en orden.",
-        dateLabel: o.status === "new" ? "Primer formulario vence" : "Próximo formulario vence",
+        dateLabel: !o.file_by ? null : o.status === "new" ? "Primer formulario vence" : "Próximo formulario vence",
         stamp: o.status === "new" ? null : { text: "Presentado", kind: "filed" },
         note: passed ?? (o.status === "new" && o.file_by ? `Es un grupo reciente. Su primer formulario vence el ${longDateEs(o.file_by)}.` : o.status === "reinstated" ? "Exención restablecida, y los formularios anuales están al día." : null),
       };
@@ -146,32 +199,83 @@ export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
   const out: string[] = [];
   const passed = passedNoteEs(o, now);
   const form = formNameEs(o);
+  const parent = o.group_exemption ? `El grupo pertenece a la exención de grupo ${o.group_exemption}. ${PARENT_ES}` : null;
   if (o.status === "two" || o.status === "two_recent") {
     out.push(`Los archivos del IRS no muestran el formulario anual de los últimos dos años. El grupo presenta ${form}.`);
-    out.push(`Presentar el próximo a más tardar el ${longDateEs(o.file_by)} pone la cuenta en cero y conserva la exención de impuestos del grupo.`);
-    const opens = opensSentenceEs(o, now);
-    if (opens) out.push(opens);
-    out.push("No hace falta presentar los años anteriores que faltan para conservar la exención, aunque ponerse al día es una buena práctica.");
-    if (o.filing_req === 2) out.push(`El Formulario 990-N es gratis. Presentarlo a tiempo ahorra los $${REAPPLY_FEE.ez} o más que cobra el IRS para volver a solicitar.`);
+    if (lastDayPassed(o) && o.cancel_on) {
+      out.push(`El tercer formulario vencía el ${longDateEs(businessDayOnOrAfter(o.cancel_on))}, después de la fecha del archivo del IRS (${longDateEs(o.as_of)}), así que el archivo todavía no puede mostrar si se presentó. Si se presentó, el grupo conserva la exención y un archivo posterior del IRS lo mostrará.`);
+      if (o.extended_last_day) out.push(`Con el Formulario 8868 presentado para ese día, el grupo tiene hasta el ${longDateEs(o.extended_last_day)}.`);
+      out.push(`Si no se presentó, el IRS considera que la exención terminó el ${longDateEs(o.cancel_on)} y publica el cambio unos meses después. Los pasos de abajo cubren los dos casos.`);
+    } else {
+      out.push(o.file_by
+        ? `Presentar el próximo a más tardar el ${longDateEs(o.file_by)} pone la cuenta en cero y conserva la exención de impuestos del grupo.`
+        : "Presentar el próximo a tiempo pone la cuenta en cero y conserva la exención de impuestos del grupo.");
+      const opens = opensSentenceEs(o, now);
+      if (opens) out.push(opens);
+      out.push("No hace falta presentar los años anteriores que faltan para conservar la exención, aunque ponerse al día es una buena práctica.");
+      if (o.filing_req === 2) out.push(`El Formulario 990-N es gratis. Presentarlo a tiempo ahorra los $${REAPPLY_FEE.ez} o más que cobra el IRS para volver a solicitar.`);
+    }
   } else if (o.status === "one") {
     out.push(`Falta un formulario anual. El grupo presenta ${form}.`);
-    out.push(`Presentarlo ahora, o el próximo a más tardar el ${longDateEs(o.file_by)}, mantiene todo al día.`);
+    out.push(o.file_by ? `Presentarlo ahora, o el próximo a más tardar el ${longDateEs(o.file_by)}, mantiene todo al día.` : "Presentarlo ahora mantiene todo al día.");
     if (passed) out.push(passed);
   } else if (o.status === "three_pending") {
     out.push("La tercera fecha límite ya pasó según el archivo del IRS. El IRS suele publicar la cancelación unos meses después.");
     out.push("Si el grupo presentó hace poco, la próxima actualización mensual lo mostrará. Si no, se siguen los pasos para restablecer la exención.");
   } else if (o.status === "unclear") {
-    out.push(`${lastOnRecordEs(o)}, así que la tercera fecha límite pasó el ${longDateEs(o.cancel_on)}.`);
-    out.push("El IRS publica nueve de cada diez cancelaciones dentro de los nueve meses siguientes a esa fecha, y este grupo sigue en su lista de grupos exentos. Lo más probable es que el registro esté atrasado, no que el grupo esté por ser cancelado.");
-    if (o.group_exemption) out.push(`El grupo pertenece a la exención de grupo ${o.group_exemption}. El formulario anual de la organización matriz puede cubrir a sus capítulos, y un capítulo cubierto no presenta nada por su cuenta.`);
+    const kind = recordKind(o);
+    if (kind === "lists_disagree") {
+      out.push(`La lista de grupos cancelados del IRS muestra que la exención de este grupo se canceló el ${longDateEs(o.revoked_on)}${o.posted_on ? `, con publicación el ${longDateEs(o.posted_on)}` : ""}, sin fecha de restablecimiento.`);
+      out.push(`El archivo maestro del IRS al ${longDateEs(o.as_of)} sigue incluyendo al grupo, y ese archivo solo contiene grupos que el IRS considera exentos. Los dos registros no coinciden, y ninguno da una fecha desde la cual contar los tres años.`);
+      out.push("La búsqueda de organizaciones exentas del IRS (Tax Exempt Organization Search) lo aclara. Una carta de determinación con fecha posterior a la cancelación, o una entrada en Pub. 78 Data, muestra que la exención se restableció. Una entrada solo en Auto-Revocation List significa que la cancelación sigue vigente.");
+    } else if (kind === "no_date") {
+      out.push(`El archivo maestro del IRS al ${longDateEs(o.as_of)} no muestra ningún formulario anual de este grupo ni un mes de aprobación, así que no hay una fecha desde la cual contar los tres años.`);
+      if (parent) out.push(parent);
+      out.push("La carta de determinación del IRS del grupo indica el mes de aprobación, y la búsqueda de organizaciones exentas del IRS muestra cualquier formulario registrado.");
+    } else {
+      const since = approvalMonthEs(o);
+      const first = o.latest_period || !since ? lastOnRecordEs(o) : `El archivo del IRS no muestra ningún formulario anual propio de este grupo desde que el IRS lo aprobó en ${since}`;
+      if (beforeTheRule(o)) {
+        out.push(`${first}. La cuenta de tres años comenzó con los años fiscales iniciados en 2007, así que la tercera fecha límite pasó hace más de diez años.`);
+        out.push("El IRS publica nueve de cada diez cancelaciones dentro de los nueve meses siguientes a la tercera fecha límite, y este grupo sigue en su lista de grupos exentos. Lo más probable es que el registro esté atrasado, no que el grupo esté por ser cancelado.");
+      } else {
+        out.push(o.latest_period || !since
+          ? `${first}, así que la tercera fecha límite pasó el ${longDateEs(o.cancel_on)}.`
+          : `${first}. Contando desde ese mes, la tercera fecha límite pasó el ${longDateEs(o.cancel_on)}.`);
+        out.push("El IRS publica nueve de cada diez cancelaciones dentro de los nueve meses siguientes a esa fecha, y este grupo sigue en su lista de grupos exentos. Lo más probable es que el registro esté atrasado, no que el grupo esté por ser cancelado.");
+      }
+      if (parent) out.push(parent);
+    }
     out.push("Los pasos de abajo muestran cómo confirmar la situación del grupo.");
-  } else if (o.status === "revoked" || o.status === "revoked_window") {
-    out.push(`El IRS canceló la exención de este grupo el ${longDateEs(o.revoked_on)}, después de tres años sin el formulario anual.`);
-    out.push(`Los grupos pueden solicitar que se restablezca, y muchos grupos pequeños califican para el Formulario 1023-EZ, más corto, con una tarifa del IRS de $${REAPPLY_FEE.ez} ($${REAPPLY_FEE.full} para el Formulario 1023).`);
+  } else if (cancelledGroup(o)) {
+    const r = reapply(o);
+    out.push(`El IRS canceló la exención de impuestos de este grupo${o.revoked_on ? ` el ${longDateEs(o.revoked_on)}` : ""}, después de tres años seguidos sin el formulario anual${o.posted_on ? `, y publicó el cambio el ${longDateEs(o.posted_on)}` : ""}.`);
+    out.push(`El grupo está en la lista de grupos cancelados del IRS y no aparece en el archivo maestro del IRS de grupos exentos al ${longDateEs(o.as_of)}, así que la cancelación consta en los dos registros.`);
+    if (r.inside && r.ends) {
+      out.push(`Hasta el ${longDateEs(r.ends)}, 15 meses después de la publicación, el grupo puede pedir que la exención cuente desde la fecha de la cancelación. ${r.again
+        ? `La lista del IRS muestra ${o.times_cancelled} cancelaciones de este grupo, así que su solicitud explica el motivo de al menos uno de los años sin presentar (Rev. Proc. 2014-11, sección 5).`
+        : "Un grupo que podía presentar el Formulario 990-EZ o la e-Postcard en cada año sin presentar, en su primera cancelación, no necesita explicar el motivo por escrito (Rev. Proc. 2014-11, sección 4). Un grupo más grande explica el motivo de al menos un año (sección 5)."}`);
+    } else {
+      out.push(`Los 15 meses para pedir la fecha original por la vía más sencilla terminaron${r.ends ? ` el ${longDateEs(r.ends)}` : ""}. El grupo puede solicitar en cualquier momento. Si explica el motivo de cada uno de los tres años sin presentar, la exención todavía puede contar desde la fecha de la cancelación (Rev. Proc. 2014-11, sección 6). Sin explicar motivos, cuenta desde el día en que se envía la solicitud (sección 7).`);
+    }
+    out.push(r.short
+      ? `La tarifa del IRS es de $${REAPPLY_FEE.ez} con ${formEs(r.short)}, para el que califican muchos grupos pequeños, y de $${REAPPLY_FEE.full} con ${formEs(r.full)}.`
+      : `Un grupo de este tipo solicita con ${formEs(r.full)}, y la página de tarifas del IRS indica el costo.`);
   } else if (o.status === "not_required") {
-    out.push("Las iglesias, las entidades de gobierno y algunos otros grupos no presentan un formulario anual, así que la regla de los tres años no se aplica.");
+    if (o.filing_req === 3) {
+      out.push("El archivo del IRS tiene a este grupo con el código de presentación 03: está incluido en el formulario de grupo que su organización matriz presenta cada año, así que no presenta un formulario anual por su cuenta.");
+      out.push(`${o.group_exemption ? `El grupo pertenece a la exención de grupo ${o.group_exemption}. ` : ""}Preguntar cada año a la organización matriz confirma que el grupo sigue en ese formulario.`);
+    } else {
+      out.push("Las iglesias, las entidades de gobierno y algunos otros grupos no presentan un formulario anual, así que la regla de los tres años no se aplica.");
+    }
   } else {
-    out.push(`Todo en orden. El grupo presenta ${form}, y el próximo vence el ${longDateEs(o.file_by)}.`);
+    const again = restartEs(o);
+    if (again) {
+      out.push(`El IRS restableció la exención de este grupo en ${again.month}. La cuenta de tres años sin presentar empezó de nuevo con el año fiscal ${again.year} (Rev. Proc. 2014-11, sección 9.01).`);
+      out.push(o.file_by ? `El grupo presenta ${form}, y el primer formulario de la nueva cuenta vence el ${longDateEs(o.file_by)}.` : `El grupo presenta ${form}.`);
+    } else {
+      out.push(o.file_by ? `Todo en orden. El grupo presenta ${form}, y el próximo vence el ${longDateEs(o.file_by)}.` : `Todo en orden. El grupo presenta ${form}.`);
+    }
     if (passed) out.push(passed);
   }
   return out;
@@ -188,7 +292,8 @@ export function letterEs(o: OrgLike & { ein: number; city: string | null; state:
   const m = meaningEs(o, now);
   const place = [o.city, o.state].filter(Boolean).join(", ");
   const line = /[.!?]$/.test(c.statusLine) ? c.statusLine : `${c.statusLine}.`;
-  const when = c.dateLabel && c.date ? ` ${c.dateLabel}: ${longDateEs(c.date)}.` : "";
+  // "Fecha límite: 17 de mayo de 2027." reads as a label; "El último día fue el 15 de diciembre de 2026." as a sentence.
+  const when = c.dateLabel && c.date ? ` ${c.dateLabel}${/ fue$/.test(c.dateLabel) ? " el" : ":"} ${longDateEs(c.date)}.` : "";
   const paragraphs = [
     "Hola:",
     `Le escribo sobre ${o.display_name} (${place ? `${place}, ` : ""}EIN ${formatEin(o.ein)}). Según los archivos del IRS al ${longDateEs(o.as_of)}: ${line}${when}`,

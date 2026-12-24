@@ -1,11 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LangLink } from "./LangLink";
+import { ShellAnchor } from "./ShellAnchor";
 import { ExplainToggle, ThemeToggle } from "./Toggles";
+import { SHELL, type Lang } from "./lang";
 
-export function MobileMenu({ nav }: { nav: { href: string; label: string }[] }) {
+/** The phone menu: the header's links, the language link and the two switches, in the page's language. */
+export function MobileMenu({ lang }: { lang: Lang }) {
+  const w = SHELL[lang];
   // The menu belongs to the page it was opened on, so moving to another page closes it.
   const path = usePathname();
   const [openOn, setOpenOn] = useState<string | null>(null);
@@ -20,14 +24,15 @@ export function MobileMenu({ nav }: { nav: { href: string; label: string }[] }) 
   return (
     <div className="mob-menu">
       <button type="button" className="toggle" aria-expanded={open} aria-controls="mob-sheet" onClick={() => setOpen((o) => !o)}>
-        {open ? "Close" : "Menu"}
+        {open ? w.menu.close : w.menu.open}
       </button>
       {open ? (
-        <nav className="mob-sheet" id="mob-sheet" aria-label="Main">
-          {nav.map((n) => <Link key={n.href} href={n.href}>{n.label}</Link>)}
+        <nav className="mob-sheet" id="mob-sheet" aria-label={w.navLabel}>
+          {w.nav.map((n) => <ShellAnchor key={n.href} item={n} mark={w.englishMark} />)}
+          <LangLink />
           <div className="flex flex-wrap gap-3 mt-4">
-            <ExplainToggle />
-            <ThemeToggle />
+            <ExplainToggle lang={lang} />
+            <ThemeToggle lang={lang} />
           </div>
         </nav>
       ) : null}

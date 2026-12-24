@@ -4,9 +4,13 @@ Usage:
   python pipeline/build_seed.py --data <dir with eo_ga.csv, data-download-revocation.txt, data-download-epostcard.txt>
                                 --as-of 2026-12-08 --out seed/georgia.sql [--full]
 
-Without --full, the seed keeps every Georgia group with missing years or a recent
-cancellation, every local unit under the largest PTA group exemption, and a sample
-of groups with nothing missing (about 3,000 rows). With --full it keeps every group.
+Without --full, the seed keeps every Georgia group with two or more missing years, every
+group with a cancellation on the IRS list that the master file still lists, every local
+unit under the largest PTA group exemption, and a sample of the rest (about 5,000 rows).
+With --full it keeps every group.
+
+Groups the IRS has cancelled that have left the master file come from the IRS list of
+cancelled groups; pipeline/build_national.py writes them, Georgia's in a file of its own.
 """
 from __future__ import annotations
 
@@ -111,10 +115,13 @@ def main() -> None:
         rnd = random.Random(20261213)
         keep = []
         for e, r, s, u in rows:
-            at_risk = s.status in ("one", "two", "two_recent", "three_pending", "revoked_window")
-            if at_risk and s.missing >= 2 or s.status == "revoked_window" or r["GROUP"] == pta_group or e == SAMPLE["EIN"]:
+            at_risk = s.status in ("one", "two", "two_recent", "three_pending")
+            if at_risk and s.missing >= 2 or s.revoked_on or r["GROUP"] == pta_group or e == SAMPLE["EIN"]:
                 keep.append((e, r, s, u))
             elif s.status in ("clear", "new", "one") and rnd.random() < 0.012:
+                keep.append((e, r, s, u))
+            # A slice of the restored groups (Rule R) and of the records to check, so every kind of card opens locally.
+            elif (s.rule == "R" or s.status == "unclear") and rnd.random() < 0.25:
                 keep.append((e, r, s, u))
         rows = keep
 
@@ -143,7 +150,7 @@ def main() -> None:
                 rules.nice_case(r["CITY"]) if r["CITY"].strip() else None, r["STATE"].strip() or None, r["ZIP"][:5] or None,
                 int(r["GROUP"]) if r["GROUP"].strip().isdigit() and int(r["GROUP"]) else None,
                 int(r["SUBSECTION"]) if r["SUBSECTION"].strip().isdigit() else None, r["NTEE_CD"].strip() or None,
-                per(r["RULING"]), int(r["FILING_REQ_CD"]) if r["FILING_REQ_CD"].strip().isdigit() else None,
+                rules.valid_ruling(r["RULING"]), int(r["FILING_REQ_CD"]) if r["FILING_REQ_CD"].strip().isdigit() else None,
                 int(r["PF_FILING_REQ_CD"]) if r["PF_FILING_REQ_CD"].strip().isdigit() else None,
                 int(r["ACCT_PD"]) if r["ACCT_PD"].strip().isdigit() else None,
                 max(filter(None, [per(r["TAX_PERIOD"]), per(ep.get(e, ""))]), default=None),
@@ -171,10 +178,14 @@ def main() -> None:
 INSERT = ("insert into public.org (ein, name, sort_name, display_name, city, state, zip5, group_exemption, subsection, ntee, "
           "ruling_ym, filing_req, pf_filing_req, acct_pd, latest_period, rule, missing, status, next_due, file_by, cancel_on, "
           "extended_last_day, revoked_on, reinstated_on, release_id) values\n")
+# A reload moves every column, the IRS record and the answer together, so the date guard checks each row as a whole.
 CONFLICT = ("\non conflict (ein) do update set name = excluded.name, sort_name = excluded.sort_name, display_name = excluded.display_name, "
-            "city = excluded.city, missing = excluded.missing, status = excluded.status, next_due = excluded.next_due, "
+            "city = excluded.city, state = excluded.state, zip5 = excluded.zip5, group_exemption = excluded.group_exemption, "
+            "subsection = excluded.subsection, ntee = excluded.ntee, ruling_ym = excluded.ruling_ym, filing_req = excluded.filing_req, "
+            "pf_filing_req = excluded.pf_filing_req, acct_pd = excluded.acct_pd, latest_period = excluded.latest_period, "
+            "rule = excluded.rule, missing = excluded.missing, status = excluded.status, next_due = excluded.next_due, "
             "file_by = excluded.file_by, cancel_on = excluded.cancel_on, extended_last_day = excluded.extended_last_day, "
-            "revoked_on = excluded.revoked_on, reinstated_on = excluded.reinstated_on, latest_period = excluded.latest_period;\n")
+            "revoked_on = excluded.revoked_on, reinstated_on = excluded.reinstated_on, release_id = excluded.release_id;\n")
 
 if __name__ == "__main__":
     main()

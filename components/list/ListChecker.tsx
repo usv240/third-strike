@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { looksLikeEin } from "@/lib/format";
-import { guessMapping, parseDelimited, parsePasted, parseXlsx, toCsv, type Mapping, type Sheet } from "@/lib/sheet";
+import { guessMapping, parseDelimited, parsePasted, parseXlsx, sendNarrowing, toCsv, type FirstRow, type Mapping, type Sent, type Sheet } from "@/lib/sheet";
 
 type ApiOrg = {
   ein: string; name: string; city: string | null; state: string | null; visible_status: string; status_label: string;
@@ -11,11 +11,27 @@ type ApiOrg = {
   links: { page: string; calendar: string | null };
 };
 type Res = { confidence: "exact" | "high" | "medium" | "low" | "none"; match: ApiOrg | null; candidates: ApiOrg[] };
-type Row = { input: string[]; res: Res | null; picked: string | null; keep: boolean };
+// `blocked` marks a row the managed firewall set aside: it was sent, the site never saw it, and it is not sent again.
+type Row = { input: string[]; res: Res | null; picked: string | null; keep: boolean; blocked?: boolean };
 type Preset = { id: string; title: string; what: string };
+type Item = { name?: string; city?: string; state?: string; ein?: string };
+/** Reads the loaded file or paste again with the first row taken the other way. */
+type Reader = { from: string; read: (firstRow: FirstRow) => Sheet | Promise<Sheet> };
 
 const CHUNK = 50;
 const MAX_ROWS = 3000;
+const DROPPED = "The connection dropped. The rows checked so far are below; press Check the list to try again.";
+const FIREWALL_HOLD = "The site's firewall is holding requests from this connection for the moment. The rows checked so far are below, and the rest can be checked in a few minutes.";
+
+/** One request to the matcher. The managed firewall answers a row that looks like markup or code before the site sees
+ *  it, with a 403 that is not JSON; a dropped connection throws and is left to the caller. */
+async function post(items: Item[]): Promise<Sent<Res & { i: number }>> {
+  const resp = await fetch("/api/app/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items }) });
+  const d = await resp.json().catch(() => null);
+  if (resp.ok && Array.isArray(d?.results)) return { kind: "ok", results: d.results };
+  if (resp.status === 403 && !d?.error) return { kind: "refused" };
+  return { kind: "stop", message: d?.error ?? "Matching paused. Please try again." };
+}
 const FILTERS = [
   { id: "all", label: "All" },
   { id: "two_years_missing", label: "2 years missing" },
@@ -27,6 +43,7 @@ const FILTERS = [
   { id: "no_form_needed", label: "No form needed" },
   { id: "pick", label: "Pick the right group" },
   { id: "none", label: "Not found" },
+  { id: "blocked", label: "Not checked" },
 ] as const;
 type FilterId = (typeof FILTERS)[number]["id"];
 
@@ -64,7 +81,8 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
   const [map, setMap] = useState<Mapping>(seedSheet ? guessMapping(seedSheet) : { name: null, city: null, state: null, ein: null });
   const [paste, setPaste] = useState("");
   const [rows, setRows] = useState<Row[]>([]);
-  const [done, setDone] = useState(0);
+  const [reader, setReader] = useState<Reader | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterId>("all");
@@ -80,7 +98,8 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedSheet]);
 
-  function load(s: Sheet, from: string) {
+  // `read`, when given, reads the same file or paste again with its first row taken as headings or as a group.
+  function load(s: Sheet, from: string, read?: Reader["read"]) {
     setError(null);
     if (!s.rows.length) {
       setError("That list looks empty. Each row needs a group's name or EIN.");
@@ -90,18 +109,33 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
     setSheet(capped);
     setSource(s.rows.length > MAX_ROWS ? `${from} (the first ${MAX_ROWS.toLocaleString()} rows)` : from);
     setMap(guessMapping(capped));
+    setReader(read ? { from, read } : null);
     setRows([]);
-    setDone(0);
+    setShowAll(false);
     setFilter("all");
   }
 
   async function readFile(f: File) {
     try {
-      if (/\.xlsx$/i.test(f.name)) load(await parseXlsx(await f.arrayBuffer()), f.name);
-      else if (/\.(csv|tsv|txt)$/i.test(f.name) || f.type.startsWith("text/")) load(parseDelimited(await f.text()), f.name);
-      else setError("Please choose a .csv, .tsv, .txt or .xlsx file. Older .xls files can be saved as .xlsx or CSV first.");
+      if (/\.xlsx$/i.test(f.name)) {
+        const buf = await f.arrayBuffer();
+        load(await parseXlsx(buf), f.name, (firstRow) => parseXlsx(buf, firstRow));
+      } else if (/\.(csv|tsv|txt)$/i.test(f.name) || f.type.startsWith("text/")) {
+        const text = await f.text();
+        load(parseDelimited(text), f.name, (firstRow) => parseDelimited(text, firstRow));
+      } else setError("Please choose a .csv, .tsv, .txt or .xlsx file. Older .xls files can be saved as .xlsx or CSV first.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We could not read that file. Saving it as CSV usually helps.");
+    }
+  }
+
+  // The one-click answer to "First row used as headings": the same list, with that row read the other way.
+  async function readFirstRowAs(firstRow: FirstRow) {
+    if (!reader) return;
+    try {
+      load(await reader.read(firstRow), reader.from, reader.read);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "We could not read that list.");
     }
   }
 
@@ -131,33 +165,48 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
     const all: Row[] = resume && rows.length === s.rows.length
       ? [...rows]
       : s.rows.map((r, idx) => ({ input: r, res: null, picked: null, keep: seed ? seed.rows[idx]?.sure ?? true : true }));
-    const todo = all.map((r, idx) => (r.res ? -1 : idx)).filter((idx) => idx >= 0);
+    // A row the firewall set aside reads the same on a second try, so a resume leaves it as it is.
+    const todo = all.map((r, idx) => (r.res || r.blocked ? -1 : idx)).filter((idx) => idx >= 0);
     setRows([...all]);
-    setDone(all.length - todo.length);
     if (!seed) requestAnimationFrame(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    for (let c = 0; c < todo.length; c += CHUNK) {
-      const at = todo.slice(c, c + CHUNK);
-      const items = at.map((idx) => all[idx]).map((r) => ({
-        name: m.name !== null ? (r.input[m.name] ?? "").slice(0, 200) : undefined,
-        city: m.city !== null ? (r.input[m.city] ?? "").slice(0, 80) : undefined,
-        // A two-letter state keeps a name from matching a namesake in another state.
-        state: m.state != null && /^[A-Za-z]{2}$/.test((r.input[m.state] ?? "").trim()) ? r.input[m.state].trim().toUpperCase() : undefined,
-        ein: m.ein !== null ? (r.input[m.ein] ?? "").slice(0, 20) : undefined,
-      }));
-      try {
-        const resp = await fetch("/api/app/match", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ items }) });
-        const d = await resp.json();
-        if (!resp.ok) {
-          setError(d.error ?? "Matching paused. Please try again.");
+    const itemOf = (r: Row): Item => ({
+      name: m.name !== null ? (r.input[m.name] ?? "").slice(0, 200) : undefined,
+      city: m.city !== null ? (r.input[m.city] ?? "").slice(0, 80) : undefined,
+      // A two-letter state keeps a name from matching a namesake in another state.
+      state: m.state != null && /^[A-Za-z]{2}$/.test((r.input[m.state] ?? "").trim()) ? r.input[m.state].trim().toUpperCase() : undefined,
+      ein: m.ein !== null ? (r.input[m.ein] ?? "").slice(0, 20) : undefined,
+    });
+    try {
+      for (let c = 0; c < todo.length; c += CHUNK) {
+        // When the firewall refuses a batch, sendNarrowing halves it down to the row or rows it turned away, marks
+        // those and checks the rest. A row passes the route once, so the daily allowance for names counts it once.
+        const stop = await sendNarrowing<Res & { i: number }>(todo.slice(c, c + CHUNK), {
+          send: async (at) => {
+            const items = at.map((idx) => itemOf(all[idx]));
+            const out = await post(items);
+            // An EIN finds its group on its own, so when a row's name is what the firewall set aside, the EIN goes alone.
+            const [only] = items;
+            if (out.kind === "refused" && items.length === 1 && looksLikeEin(only.ein) && (only.name || only.city)) return post([{ ein: only.ein }]);
+            return out;
+          },
+          // The sample group's EIN: one index lookup, free of the allowance, with nothing in it for a firewall to mind.
+          plainGetsThrough: async () => (await post([{ ein: "sample" }])).kind !== "refused",
+          onResults: (at, results) => {
+            for (const x of results) all[at[x.i]] = { ...all[at[x.i]], res: { confidence: x.confidence, match: x.match, candidates: x.candidates } };
+            setRows([...all]);
+          },
+          onRefused: (idx) => {
+            all[idx] = { ...all[idx], blocked: true };
+            setRows([...all]);
+          },
+        });
+        if (stop) {
+          setError(stop.firewall ? FIREWALL_HOLD : stop.message);
           break;
         }
-        for (const x of d.results as (Res & { i: number })[]) all[at[x.i]] = { ...all[at[x.i]], res: { confidence: x.confidence, match: x.match, candidates: x.candidates } };
-        setRows([...all]);
-        setDone(all.length - todo.length + Math.min(todo.length, c + CHUNK));
-      } catch {
-        setError("The connection dropped. The rows checked so far are below; press Check the list to try again.");
-        break;
       }
+    } catch {
+      setError(DROPPED);
     }
     setRunning(false);
   }
@@ -165,6 +214,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
   const counts = useMemo(() => {
     const c: Record<string, number> = {};
     for (const r of rows) {
+      if (r.blocked) c.blocked = (c.blocked ?? 0) + 1;
       if (!r.res) continue;
       const o = chosen(r);
       const k = needsPick(r) ? "pick" : o ? o.visible_status : "none";
@@ -175,16 +225,23 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
 
   const found = rows.filter((r) => chosen(r) && !needsPick(r)).length;
   const checked = rows.filter((r) => r.res).length;
+  // Rows the firewall set aside are dealt with, though not checked; `left` is what a further try would send.
+  const blocked = counts.blocked ?? 0;
+  const done = checked + blocked;
+  const left = rows.length - done;
   const rank = (r: Row) => {
     const o = needsPick(r) ? null : chosen(r);
     return o ? URGENCY[o.visible_status] ?? 6 : r.res ? 7 : 8;
   };
+  // A district list can run to 3,000 groups. The page draws the first 300 and offers the rest, so it stays quick; the
+  // counts, the letters and the CSV are worked out from every row whatever is drawn.
+  const pageSize = seed ? 300 : 500;
   const kept = rows.filter((r) => r.keep);
   const shown = rows
     .map((r, i) => ({ r, i }))
     .sort((a, b) => (seed ? rank(a.r) - rank(b.r) || a.i - b.i : a.i - b.i))
     .filter(({ r }) => {
-      if (!r.res) return filter === "all";
+      if (!r.res) return filter === "all" || (filter === "blocked" && !!r.blocked);
       if (filter === "all") return true;
       if (filter === "pick") return needsPick(r);
       const o = chosen(r);
@@ -209,7 +266,9 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
     const body = (seed ? shown.filter(({ r }) => r.keep).map(({ r }) => r) : rows).map((r) => {
       // A row that still needs a pick leaves the matched columns empty, as the table on screen does.
       const o = needsPick(r) ? null : chosen(r);
-      return [...r.input, o?.ein ?? "", o?.name ?? "", o?.city ?? "", o?.status_label ?? (needsPick(r) ? "Pick the right group" : "Not found"), o?.filing.file_by ?? "", r.res?.confidence ?? "", o?.links.page ?? ""];
+      // A row that was never looked up says so, rather than reading as a group that is not in the files.
+      const status = o?.status_label ?? (!r.res ? "Not checked" : needsPick(r) ? "Pick the right group" : "Not found");
+      return [...r.input, o?.ein ?? "", o?.name ?? "", o?.city ?? "", status, o?.filing.file_by ?? "", r.res?.confidence ?? "", o?.links.page ?? ""];
     });
     const blob = new Blob([toCsv([head, ...body])], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -224,6 +283,8 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
       <span className="console-label">{label}</span>
       <select
         className="console-input"
+        // The label wraps the menu, so its text would read with every option; the name is the label alone.
+        aria-label={label}
         value={map[key] ?? ""}
         onChange={(e) => setMap({ ...map, [key]: e.target.value === "" ? null : Number(e.target.value) })}
       >
@@ -276,10 +337,11 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
               onChange={(e) => setPaste(e.target.value)}
               placeholder={"Lakeside High Band Boosters, Lakeside\nOak Grove Elementary PTA\n00-1234567"}
             />
-            <label htmlFor="paste" className="console-label first">Or paste names or EINs, one per line<InfoButton id="byod.paste" /></label>
+            <label htmlFor="paste" className="console-label first">Or paste one group per line: a name, a name and its city, or an EIN<InfoButton id="byod.paste" /></label>
             <button type="button" className="btn btn-secondary mt-4" disabled={!paste.trim()} onClick={() => {
               try {
-                load(parsePasted(paste), "Pasted list");
+                const text = paste;
+                load(parsePasted(text), "Pasted list", (firstRow) => parsePasted(text, firstRow));
               } catch (e) {
                 setError(e instanceof Error ? e.message : "We could not read that list.");
               }
@@ -326,6 +388,15 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
             {source}: {sheet.rows.length.toLocaleString()} {sheet.rows.length === 1 ? "row" : "rows"}. We matched the columns from their headers and first rows. Change anything
             as needed.
           </p>
+          {/* A heading row is named, with one click to read it as a group instead; a list read with no heading row has the same click the other way. */}
+          {reader && (sheet.headerRow || sheet.rows.length > 1) ? (
+            <p className="measure mt-2">
+              {sheet.headerRow ? "First row used as headings." : "Every row read as a group."}{" "}
+              <button type="button" className="link-btn" disabled={running} onClick={() => void readFirstRowAs(sheet.headerRow ? "group" : "headings")}>
+                {sheet.headerRow ? "Treat the first row as a group" : "Use the first row as headings"}
+              </button>
+            </p>
+          ) : null}
           <div className="map-row">
             {colSelect("name", "Group name")}
             {colSelect("city", "City")}
@@ -352,16 +423,16 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
           </div>
           <p className="t-lead mt-4 tnum" aria-live="polite">
             {running
-              ? `Checked ${checked.toLocaleString()} of ${rows.length.toLocaleString()}`
-              : `${found.toLocaleString()} of ${rows.length.toLocaleString()} groups found${checked < rows.length ? `, ${(rows.length - checked).toLocaleString()} not checked yet` : ""}`}
+              ? `Checked ${done.toLocaleString()} of ${rows.length.toLocaleString()}`
+              : `${found.toLocaleString()} of ${rows.length.toLocaleString()} groups found${left ? `, ${left.toLocaleString()} not checked yet` : ""}${blocked ? `, ${blocked.toLocaleString()} set aside by the site's firewall` : ""}`}
             <InfoButton id="byod.counts" />
           </p>
           {error && (
             <div className="list-error" role="alert">
               <p>{error}</p>
-              {!running && checked < rows.length && (
+              {!running && left > 0 && (
                 <button type="button" className="btn btn-secondary mt-4" onClick={() => check(sheet, map, true)}>
-                  Check the {(rows.length - checked).toLocaleString()} rows left
+                  Check the {left.toLocaleString()} {left === 1 ? "row" : "rows"} left
                 </button>
               )}
             </div>
@@ -376,7 +447,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
           <div className="seg-control mt-4" role="group" aria-label="Show">
             {FILTERS.filter((f) => f.id === "all" || counts[f.id]).map((f) => (
               <button key={f.id} type="button" className={filter === f.id ? "on" : ""} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>
-                {f.label} <span className="tnum">{f.id === "all" ? checked : counts[f.id]}</span>
+                {f.label} <span className="tnum">{f.id === "all" ? done : counts[f.id]}</span>
               </button>
             ))}
           </div>
@@ -395,7 +466,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                 <tr>{seed ? <th scope="col">Include</th> : <th scope="col">Your row</th>}<th scope="col">Group in the IRS files</th><th scope="col">Status</th><th scope="col">File by</th></tr>
               </thead>
               <tbody>
-                {shown.slice(0, 500).map(({ r, i }) => {
+                {(showAll ? shown : shown.slice(0, pageSize)).map(({ r, i }) => {
                   const o = chosen(r);
                   const yours = [map.name, map.city, map.ein].filter((c): c is number => c !== null).map((c) => r.input[c]).filter(Boolean).join(", ");
                   return (
@@ -408,7 +479,13 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                         <td>{yours || <span className="muted">Empty row</span>}</td>
                       )}
                       <td>
-                        {!r.res ? <span className="muted">{running ? "Checking" : "Not checked yet"}</span> : needsPick(r) ? (
+                        {r.blocked ? (
+                          seed ? (
+                            <span>{seed.rows[i]?.name}, EIN {seed.rows[i]?.ein}. Not checked: the site&apos;s firewall set this row aside. The group search finds it by that EIN.</span>
+                          ) : (
+                            <span>Not checked. The site&apos;s firewall set this row aside; take out symbols such as &lt; and &gt; and check it again.</span>
+                          )
+                        ) : !r.res ? <span className="muted">{running ? "Checking" : "Not checked yet"}</span> : needsPick(r) ? (
                           <label className="pick">
                             <span className="font-medium">Pick the right group<InfoButton id="byod.pick" /></span>
                             <select className="console-input" defaultValue="" onChange={(e) => e.target.value && pick(i, e.target.value)}>
@@ -434,7 +511,18 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
               </tbody>
             </table>
           </div>
-          {shown.length > 500 && <p className="t-small mt-4">Showing the first 500 rows here. The CSV has all {shown.length.toLocaleString()}.</p>}
+          {shown.length > pageSize && !showAll ? (
+            <div className="mt-4">
+              <p className="t-small">
+                {seed
+                  ? `Showing the first ${pageSize} of ${shown.length.toLocaleString()} groups, most urgent first. The counts, the letters and the CSV cover the whole list.`
+                  : `Showing the first ${pageSize} rows here. The counts and the CSV cover all ${shown.length.toLocaleString()}.`}
+              </p>
+              <button type="button" className="btn btn-secondary mt-4" onClick={() => setShowAll(true)}>
+                Show all {shown.length.toLocaleString()} {seed ? "groups" : "rows"}
+              </button>
+            </div>
+          ) : null}
         </section>
       )}
 

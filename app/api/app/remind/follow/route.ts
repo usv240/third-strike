@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { query } from "@/lib/db";
 import { slugFor } from "@/lib/format";
-import { ORG_COLS, type Org } from "@/lib/org";
+import { GROUPS, ORG_COLS, type Org } from "@/lib/org";
 import { followFile, remindersReady } from "@/lib/remind";
 import { observed } from "@/lib/telemetry";
 
@@ -47,7 +47,7 @@ async function handlePOST(req: Request) {
     const site = (process.env.SITE_URL || new URL(req.url).origin).replace(/\/$/, "");
     const counts = await followFile(
       async (ein) =>
-        (await query<Org>(`select ${ORG_COLS} from public.org o join public.data_release r on r.id = o.release_id where o.ein = $1`, [ein]))[0] ?? null,
+        (await query<Org>(`select ${ORG_COLS} from ${GROUPS} o join public.data_release r on r.id = o.release_id where o.ein = $1`, [ein]))[0] ?? null,
       (ein) => `${site}/org/${slugFor(ein)}`,
     );
     await query(

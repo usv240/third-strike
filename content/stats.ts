@@ -51,8 +51,10 @@ export const STATS = {
     jan: { n: 20, reached: 11 }, feb: { n: 27, reached: 16 }, dec: 22, newGroups: { n: 63, reached: 23 },
     ePostcardN: 34, baseline: { filed: 7, n: 49 }, signal: 9, newBaseline: { filed: 35, n: 81 },
   },
-  // national_today.py, IRS master files eo1 to eo4, December 2026.
-  national: { mustFile: 1680785, twoMissing: 48736, dueMay2027: 33903 },
+  // twoMissing: every loaded group with two years missing, counted by pipeline/build_seed.py and
+  // pipeline/build_national.py from the IRS files of December 8, 2026 (2,972 in Georgia and 64,435 elsewhere). The home
+  // page reads the live count and falls back to this one.
+  national: { twoMissing: 67407 },
   // reach_title1.py (Community Eligibility Provision as the high-poverty measure; NCES has no Title I field).
   schools: { twoMissingShare: 40.8, twoMissingN: 1310, allShare: 28.8, allN: 26904, ptaShare: 50.6, ptaAll: 32.9 },
   // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, counted again on December 23 after the

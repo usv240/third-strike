@@ -24,9 +24,9 @@ def test_youth_leagues_by_name_or_sport_code():
 
 
 def test_every_other_group_only_when_close_to_its_date():
-    for status in ("two", "two_recent", "three_pending", "unclear", "revoked_window"):
+    for status in ("two", "two_recent", "three_pending", "unclear"):
         assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), status) == "urgent"
-    for status in ("clear", "one", "new", "reinstated", "not_required", "revoked"):
+    for status in ("clear", "one", "new", "reinstated", "not_required"):
         assert reason(row("FRIENDS OF THE LIBRARY", ntee="B70"), status) is None
 
 

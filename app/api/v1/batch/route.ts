@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { apiError, apiJson, authenticate, preflight, siteOrigin, toApiOrg } from "@/lib/api";
+import { apiError, apiJson, authenticate, methodNotAllowed, preflight, siteOrigin, toApiOrg } from "@/lib/api";
 import { MAX_BATCH, matchList } from "@/lib/match";
 import { observed } from "@/lib/telemetry";
 
@@ -46,3 +46,7 @@ async function handlePOST(req: Request) {
 }
 
 export const POST = observed("/api/v1/batch", handlePOST);
+
+// Every other method: a JSON 405 with an Allow header.
+const otherMethod = methodNotAllowed("POST");
+export { otherMethod as GET, otherMethod as PUT, otherMethod as PATCH, otherMethod as DELETE };

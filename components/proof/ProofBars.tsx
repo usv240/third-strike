@@ -31,7 +31,8 @@ export function ProofBars() {
         <li><i className="seg filed" /> Filed in time and kept the status</li>
         <li><i className="seg other" /> Other outcomes</li>
       </ul>
-      <div className="table-scroll mt-8"><table className="table tnum">
+      {/* The table scrolls sideways on a narrow screen, so the wrapper takes keyboard focus and has a name. */}
+      <div className="table-scroll mt-8" tabIndex={0} role="region" aria-label="Backtest outcomes table"><table className="table tnum">
         <caption className="sr-only">Backtest outcomes by test year</caption>
         <thead>
           <tr><th scope="col">Test</th><th scope="col">Flagged</th><th scope="col">Cancelled on the date</th><th scope="col">Filed in time</th><th scope="col">Other</th></tr>

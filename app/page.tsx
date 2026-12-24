@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
@@ -12,10 +13,14 @@ import { verdictWords } from "@/lib/explain";
 import { factSheet, ruleVerdict } from "@/lib/facts";
 import { SAMPLE_EIN } from "@/lib/format";
 import { getOrg } from "@/lib/org";
+import { twoMissingEverywhere } from "@/lib/release";
 import { SAMPLE_ORG } from "@/content/sample";
 import ROLES from "@/content/roles-check.json";
 
 export const revalidate = 3600;
+
+// The home page has a Spanish twin at /es; search engines read this as hreflang.
+export const metadata: Metadata = { alternates: { languages: { en: "/", es: "/es" } } };
 
 const RULE_FIELDS = [
   { cls: "f-white", head: "Every year, one short form.", body: "Groups that take in $50,000 or less a year send the IRS an e-Postcard. A few questions, free to file.", info: "card.status" as const },
@@ -26,6 +31,8 @@ const RULE_FIELDS = [
 
 export default async function Home() {
   const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
+  // Read from the loaded data, so the sentence and /api/v1/stats always give one number.
+  const twoMissing = (await twoMissingEverywhere().catch(() => 0)) || STATS.national.twoMissing;
   const facts = sample ? factSheet(sample) : [];
   const rv = ruleVerdict(facts);
   const [b24, b25] = STATS.backtest;
@@ -56,6 +63,8 @@ export default async function Home() {
             <InfoButton id="landing.tour" />
             <span className="muted"> or </span>
             <Link href="/bring-your-list">check a whole list</Link>
+            <span className="muted">. </span>
+            <Link href="/es" lang="es" hrefLang="es">También en español</Link>
           </p>
           <Link href="/proof#figures" className="hero-proof rise d3">
             <span className="hero-proof-num tnum">{exactDay}%</span>
@@ -119,7 +128,7 @@ export default async function Home() {
                 <InfoButton id="stat.never-filed-share" />
               </p>
               <p className="mt-6">
-                Across the country today, {fmt(STATS.national.twoMissing)} groups that must file have two years missing. Of the parent groups among them,{" "}
+                Across the country today, {fmt(twoMissing)} groups that must file have two years missing. Of the parent groups among them,{" "}
                 {STATS.schools.ptaShare}% are at schools that serve free meals to every student, against {STATS.schools.ptaAll}% of
                 parent groups overall.
                 <InfoButton id="proof.school" />

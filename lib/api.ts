@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { query } from "./db";
 import { businessDayOnOrAfter } from "./date-rule";
-import { cardCopy, checkFirstStep, opensAhead, opensOn, timeline } from "./explain";
+import { backdatingEnds, cancelledGroup, cardCopy, checkFirstStep, opensAhead, opensOn, recordKind, timeline } from "./explain";
 import { addMonthsDay, daysUntil, formatEin, slugFor, SAMPLE_EIN } from "./format";
 import { VISIBLE, type Org } from "./org";
 import { ruleFromRecord } from "./tamper-attacks";
@@ -27,8 +27,16 @@ const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "authorization, content-type",
   "access-control-allow-methods": "GET, POST, DELETE, OPTIONS",
-  "access-control-expose-headers": "x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset, x-data-release, x-request-id",
+  "access-control-expose-headers": "x-ratelimit-limit, x-ratelimit-remaining, x-ratelimit-reset, x-data-release, x-request-id, www-authenticate, retry-after, allow",
 };
+
+/** What a 401 carries in WWW-Authenticate: keys travel as bearer tokens in the Authorization header (RFC 6750). */
+export const WWW_AUTHENTICATE = 'Bearer realm="Third Strike API"';
+/** The same, for a key that was sent and is not good: unknown, expired, revoked or in the wrong shape. */
+const WWW_AUTHENTICATE_BAD_KEY = `${WWW_AUTHENTICATE}, error="invalid_token"`;
+
+/** Where every endpoint and its method is listed, for the `next` line of a 404 or a 405. */
+const SEE_SPEC = "GET /api/v1/openapi.json lists every endpoint and its method.";
 
 export function requestId(): string {
   return `req_${randomBytes(4).toString("hex")}`;
@@ -43,17 +51,42 @@ export function apiError(status: number, code: string, message: string, next?: s
   const id = requestId();
   return NextResponse.json(
     { error: { code, message, ...(next ? { next } : {}), request_id: id } },
-    { status, headers: { ...CORS, "cache-control": "private, no-store", "x-request-id": id, ...extra } },
+    // Every 401 names the scheme to use; a caller can pass a fuller value in `extra`.
+    { status, headers: { ...CORS, "cache-control": "private, no-store", "x-request-id": id, ...(status === 401 ? { "www-authenticate": WWW_AUTHENTICATE } : {}), ...extra } },
   );
+}
+
+/** A path under /api/v1 that no endpoint serves, on any method: a 404 in the API's one error shape. */
+export function apiNotFound(): NextResponse {
+  return apiError(404, "not_found", "No endpoint lives at this path.", SEE_SPEC);
+}
+
+/**
+ * The answer to a method an endpoint leaves out: a 405 in the API's one error shape, with an Allow header.
+ * Give the methods the endpoint serves; a route exports the result under each of the other method names.
+ * HEAD is listed with GET, since Next.js answers HEAD from the GET handler.
+ */
+export function methodNotAllowed(...serves: ("GET" | "POST" | "DELETE")[]): () => NextResponse {
+  const allow = [...serves.flatMap((m) => (m === "GET" ? ["GET", "HEAD"] : [m])), "OPTIONS"].join(", ");
+  return () => apiError(405, "method_not_allowed", `This endpoint takes ${serves.join(" or ")}.`, SEE_SPEC, { allow });
+}
+
+/**
+ * The rate-limit headers of a keyed reply, the same on REST and MCP. `counted: false` is for a call that was not
+ * counted against the key (the MCP handshake): it carries the limit and the reset time, and leaves out the remaining
+ * count, which that call did not read.
+ */
+export function rateLimitHeaders(caller: ApiCaller, counted = true): Record<string, string> {
+  return {
+    "x-ratelimit-limit": String(caller.limit),
+    ...(counted ? { "x-ratelimit-remaining": String(Math.max(0, caller.remaining)) } : {}),
+    "x-ratelimit-reset": String(caller.reset),
+  };
 }
 
 export function apiJson(body: unknown, caller: ApiCaller | null, release?: number, status = 200): NextResponse {
   const h: Record<string, string> = { ...CORS, "cache-control": "private, no-store", "x-request-id": requestId() };
-  if (caller) {
-    h["x-ratelimit-limit"] = String(caller.limit);
-    h["x-ratelimit-remaining"] = String(Math.max(0, caller.remaining));
-    h["x-ratelimit-reset"] = String(caller.reset);
-  }
+  if (caller) Object.assign(h, rateLimitHeaders(caller));
   if (release) h["x-data-release"] = String(release);
   return NextResponse.json(body, { status, headers: h });
 }
@@ -101,12 +134,12 @@ export async function authenticate(req: Request, opts: { count?: boolean } = {})
     caller = { kind: "demo", id: v.toString("hex").slice(0, 16), limit: DEMO_DAILY, remaining: DEMO_DAILY - u.count, reset };
   } else {
     const m = /^ts_live_([0-9a-f]{8})_[A-Za-z0-9_-]{10,}$/.exec(key);
-    if (!m) return apiError(401, "unauthorized", "That key is not in the right shape.", "Keys look like ts_live_xxxxxxxx_...; get one on /developers.");
+    if (!m) return apiError(401, "unauthorized", "That key is not in the right shape.", "Keys look like ts_live_xxxxxxxx_...; get one on /developers.", { "www-authenticate": WWW_AUTHENTICATE_BAD_KEY });
     const [row] = await query<{ id: string; daily_limit: number; ok: boolean }>(
       `select id, daily_limit, (revoked_at is null and expires_at > now() and hash = $2) as ok from public.api_key where prefix = $1`,
       [m[1], hashKey(key)],
     );
-    if (!row || !row.ok) return apiError(401, "unauthorized", "That key is unknown or has expired.", "Starter keys last 30 days. Get a new one on /developers.");
+    if (!row || !row.ok) return apiError(401, "unauthorized", "That key is unknown or has expired.", "Starter keys last 30 days. Get a new one on /developers.", { "www-authenticate": WWW_AUTHENTICATE_BAD_KEY });
     if (!count) return { kind: "starter", id: row.id, limit: row.daily_limit, remaining: row.daily_limit, reset };
     const [u] = await query<{ count: number }>(
       `with u as (insert into public.api_usage (key_id, day, count) values ($1, current_date, 1)
@@ -209,7 +242,17 @@ export function toApiOrg(o: Org, site: string) {
       extended_last_day: o.extended_last_day,
       days_left: o.file_by ? daysUntil(o.file_by) : null,
     },
-    revocation: { revoked_on: o.revoked_on, reinstated_on: o.reinstated_on },
+    // Why a record reads "Check the IRS record": the two IRS lists disagree, no date to count from, or a third due date long past.
+    record_to_check: o.status === "unclear" ? recordKind(o) : null,
+    revocation: {
+      revoked_on: o.revoked_on,
+      posted_on: o.posted_on ?? null,
+      reinstated_on: o.reinstated_on,
+      // For a group the IRS has cancelled that has left its master file: the 15 months for the simpler backdating request.
+      backdating_until: cancelledGroup(o) ? backdatingEnds(o) : null,
+      backdating_open: cancelledGroup(o) ? o.status === "revoked_window" : null,
+      times_cancelled: o.times_cancelled ?? null,
+    },
     group_exemption: o.group_exemption ? String(o.group_exemption).padStart(4, "0") : null,
     ruling_year: o.ruling_ym ? Math.floor(o.ruling_ym / 100) : null,
     links: {
@@ -250,5 +293,50 @@ export const RULES = [
     applies_to: "Groups with no yearly form on record",
     text: "The first form is due for the first tax year that ends in or after the month the IRS recognised the group. Three missing years from that first year cancel the status, on the due date of the third.",
     due_date_formula: "the first accounting-period end on or after the ruling month is year 1; due dates are the 15th day of the 5th month after the period ends, in years 1, 2 and 3",
+  },
+  {
+    id: "R",
+    applies_to: "Groups the IRS reinstated after a cancellation, with no yearly form on record for the tax year of the reinstatement or a later one",
+    text: "The count of three years starts again with the tax year in which the IRS approved the reinstatement (Rev. Proc. 2014-11, section 9.01). The approval month is the later of the reinstatement date on the IRS list of cancelled groups and the ruling month in the master file. A ruling month later than the cancellation is such an approval, also when the list shows no reinstatement date yet.",
+    due_date_formula: "the first accounting-period end on or after the approval month is year 1; due dates are the 15th day of the 5th month after the period ends, in years 1, 2 and 3",
+  },
+];
+
+/** The records the three rules leave open, and the groups read from the IRS list of cancelled groups. Published with the rules. */
+export const RECORD_RULES = [
+  {
+    id: "extension",
+    status: "any group that files Form 990, 990-EZ or 990-PF",
+    text: "Form 8868, filed by the due date, gives six more months. The extended day moves to the next business day like any other. The e-Postcard (Form 990-N) has no extension.",
+  },
+  {
+    id: "last_day_passed",
+    status: "two_recent, three_pending",
+    text: "The third due date has passed. two_recent: it passed after the IRS file date, so the file cannot show yet whether the form went in. three_pending: it passed on or before the file date, up to 365 days before it. The IRS posts the cancellation a few months later.",
+  },
+  {
+    id: "stale",
+    status: "unclear",
+    text: "The third due date is more than 365 days before the IRS file date and the group is still in the master file. The IRS posts nine cancellations in ten within 271 days, so the record is more likely behind than the group about to be cancelled. Many such groups file through a parent organization.",
+  },
+  {
+    id: "lists_disagree",
+    status: "unclear",
+    text: "The IRS list of cancelled groups shows a cancellation with no reinstatement date, no later form and no later ruling month, and the master file, which holds only groups the IRS treats as exempt, still lists the group. Nothing in the files dates a new count, so no dates are given.",
+  },
+  {
+    id: "no_date",
+    status: "unclear",
+    text: "The group must file, and the files hold no yearly form and no ruling month for it, so there is no date to count from.",
+  },
+  {
+    id: "cancelled",
+    status: "revoked_window, revoked",
+    text: "A group on the IRS list of cancelled groups, posted in the 36 months before the IRS file date, with no reinstatement date, that has left the master file. revoked_window while a request for backdating is inside 15 months of the day the IRS posted the cancellation (Rev. Proc. 2014-11, sections 4 and 5); revoked after that day, when sections 6 and 7 apply. A group still in the master file never reads as cancelled.",
+  },
+  {
+    id: "not_required",
+    status: "not_required",
+    text: "The IRS filing code shows no yearly form of the group's own: churches, government units, and chapters on a parent's group return (filing code 03).",
   },
 ];

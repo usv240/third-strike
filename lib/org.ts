@@ -30,6 +30,14 @@ export type Org = {
   revoked_on: string | null;
   reinstated_on: string | null;
   as_of: string;
+  /** The day the IRS posted the latest cancellation on its list, when the group has one. */
+  posted_on?: string | null;
+  /** Only on a group the IRS has cancelled that has left the master file: the last day to ask for backdating inside
+   * 15 months, and how many times the group is on the IRS list of cancelled groups. */
+  window_end?: string | null;
+  times_cancelled?: number | null;
+  /** The paragraph of section 501(c) the IRS lists the group under: 3 for a charity, 4, 7, 19 and so on. */
+  subsection?: number | null;
 };
 
 export const VISIBLE: Record<string, VisibleStatus> = {
@@ -55,16 +63,44 @@ export function statusClass(status: string): string {
   return "s-good";
 }
 
+/**
+ * Every group with a page, as one relation: the rows of the IRS master file (public.org), and the groups the IRS has
+ * cancelled that have left that file (public.cancelled_group, from the IRS list of cancelled groups). Both arms carry
+ * the same columns, so one query finds a group wherever it is held. A cancelled group reads "revoked_window" while a
+ * request for backdating is still inside 15 months (Eastern time), and "revoked" after that day.
+ */
+export const GROUPS = `(
+  select g.ein, g.name, g.sort_name, g.display_name, g.city, g.state::text as state, g.zip5::text as zip5, g.group_exemption, g.ntee,
+         g.ruling_ym, g.filing_req, g.pf_filing_req, g.acct_pd, g.latest_period, g.rule::text as rule, g.missing, g.status, g.next_due,
+         g.file_by, g.cancel_on, g.extended_last_day, g.revoked_on, g.reinstated_on, g.release_id, g.search,
+         case when g.revoked_on is null then null::date
+              else (select v.posted_on from public.revocation v where v.ein = g.ein and v.revoked_on = g.revoked_on) end as posted_on,
+         null::date as window_end, null::smallint as times_cancelled, g.subsection
+    from public.org g
+  union all
+  select c.ein, c.name, null::text, c.display_name, c.city, c.state::text, c.zip5::text, null::int, null::text,
+         null::int, null::smallint, null::smallint, null::smallint, null::int, null::text, 3::smallint,
+         case when c.window_end >= (now() at time zone 'America/New_York')::date then 'revoked_window' else 'revoked' end,
+         null::date, null::date, null::date, null::date, c.revoked_on, null::date, c.release_id, c.search,
+         c.posted_on, c.window_end, c.times_cancelled, c.subsection
+    from public.cancelled_group c
+)`;
+
+/** The columns of one group, read from GROUPS as "o" joined to public.data_release as "r". */
 export const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.state, o.zip5, o.group_exemption, o.ntee, o.ruling_ym,
   o.filing_req, o.pf_filing_req, o.acct_pd, o.latest_period, o.rule, o.missing, o.status, o.next_due::text, o.file_by::text,
-  o.cancel_on::text, o.extended_last_day::text, o.revoked_on::text, o.reinstated_on::text, r.as_of::text`;
+  o.cancel_on::text, o.extended_last_day::text, o.revoked_on::text, o.reinstated_on::text, r.as_of::text,
+  o.posted_on::text, o.window_end::text, o.times_cancelled, o.subsection`;
+
+/** True for a group read from the IRS list of cancelled groups: it has left the master file. */
+export const isCancelled = (o: { status: string }) => o.status === "revoked" || o.status === "revoked_window";
 
 /** One group, cached for up to an hour, so a new data load shows on every card within the hour. */
 export function getOrg(ein: number): Promise<Org | null> {
   return unstable_cache(
     async () => {
       const rows = await query<Org>(
-        `select ${ORG_COLS} from public.org o join public.data_release r on r.id = o.release_id where o.ein = $1`,
+        `select ${ORG_COLS} from ${GROUPS} o join public.data_release r on r.id = o.release_id where o.ein = $1`,
         [ein],
       );
       return rows[0] ?? null;
@@ -91,20 +127,18 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
   const digits = q.replace(/[^0-9]/g, "");
   if (digits.length === 9 || (digits.length >= 7 && /^[\d\s-]+$/.test(q))) {
     return query<SearchHit>(
-      `select ein, display_name, name, city, state, status, file_by::text, ruling_ym, 'ein' as matched, 1 as sim from public.org where ein = $1`,
+      `select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym, 'ein' as matched, 1 as sim from ${GROUPS} o where o.ein = $1`,
       [Number(digits)],
     );
   }
-  const norm = q
-    .toLowerCase()
-    .replace(/parent teacher association/g, "pta")
-    .replace(/parent teacher organi[sz]ation/g, "pto")
-    .replace(/boosters\b/g, "booster");
+  // The folded form of what was typed ("decatur hs ptsa" for "Decatur High School PTSA"): the IRS writes most school
+  // units that way, so a name that is exactly what the visitor means scores as the same name.
+  const norm = normName(q) || q.toLowerCase();
   const st = state && /^[A-Z]{2}$/.test(state) ? state : null;
-  // The word index keeps each IRS name's own spelling, so the query asks for both "booster" and "boosters"
-  // (and the long and short forms of PTA, PTO and PTSA). The typed text itself is kept for the closeness score,
-  // so a group whose name is exactly what was typed sorts first.
-  const words = wordQuery(normName(q));
+  // The word index keeps each IRS name's own spelling, so the query asks for both "booster" and "boosters", the long
+  // and short forms of PTA, PTO and PTSA, and "hs" or "high", "ms" or "middle", "es" or "elementary". The typed text
+  // itself is kept for the closeness score, so a group whose name is exactly what was typed sorts first.
+  const words = wordQuery(norm);
   const typed = q.toLowerCase();
   // Rows that hold every typed word always sort first, so when they alone fill the page the full answer is exactly
   // these rows. That word-index query takes a few milliseconds; the close-spelling search below takes about half a
@@ -115,7 +149,7 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
                        case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
      select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym, 'words' as matched,
             round(greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed))::numeric, 2)::float8 as sim
-     from public.org o, q
+     from ${GROUPS} o, q
      where o.search @@ q.ts and ($3::text is null or o.state = $3)
      order by greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed)) desc, o.missing desc
      limit $2`,
@@ -129,7 +163,7 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
      select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym,
             case when o.search @@ q.ts then 'words' else 'close' end as matched,
             round(greatest(extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.t), extensions.similarity(public.ts_unaccent(lower(o.display_name)), q.typed))::numeric, 2)::float8 as sim
-     from public.org o, q
+     from ${GROUPS} o, q
      where (o.search @@ q.ts
         or public.ts_unaccent(lower(o.display_name)) operator(extensions.%) q.t)
        and ($3::text is null or o.state = $3)

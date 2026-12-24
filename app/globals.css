@@ -869,3 +869,41 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .hour-bars .bar-top { fill: var(--ink); }
 .alarm-state.ok, .alarm-state.insufficient_data { color: var(--ink); }
 .alarm-state.alarm { background: var(--pink); color: var(--card-ink); padding: 0 6px; }
+
+/* ------------------------------------------------------------------ Spanish section (/es) and the language link
+   .en-mark is the small "(en inglés)" after a Spanish label whose page is written in English: quiet beside a header
+   link, a phone-menu link or a footer heading, whatever size its neighbour is set in. */
+.en-mark { font-size: var(--step-small); font-weight: 500; letter-spacing: 0; color: var(--ink-2); white-space: nowrap; }
+/* The language link names another language, so it keeps its own line in the footer and a little air in the phone menu. */
+.mob-sheet a[hreflang][lang] { margin-top: 8px; }
+/* The language link is one more stop in the header row. On laptop widths the row tightens, and its links take the size
+   of the two switches beside them, so every label keeps to one line from 1280px up, as it did before the link.
+   Measured in Chrome with a scrollbar and the longest theme name. */
+@media (min-width: 960px) and (max-width: 1439px) {
+  .nav-links { gap: 14px; }
+  .nav-links a { font-size: 15px; }
+  .site-header .bar { gap: 16px; }
+}
+
+/* ------------------------------------------------------------------ Tools that run in the browser, with scripts off
+   The note inside <noscript> above "Check a whole list" and "For school districts": it says the tool needs JavaScript
+   and links the group search that works without it. Paper and ink tokens only, so it reads the same in both themes. */
+.noscript-note { background: var(--paper-2); color: var(--ink); padding: 16px 24px; margin-top: 40px; max-width: 68ch; font-weight: 500; }
+
+/* ------------------------------------------------------------------ Touch height for standalone links, and focus on a scrolling table
+   On a narrow screen a text link that stands on its own (the footer lists, the language and back-to-top links, the
+   stack line, the two links under the hero search, and the "see more" links on the home page) is only as tall as its
+   letters: 13px in small text. Vertical padding on an inline link grows the area a thumb can hit to 24px or more and
+   moves nothing, because inline padding takes no part in line height. Links inside a sentence are left as they are. */
+@media (max-width: 767px) {
+  .footer-cols a,
+  .site-footer p > a:only-child,
+  .site-footer a[href="#main"],
+  .built-with a,
+  .hero-links a,
+  .proof-grid p > a:only-child,
+  .debate-grid p > a:only-child,
+  .close-grid li > a { padding-block: 6px; }
+}
+/* A table wrapper that takes keyboard focus (tabindex) shows its ring inside its own edge, where nothing clips it. */
+.table-scroll[tabindex]:focus-visible { outline-offset: -3px; }

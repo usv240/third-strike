@@ -65,7 +65,7 @@ describe("list matching confidence", () => {
 describe("the fast word search", () => {
   it("asks for every IRS spelling a folded word stands for", () => {
     expect(wordQuery(normName("Central High School Band Boosters Association"))).toBe(
-      "central & high & school & band & (booster | boosters) & association",
+      "central & (hs | high) & band & (booster | boosters) & association",
     );
     expect(wordQuery(normName("Oak Grove Parent Teacher Association"))).toBe("oak & grove & (pta | parent & teacher & association)");
     expect(wordQuery("")).toBeNull();

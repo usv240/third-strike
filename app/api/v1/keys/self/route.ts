@@ -1,4 +1,4 @@
-import { apiError, apiJson, authenticate, preflight } from "@/lib/api";
+import { apiError, apiJson, authenticate, methodNotAllowed, preflight } from "@/lib/api";
 import { query } from "@/lib/db";
 import { observed } from "@/lib/telemetry";
 
@@ -23,3 +23,7 @@ async function handleDELETE(req: Request) {
 }
 
 export const DELETE = observed("/api/v1/keys/self", handleDELETE);
+
+// Every other method: a JSON 405 with an Allow header.
+const otherMethod = methodNotAllowed("DELETE");
+export { otherMethod as GET, otherMethod as POST, otherMethod as PUT, otherMethod as PATCH };

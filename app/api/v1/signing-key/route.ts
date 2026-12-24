@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { preflight } from "@/lib/api";
+import { methodNotAllowed, preflight } from "@/lib/api";
 import { signingPublicKey, signingReady } from "@/lib/sign";
 import { observed } from "@/lib/telemetry";
 
@@ -33,3 +33,7 @@ async function handleGET() {
 }
 
 export const GET = observed("/api/v1/signing-key", handleGET);
+
+// Every other method: a JSON 405 with an Allow header.
+const otherMethod = methodNotAllowed("GET");
+export { otherMethod as POST, otherMethod as PUT, otherMethod as PATCH, otherMethod as DELETE };

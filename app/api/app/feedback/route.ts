@@ -29,7 +29,11 @@ async function handlePOST(req: Request) {
   try {
     const use = await countUse(visitorHash(req), "feedback");
     if (use.mine > PER_VISITOR_PER_DAY) return NextResponse.json({ error: "Thank you for all the notes today. Please send more tomorrow." }, { status: 429 });
-    const [known] = await query<{ n: number }>(`select count(*)::int as n from public.org where ein = $1`, [ein]);
+    // A group with a page is in the master file rows or among the groups the IRS has cancelled.
+    const [known] = await query<{ n: number }>(
+      `select ((select count(*) from public.org where ein = $1) + (select count(*) from public.cancelled_group where ein = $1))::int as n`,
+      [ein],
+    );
     if (!known?.n) return NextResponse.json({ error: "That EIN is not among the groups loaded. Please check the digits." }, { status: 404 });
     await query(`insert into public.feedback (ein, kind, message) values ($1, $2, $3)`, [ein, p.data.kind, p.data.message?.trim() || null]);
     return NextResponse.json({ ok: true, message: "Thank you. We check it against the next monthly IRS files and update the page." });

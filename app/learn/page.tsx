@@ -138,9 +138,13 @@ export default function LearnPage() {
           2026-5). The yearly e-Postcard is free.
         </p>
         <p>
-          A group that could have filed the e-Postcard or Form 990-EZ, and applies within 15 months of the later of its
-          revocation letter or its appearance on the revocation list, can ask for its status to be restored back to the date it
-          was cancelled (Revenue Procedure 2014-11). The IRS pages and forms decide the details.{" "}
+          Revenue Procedure 2014-11 gives four ways back. Inside 15 months of the later of the revocation letter and the day
+          the IRS posted the cancellation, a group that could have filed the e-Postcard or Form 990-EZ in each missed year, on
+          its first cancellation, gets its status back to the cancellation date with no written reason (section 4), and other
+          groups give a reason for at least one missed year (section 5). After 15 months, backdating takes a reason for all
+          three years (section 6). At any time, a group can apply with no reason given, and its status then starts on the day
+          the application is sent (section 7). The page of a cancelled group shows the last day of its 15 months. The IRS
+          pages and forms decide the details.{" "}
           <a href="https://www.irs.gov/charities-non-profits/charitable-organizations/automatic-revocation-how-to-have-your-tax-exempt-status-reinstated">IRS: how to have status reinstated</a>
         </p>
         </div>
@@ -162,6 +166,27 @@ export default function LearnPage() {
         <p>
           We start from the month the IRS recognised the group and its accounting year, and count the first three due dates
           from there. About half of the cancelled groups in our Georgia data were in this case.
+        </p>
+        <h3>A group the IRS reinstated</h3>
+        <p>
+          After a reinstatement, the count of three years starts again with the tax year in which the IRS approved it (Revenue
+          Procedure 2014-11, section 9.01). We take the later of the reinstatement date on the revocation list and the approval
+          month in the master file, and count three due dates from the first tax year that ends in or after that month. Once a
+          form for that year or a later one is on record, the group is counted from its forms again. The API calls these three
+          cases rules A, B and R.
+        </p>
+        <h3>A record to check</h3>
+        <p>
+          Three kinds of record get no date from us, because the IRS files do not settle them: a third due date that passed
+          more than a year before the IRS file date on a group the master file still lists; a cancellation on the revocation
+          list with nothing after it, on a group the master file still lists; and a group with no form and no approval month
+          on file. Each of these pages says which kind it is and starts with the IRS search.
+        </p>
+        <h3>A group the IRS has cancelled</h3>
+        <p>
+          A group reads as cancelled only when it is on the revocation list with no reinstatement and has left the master
+          file, which holds only exempt groups. We load every such group the IRS posted in the last three years, from any
+          state, with the day it was cancelled, the day the IRS posted it, and the last day of its 15 months.
         </p>
         <h3>What File by means</h3>
         <p>
