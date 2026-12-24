@@ -4,6 +4,12 @@ What outside audits and our own tests found on the live site, what changed, and 
 
 An outside audit here means a strict review of the production site by a reviewer with no part in building it, who opens real cards, compares them with the IRS files and writes down every defect.
 
+## December 24, 2026: the live tests, again
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| With two full test suites on the live site at once, a search for a group's exact name came back empty. The word search had found the group; the close-spelling search after it reached its 2.5 second limit, and the reply dropped both. | A search that reaches its limit in the second step answers with the groups the first step found. | [`tests/unit/search-limit.test.ts`](../tests/unit/search-limit.test.ts). |
+
 ## December 24, 2026: audit 17
 
 | Found | Changed | Guarded by |

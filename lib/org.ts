@@ -131,12 +131,25 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
   const inState = await findOrgs(typed.rest, limit, typed.state);
   const byWord = inState.filter((h) => h.matched !== "close");
   // A page already full of that state's groups needs no second search.
-  const rest = byWord.length >= limit ? [] : await findOrgs(raw, limit, null);
+  const rest = byWord.length >= limit ? [] : await orKeep([], findOrgs(raw, limit, null), inState.length > 0);
   const seen = new Set<number>();
   return [...byWord, ...rest.filter((h) => h.matched !== "close"), ...inState, ...rest]
     .filter((h) => !seen.has(h.ein) && Boolean(seen.add(h.ein)))
     .slice(0, limit)
     .map(withShownName);
+}
+
+/**
+ * The slower search adds to hits already in hand, so when Postgres stops it at the time limit (57014) those hits are the
+ * answer. With nothing in hand the error goes on, and the visitor is asked to add a word.
+ */
+async function orKeep(have: SearchHit[], more: Promise<SearchHit[]>, enough = have.length > 0): Promise<SearchHit[]> {
+  try {
+    return await more;
+  } catch (e) {
+    if (enough && (e as { code?: string })?.code === "57014") return have;
+    throw e;
+  }
 }
 
 async function findOrgs(raw: string, limit: number, state: string | null): Promise<SearchHit[]> {
@@ -175,7 +188,7 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
     [norm, limit, st, words, typed],
   );
   if (byWords.length >= limit) return byWords;
-  return query<SearchHit>(
+  return orKeep(byWords, query<SearchHit>(
     `with q as (select public.ts_unaccent(lower($1)) as t,
                        public.ts_unaccent(lower($5)) as typed,
                        case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
@@ -191,7 +204,7 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
               o.missing desc
      limit $2`,
     [norm, limit, st, words, typed],
-  );
+  ));
 }
 
 export async function releaseInfo(): Promise<{ as_of: string; counts: Record<string, number> } | null> {
