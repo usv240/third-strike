@@ -177,12 +177,15 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
               ) : null}
               {cancelled ? null : (
                 <li>
-                  Los campos leídos del{" "}
-                  <a href={masterFileUrl(org.state)} hrefLang="en">archivo maestro del IRS{org.state ? ` de ${org.state}` : ""}</a> (en inglés):{" "}
+                  El formulario que presenta el grupo, el mes en que el IRS lo aprobó y su último año registrado salen del{" "}
+                  <a href={masterFileUrl(org.state)} hrefLang="en">archivo maestro del IRS{org.state ? ` de ${org.state}` : ""}</a> (en inglés).
+                  <details className="trace mt-2">
+                  <summary>Los campos exactos del IRS</summary>
                   <span className="tnum">
                     TAX_PERIOD {org.latest_period ?? SOURCES_ES.blank}, FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, RULING{" "}
                     {org.ruling_ym ?? SOURCES_ES.blank}
                   </span>.
+                  </details>
                 </li>
               )}
               <li>

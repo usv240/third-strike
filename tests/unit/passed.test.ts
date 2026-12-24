@@ -24,7 +24,7 @@ describe("a due date that passed after the IRS file date", () => {
     expect(cells.filter((c) => c.kind === "due")).toHaveLength(1);
   });
   it("gives a Form 990 filer the six more months that Form 8868 allows", () => {
-    expect(cardCopy({ ...CLEAR, filing_req: 1 }, DEC20).note).toMatch(/With Form 8868 filed by then, the group has until June 15, 2027\. If not, filing it now keeps the record clear\.$/);
+    expect(cardCopy({ ...CLEAR, filing_req: 1 }, DEC20).note).toMatch(/With Form 8868, the request for more time, filed by then, the group has until June 15, 2027\. If not, filing it now keeps the record clear\.$/);
   });
   it("waits for the last day to file, which a weekend or holiday moves", () => {
     expect(passedSinceFile(CLEAR, new Date("2026-12-15T17:00:00Z"))).toEqual([]);

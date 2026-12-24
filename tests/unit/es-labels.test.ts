@@ -80,12 +80,12 @@ describe("the Spanish year strip", () => {
   });
   it("says so when a last day moves off a federal holiday", () => {
     expect(timelineEs(timeline(HOLIDAY, BEFORE), HOLIDAY).at(-1)!.detail).toBe(
-      "Vence el 15 de febrero de 2027, que es día feriado federal, así que el último día para presentar es el martes 16 de febrero de 2027.",
+      "Vence el 15 de febrero de 2027, que es día feriado federal, así que el último día para presentar es el martes 16 de febrero de 2027. De octubre de 2025 a septiembre de 2026.",
     );
   });
   it("names a date that passed after the IRS file date", () => {
     const passed = timelineEs(timeline(PASSED, DEC20), PASSED).find((c) => c.kind === "passed");
-    expect(passed?.detail).toBe("Vencía el 15 de diciembre de 2026, después del archivo del IRS del 8 de diciembre de 2026. Si se presentó, un archivo posterior del IRS lo mostrará.");
+    expect(passed?.detail).toBe("Vencía el 15 de diciembre de 2026, después del archivo del IRS del 8 de diciembre de 2026. Si se presentó, un archivo posterior del IRS lo mostrará. De agosto de 2025 a julio de 2026.");
   });
   it("starts a reinstated group's row at the new count", () => {
     expect(timelineEs(timeline(RESTORED, BEFORE), RESTORED).map((c) => c.label)).toEqual(["Vence", "Próximo", "Próximo"]);

@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { query, queryLong } from "./db";
 import { SAMPLE_EIN } from "./format";
 import { clearlySchool, countyCandidate, mergeDistrict, schoolKind } from "./school-group";
+import { shownName } from "./shown-name";
 
 // "For school districts": every school parent group and booster in the ZIP codes a district serves, gathered from the
 // IRS file so the office starts from a full list instead of a blank spreadsheet. The office then confirms each match.
@@ -22,7 +23,7 @@ export type DistrictRow = { name: string; city: string; zip: string; ein: string
 export type DistrictResult = { groups: DistrictRow[]; total: number; perZip: Record<string, number> };
 
 /** A row as a source hands it over, before its kind and its tick are worked out. */
-type SourceRow = { name: string; city: string; zip: string; ein: string; ntee: string | null; state: string };
+type SourceRow = { name: string; city: string; zip: string; ein: string; ntee: string | null; state: string; legal?: string };
 /**
  * One place district rows come from. `counts` is the number of groups per ZIP code with no cap; `rows` is the groups
  * themselves in ZIP code then name order, at most MAX_GROUPS. A second table is a second Source in SOURCES below: its
@@ -83,7 +84,7 @@ const fromOrg: Source = {
     ),
   rows: (zips) =>
     query<SourceRow>(
-      `select display_name name, coalesce(initcap(lower(city)), '') city, zip5 zip, lpad(ein::text, 9, '0') ein, ntee, state
+      `select display_name name, name legal, coalesce(initcap(lower(city)), '') city, zip5 zip, lpad(ein::text, 9, '0') ein, ntee, state
            from public.org
           where ${ORG_WHERE}
           order by zip5, display_name
@@ -106,7 +107,7 @@ const fromCancelled: Source = {
     ),
   rows: (zips) =>
     query<SourceRow>(
-      `select display_name name, coalesce(initcap(lower(city)), '') city, zip5 zip, lpad(ein::text, 9, '0') ein, null::text ntee, state
+      `select display_name name, name legal, coalesce(initcap(lower(city)), '') city, zip5 zip, lpad(ein::text, 9, '0') ein, null::text ntee, state
            from public.cancelled_group
           where ${CANCELLED_WHERE}
           order by zip5, display_name
@@ -124,7 +125,7 @@ export function districtGroups(zips: string[]): Promise<DistrictResult> {
       const lists: SourceRow[][] = [];
       for (const source of SOURCES) {
         counts.push(await source.counts(zips));
-        lists.push(await source.rows(zips));
+        lists.push((await source.rows(zips)).map(({ legal, ...r }) => ({ ...r, name: shownName(r.name, legal ?? r.name) })));
       }
       const { rows, perZip, total } = mergeDistrict(counts, lists, MAX_GROUPS);
       // "Bartow Education Foundation": whether "Bartow" is a county is answered by the IRS file itself, by asking

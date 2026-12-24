@@ -65,16 +65,17 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
 
   const two = org.status === "two" || org.status === "two_recent";
   // The peer line names the day to file by, so it shows only while that day is on the card.
-  const peer = two && org.file_by ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
+  // The two tests measured e-Postcard and Form 990 or 990-EZ filers, so a private foundation gets no comparison.
+  const peer = two && org.file_by && org.pf_filing_req !== 1 ? PEERS[peerKey(org.filing_req, org.ruling_ym, org.as_of)] : null;
   const cancelled = cancelledGroup(org);
   const since = approvalMonth(org);
   // What the dates are counted from, in one sentence, for the kind of record this is.
   const basis = org.status === "not_required" ? "The IRS filing code shows no yearly form of the group's own."
     : org.status === "unclear" && recordKind(org) === "lists_disagree" ? "The two IRS lists disagree about this group, so no dates are worked out until they agree."
     : org.status === "unclear" && recordKind(org) === "no_date" ? "The file holds no yearly form and no approval month for this group, so there is no date to count from."
-    : org.rule === "R" ? "The IRS restored the group's status, so the dates count from the tax year of that approval (Rule R)."
-    : org.latest_period ? `The latest yearly form on record is for the period ending ${String(org.latest_period).slice(4)}/${String(org.latest_period).slice(0, 4)}, and the dates count from it (Rule A).`
-    : `No yearly form is on record yet, so the dates count from the IRS approval month${since ? `, ${since}` : ""} (Rule B).`;
+    : org.rule === "R" ? "The IRS restored the group's status, so the dates count from the tax year of that approval."
+    : org.latest_period ? `The latest yearly form on record is for the period ending ${String(org.latest_period).slice(4)}/${String(org.latest_period).slice(0, 4)}, and the dates count from it.`
+    : `No yearly form is on record yet, so the dates count from the IRS approval month${since ? `, ${since}` : ""}.`;
   const icsHref = org.file_by ? `/feeds/org/${slugFor(org.ein)}.ics` : null;
   // The second opinion weighs "file now" against "check first", so it shows while a day to file by is still ahead.
   const debatable = ["one", "two", "two_recent"].includes(org.status) && Boolean(org.file_by);
@@ -193,7 +194,10 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
               ) : (
                 <>
                   <li>
-                    The fields read from the <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a>:{" "}
+                    Which form the group files, when the IRS approved it and its latest year on record come from the{" "}
+                    <a href={masterFileUrl(org.state)}>IRS master file{org.state ? ` for ${org.state}` : ""}</a>.
+                    <details className="trace mt-2">
+                    <summary>The exact IRS fields</summary>
                     <span className="tnum">
                       FILING_REQ_CD {String(org.filing_req ?? 0).padStart(2, "0")}, PF_FILING_REQ_CD {org.pf_filing_req ?? 0}
                       {org.acct_pd ? `, ACCT_PD ${String(org.acct_pd).padStart(2, "0")}` : ""}, {org.ruling_ym ? `RULING ${org.ruling_ym}` : "RULING with no usable month"}
@@ -201,6 +205,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
                     {org.latest_period
                       ? <>Latest tax period on record: <span className="tnum">{org.latest_period}</span>, the newer of TAX_PERIOD in the master file and the period on the e-Postcard list.</>
                       : "No tax period is on record, in the master file or on the e-Postcard list."}
+                    </details>
                   </li>
                   <li>
                     The <a href="https://apps.irs.gov/pub/epostcard/data-download-epostcard.zip">e-Postcard list</a> adds any newer 990-N period, and the{" "}

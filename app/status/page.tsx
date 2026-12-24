@@ -14,7 +14,7 @@ import { LIVE_SITE, PREVIEW_SITE, ownSummary, summaryOf } from "@/lib/release-su
 import { coverage, coverageLine } from "@/lib/coverage";
 import { latestAwsWatch } from "@/lib/irs-watch-aws";
 import { guardNow, type GuardNow } from "@/lib/tamper";
-import { PER_RUN } from "@/content/cost";
+import { KMS_MONTH_USD, PER_RUN } from "@/content/cost";
 import { budgetLeft, health, SLO, VITAL_GOOD, type Health } from "@/lib/service-health";
 import { alarmStates, amplifyDay, type AlarmState, type AmplifyDay } from "@/lib/aws-metrics";
 import LOAD_JSON from "@/content/load-test.json";
@@ -104,6 +104,10 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
   );
 }
 
+/** A reading still being worked out leaves its row waiting instead of holding the page. */
+const within = <T,>(ms: number, p: Promise<T | null>): Promise<T | null> =>
+  Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
+
 type Follow = { as_of: string; finished_at: string | null; groups: number; kept: number; removed: number; added: number; notes: number; failed: number };
 
 async function lastFollow(): Promise<Follow | null> {
@@ -192,7 +196,7 @@ export default async function StatusPage() {
   const onPreview = host.startsWith("preview-");
   const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms, mine, theirs] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
-    health(), amplifyDay(), alarmStates(), ownSummary().catch(() => null), summaryOf(onPreview ? LIVE_SITE : PREVIEW_SITE),
+    health(), amplifyDay(), alarmStates(), within(4000, ownSummary()), summaryOf(onPreview ? LIVE_SITE : PREVIEW_SITE),
   ]);
   // The build that is waiting is always preview's; the one visitors see is always the live site's.
   const nextBuild = onPreview ? mine : theirs;
@@ -321,7 +325,7 @@ export default async function StatusPage() {
               </>
             ) : null}
             <Row
-              label="Amazon Bedrock this month"
+              label="Amazon Bedrock this month, live"
               value={`$${l.aiMonthUsd.toFixed(l.aiMonthUsd < 1 ? 4 : 2)}`}
               note={<>Calls made by this copy of the site. One second opinion costs {PER_RUN}. <Link href="/stack#cost">The whole build&rsquo;s spend</Link> is on the Stack page.</>}
             />
@@ -420,12 +424,13 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
               value={pctOf(h.fast30, h.total30)}
               note={`Target ${Math.round(SLO.fastShare * 100)}%. Timed on the server, from the request arriving to the reply leaving.`}
             />
-            <Row label="API requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included; the load test below is left out.` : undefined} />
+            <Row label="Requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included. The load test below and the small speed reports browsers send are left out.` : undefined} />
           </dl>
           <p className="t-small mt-4 measure">
             On December 23, 2026 an outside audit found three inputs that returned a server error, 23 requests in all: a district
             lookup for five Georgia ZIP codes, a search with no letters in it and a key request with a malformed header. Each
-            now gets a plain answer and has a test, and the 23 errors stay in the count above.
+            now gets a plain answer and has a test. Two more came on December 24: a district lookup that ran past its time limit
+            beside our tests, and the first reading of the release summary. Both causes are fixed, and all 25 stay in the count.
           </p>
           <div className="table-scroll mt-6">
             <table className="table tnum">
@@ -455,7 +460,8 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
       {amp && <AmplifyBlock d={amp} />}
       {alarms && alarms.length > 0 && <AlarmBlock alarms={alarms} />}
         <CostBlock />
-      <h3 className="font-black mt-8">Real visitors&rsquo; pages<InfoButton id="status.vitals" /></h3>
+      <h3 className="font-black mt-8">Page speed in the browser<InfoButton id="status.vitals" /></h3>
+      <p className="t-small measure mt-2">Our own browser tests were counted here until December 24, 2026. They are left out since then, so over the next 30 days the figures become visitors only.</p>
       <dl data-ui>
         {(["LCP", "INP", "CLS"] as const).map((name) => (
           <Row
@@ -548,7 +554,8 @@ function CostBlock() {
       <dl data-ui className="mt-4">
         <Row label="Hosting, server code and firewall" value="$0" note={`${c.hosting_plan}: pages, the edge cache, server code, logs and the managed firewall.`} />
         <Row label="Database compute" value={`${c.bcu_hours} of ${c.bcu_free} BCU-hours`} note={`Included in the free plan, across both environments. At this month's pace the whole month uses about ${c.bcu_month_pace}; the database rests when nobody is using the site.`} />
-        <Row label="Amazon Bedrock" value={`$${c.bedrock_usd.toFixed(c.bedrock_usd < 1 ? 4 : 2)}`} note={`${c.bedrock_calls.toLocaleString()} calls on production this month, priced from the tokens each one reported.`} />
+        <Row label="Amazon Bedrock at the last reading" value={`$${c.bedrock_usd.toFixed(c.bedrock_usd < 1 ? 4 : 2)}`} note={`${c.bedrock_calls.toLocaleString()} calls on production this month, priced from the tokens each one reported. The live total is under Second opinion above.`} />
+        <Row label="AWS KMS, SNS, Lambda and CloudWatch" value={`About $${KMS_MONTH_USD.toFixed(2)} a month`} note="The card-signing key costs $1.00 a month, from December 22, 2026. Reminder emails, the weekly job with its schedules, and the six alarms are inside the AWS free tier at today's use." />
       </dl>
       <p className="t-small muted measure mt-3">Read {longDateTime(c.as_of)} with <code>scripts/cost.mjs</code>.</p>
     </>

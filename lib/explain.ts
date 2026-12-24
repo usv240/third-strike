@@ -69,7 +69,7 @@ export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "
   const [d] = passedSinceFile(o, now);
   if (!d) return null;
   // Form 990, 990-EZ and 990-PF filers can have six more months with Form 8868; the e-Postcard has no extension.
-  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` With Form 8868 filed by then, the group has until ${longDate(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
+  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` With Form 8868, the request for more time, filed by then, the group has until ${longDate(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
   return o.status === "one"
     ? `A second form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing.${more} If not, two years are now missing, and the next form on time keeps the status.`
     : `A form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it.${more} If not, filing it now keeps the record clear.`;
@@ -125,6 +125,16 @@ export function taxYearOfDue(due: string): string {
 }
 
 /**
+ * With one year missing and the next form not open yet, the form to file today is the missing one: the most recent tax
+ * year that has ended. Null once the next form opens, or when a later due date has passed since the IRS file.
+ */
+export function missedFormNow(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "next_due">, now: Date = new Date()): { due: string; taxYear: string } | null {
+  if (o.status !== "one" || !o.next_due || !opensAhead(o, now) || passedSinceFile(o, now).length) return null;
+  const due = addMonthsDay(o.next_due, -12);
+  return { due, taxYear: taxYearOfDue(due) };
+}
+
+/**
  * The answers the IRS e-Postcard asks for, filled in from the IRS record. The tax year is the one the card's date
  * belongs to, the year of the next due date, so the answers and the steps name the same year. The street address, the
  * principal officer and the website are not in the IRS files, so the group adds those. When a due date has passed
@@ -132,6 +142,8 @@ export function taxYearOfDue(due: string): string {
  */
 export type PostcardAnswers = {
   taxYear: string; begins: string; ends: string; opensLater: string | null; passedDue: string | null;
+  /** The due date of the one missing form, when that is the form to file today. */
+  missedDue: string | null;
   rows: { label: string; value: string; copy: boolean }[];
 };
 
@@ -142,17 +154,18 @@ export function postcardAnswers(
   if (o.filing_req !== 2 || !o.next_due) return null;
   if (["revoked", "revoked_window", "not_required"].includes(o.status)) return null;
   const passedDue = passedSinceFile(o, now)[0] ?? null;
-  const due = passedDue ?? o.next_due;
+  const missedDue = missedFormNow(o, now)?.due ?? null;
+  const due = passedDue ?? missedDue ?? o.next_due;
   const endMonth = parseDay(addMonthsDay(due, -5));
   const endY = endMonth.getUTCFullYear(), endM = endMonth.getUTCMonth() + 1;
   const ends = new Date(Date.UTC(endY, endM, 0)).toISOString().slice(0, 10);
   const begins = new Date(Date.UTC(endY - 1, endM, 1)).toISOString().slice(0, 10);
   const ty = taxYear(endY, endM).year;
-  const opensLater = passedDue ? null : opensAhead(o, now);
+  const opensLater = passedDue || missedDue ? null : opensAhead(o, now);
   const place = [o.city, [o.state, o.zip5].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const ein = String(o.ein).padStart(9, "0");
   return {
-    taxYear: ty, begins, ends, opensLater, passedDue,
+    taxYear: ty, begins, ends, opensLater, passedDue, missedDue,
     rows: [
       { label: "EIN", value: `${ein.slice(0, 2)}-${ein.slice(2)}`, copy: true },
       { label: "Tax year", value: ty, copy: false },
@@ -290,7 +303,7 @@ export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = n
         check: checkFirstStep(o),
         opens: opensSentence(o, now),
         note: gone
-          ? `A filing may be on its way: this day passed after the IRS file date.${o.extended_last_day ? ` With Form 8868 filed by then, the last day is ${longDate(o.extended_last_day)}.` : ""}`
+          ? `A filing may be on its way: this day passed after the IRS file date.${o.extended_last_day ? ` With Form 8868, the request for more time, filed by then, the last day is ${longDate(o.extended_last_day)}.` : ""}`
           : ext,
       };
     }
@@ -434,7 +447,7 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
     out.push(`The IRS files show no yearly form for the last two years. The group files ${form}.`);
     if (lastDayPassed(o) && o.cancel_on) {
       out.push(`The third form was due by ${longDate(businessDayOnOrAfter(o.cancel_on))}, after the IRS file date of ${longDate(o.as_of)}, so the file cannot show yet whether it went in. If it did, the group keeps its status and a later IRS file shows it.`);
-      if (o.extended_last_day) out.push(`With Form 8868 filed by that day, the group has until ${longDate(o.extended_last_day)}.`);
+      if (o.extended_last_day) out.push(`With Form 8868, the request for more time, filed by that day, the group has until ${longDate(o.extended_last_day)}.`);
       out.push(`If it did not go in, the IRS treats the status as ended on ${longDate(o.cancel_on)} and posts the change a few months later. The steps below cover both cases.`);
     } else {
       out.push(o.file_by
@@ -447,7 +460,12 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
     }
   } else if (o.status === "one") {
     out.push(`One yearly form is missing. The group files ${form}.`);
-    out.push(o.file_by ? `Filing it now, or the next one by ${longDate(o.file_by)}, keeps everything on track.` : "Filing it now keeps everything on track.");
+    const late = missedFormNow(o, now);
+    out.push(
+      late && o.file_by ? `Filing the missing tax year ${late.taxYear} form now brings the count back to zero. The next form can be filed from ${longDate(opensAhead(o, now))} to ${longDate(o.file_by)}.`
+        : o.file_by ? `Filing it now, or the next one by ${longDate(o.file_by)}, keeps everything on track.`
+          : "Filing it now keeps everything on track.",
+    );
     if (passed) out.push(passed);
   } else if (o.status === "three_pending") {
     out.push("The third due date has passed in the IRS file. The IRS usually posts the cancellation a few months later.");

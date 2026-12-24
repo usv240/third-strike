@@ -9,7 +9,12 @@ export const COST = {
   bedrock_live_usd: 0.05,
   bedrock_live_calls: 120,
   github_actions_usd: 0,
+  /** The card-signing key, $1.00 a month from December 22: two of December's 31 days fall in this range. */
+  kms_usd: 0.06,
 } as const;
+
+/** AWS KMS: one asymmetric signing key, per month. */
+export const KMS_MONTH_USD = 1;
 
 /** One second opinion, in words: the debate-v6 test averaged $0.0012 a run, and live runs log about $0.001. */
 export const PER_RUN = "about $0.001, a tenth of a cent";

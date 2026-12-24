@@ -38,7 +38,7 @@ type Loaded = { groups: string; elsewhere: string; where: string; places: string
 const services = (n: Loaded) => [
   {
     name: "AWS Amplify Hosting",
-    does: "Runs the Next.js 16 site: server-rendered group pages, the search API, the calendar feeds and the second-opinion API. Each group's record is cached for up to an hour, so a new IRS file shows on every card within the hour.",
+    does: "Runs the Next.js 16 site: server-rendered group pages, the search API, the calendar feeds and the second-opinion API. Each group's record is cached for up to an hour, so a new release shows on every card within an hour of being loaded.",
     why: "One command deploys the site and its backend together, with a preview copy for testing and a production copy for visitors.",
     see: [{ href: "/org/sample", label: "A group page" }, { href: "/check", label: "Search" }],
   },
@@ -216,8 +216,9 @@ export default async function StackPage() {
               <tr><th scope="row">AWS Amplify hosting, compute and managed Postgres, on the free plan</th><td>${COST.amplify_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">Amazon Bedrock: five full {EVAL.groups}-case test runs (version 5 with 69 cases run twice, version 6 after a 10-case trial)</th><td>${COST.bedrock_tests_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">Amazon Bedrock: {COST.bedrock_live_calls} live calls on production and preview</th><td>${COST.bedrock_live_usd.toFixed(2)}</td></tr>
+              <tr><th scope="row">AWS KMS signing key: two days of its $1.00 a month</th><td>${COST.kms_usd.toFixed(2)}</td></tr>
               <tr><th scope="row">GitHub Actions, public repository</th><td>${COST.github_actions_usd.toFixed(2)}</td></tr>
-              <tr><th scope="row">Total</th><td>${(COST.amplify_usd + COST.bedrock_tests_usd + COST.bedrock_live_usd + COST.github_actions_usd).toFixed(2)}</td></tr>
+              <tr><th scope="row">Total</th><td>${(COST.amplify_usd + COST.bedrock_tests_usd + COST.bedrock_live_usd + COST.kms_usd + COST.github_actions_usd).toFixed(2)}</td></tr>
             </tbody>
           </table>
         </div>
@@ -225,7 +226,8 @@ export default async function StackPage() {
           <strong>A normal month.</strong> $0.00 for Amplify on the free plan. On Bedrock, 30 new second opinions a day comes to
           about $1 a month, since each answer is stored and a repeat visit costs nothing. From December 22, the AWS KMS signing key
           costs $1.00 a month, plus $0.15 for every 10,000 signatures. The weekly Lambda run (about 4 seconds, or 90 when it
-          rebuilds every state) and its four schedules a month sit inside the AWS free tier.
+          rebuilds every state) and its four schedules a month sit inside the AWS free tier, and so do the reminder
+          emails from Amazon SNS and the six CloudWatch alarms at today&apos;s use.
         </p>
         <p className="t-small muted">Bedrock figures are summed from the tokens the site logs for every call.</p>
       </ReadSection>

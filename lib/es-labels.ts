@@ -42,17 +42,21 @@ export function timelineEs(cells: Cell[], o: Pick<OrgLike, "cancel_on" | "file_b
     if (c.kind === "filed" || n < 0 || !o.cancel_on) return { ...base, detail: "Es el formulario más reciente que muestra el archivo del IRS." };
     const due = addMonthsDay(o.cancel_on, -12 * (2 - n));
     const day = longDateEs(due);
-    if (c.kind === "missing") return { ...base, detail: `Vencía el ${day}.` };
+    // A tax year that is not the calendar year is named by its months, as the English strip does.
+    const end = parseDay(addMonthsDay(due, -5));
+    const month = (d: Date) => d.toLocaleDateString("es-US", { timeZone: "UTC", month: "long", year: "numeric" });
+    const span = end.getUTCMonth() === 11 ? "" : ` De ${month(new Date(Date.UTC(end.getUTCFullYear() - 1, end.getUTCMonth() + 1, 1)))} a ${month(end)}.`;
+    if (c.kind === "missing") return { ...base, detail: `Vencía el ${day}.${span}` };
     if (c.kind === "passed") {
-      return { ...base, detail: `Vencía el ${day}, después del archivo del IRS del ${longDateEs(o.as_of)}. Si se presentó, un archivo posterior del IRS lo mostrará.` };
+      return { ...base, detail: `Vencía el ${day}, después del archivo del IRS del ${longDateEs(o.as_of)}. Si se presentó, un archivo posterior del IRS lo mostrará.${span}` };
     }
     // A due date on a weekend or a federal holiday moves to the next business day, the date the card shows.
     const moved = (c.kind === "due" || c.kind === "last") && o.file_by && o.file_by > due && parseDay(o.file_by).getTime() - parseDay(due).getTime() <= 4 * 86400000;
     if (moved && o.file_by) {
       const why = holidayName(due) ? "que es día feriado federal" : `que cae en ${weekdayEs(due)}`;
-      return { ...base, detail: `Vence el ${day}, ${why}, así que el último día para presentar es el ${weekdayEs(o.file_by)} ${longDateEs(o.file_by)}.` };
+      return { ...base, detail: `Vence el ${day}, ${why}, así que el último día para presentar es el ${weekdayEs(o.file_by)} ${longDateEs(o.file_by)}.${span}` };
     }
-    return { ...base, detail: `Vence el ${day}.` };
+    return { ...base, detail: `Vence el ${day}.${span}` };
   });
 }
 

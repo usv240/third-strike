@@ -4,6 +4,19 @@ What outside audits and our own tests found on the live site, what changed, and 
 
 An outside audit here means a strict review of the production site by a reviewer with no part in building it, who opens real cards, compares them with the IRS files and writes down every defect.
 
+## December 24, 2026: audit 17
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| A state typed after a name ("band boosters georgia") was read as part of the name, so groups in that state came late or not at all. | Search reads a state at the end, by name or code, and lists that state's groups first. Codes that are also words ("ms", "in", "ok") count in capitals or after a comma. | [`tests/unit/states.test.ts`](../tests/unit/states.test.ts) and a browser test in [`tests/e2e/site.spec.ts`](../tests/e2e/site.spec.ts). |
+| With one year missing, the only filing step could be a form that had not opened yet. | The steps and the e-Postcard answers name the missing tax year, which can be filed today, then the day the next form opens. English and Spanish. | [`tests/unit/postcard.test.ts`](../tests/unit/postcard.test.ts). |
+| Some chapters were listed under a single word or a place ("Trailside", "California"). | The parent's name leads and the chapter follows in brackets: "Alaska PTA (Trailside)". | [`tests/unit/states.test.ts`](../tests/unit/states.test.ts). |
+| A private foundation (Form 990-PF) was compared with e-Postcard filers. | The comparison shows for the two kinds of filer the tests measured. | The condition beside `PEERS` in [`app/org/[ein]/page.tsx`](../app/org/%5Bein%5D/page.tsx). |
+| The 30-day reliability target counted the small speed reports browsers send, and the speed figures counted our own test browsers. | Speed reports are left out of the target, and automated browsers send none. /status says both. | [`lib/service-health.ts`](../lib/service-health.ts), [`components/shell/WebVitals.tsx`](../components/shell/WebVitals.tsx). |
+| Running cost left out the card-signing key, and /status showed two Bedrock totals with no word on why they differ. | A row for KMS, SNS, Lambda and CloudWatch, and each Bedrock total says whether it is live or a reading. | [`content/cost.ts`](../content/cost.ts), one source for /status and /stack. |
+| Wording: 613 groups "one form from cancellation" on the tour, one subtraction off by one, 26 groups described two ways, "ends" on a date that had passed, tax years unnamed in Spanish. | Each sentence now says what the data says, and the subtraction is worked out from its two figures. | [`tests/unit/es-labels.test.ts`](../tests/unit/es-labels.test.ts) for the Spanish strip. |
+| IRS field names and rule letters sat in the main text of a group page, and Form 8868 was named without saying what it is. | The fields fold under "The exact IRS fields", and Form 8868 reads "the request for more time". | [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts). |
+
 ## December 24, 2026: our live browser tests
 
 | Found | Changed | Guarded by |

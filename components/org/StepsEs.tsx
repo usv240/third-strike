@@ -2,9 +2,9 @@ import Link from "next/link";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { REAPPLY_FEE } from "@/content/fees";
 import { businessDayOnOrAfter } from "@/lib/date-rule";
-import { cancelledGroup, extensionAhead, lastDayPassed, opensAhead, reapply, recordKind, taxYearOfDue, type OrgLike } from "@/lib/explain";
+import { cancelledGroup, extensionAhead, lastDayPassed, missedFormNow, opensAhead, reapply, recordKind, taxYearOfDue, type OrgLike } from "@/lib/explain";
 import { checkFirstStepEs, longDateEs, opensSentenceEs } from "@/lib/explain-es";
-import { SAMPLE_EIN } from "@/lib/format";
+import { SAMPLE_EIN, todayET } from "@/lib/format";
 
 // The IRS page in Spanish where one exists (checked December 2026); the e-Postcard and Form 990 pages are in English.
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
@@ -47,6 +47,8 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
   const check = first ? <li><strong>Verifique primero:</strong> {first}</li> : null;
   const opens = cancelled || gone ? null : opensSentenceEs(org);
   const from = !opens ? null : opensAhead(org);
+  // One year missing: until the next form opens, the missing one is the form to file.
+  const late = missedFormNow(org);
   const kind = org.status === "unclear" ? recordKind(org) : null;
   return (
     <section aria-labelledby="todo-h" className="mt-16">
@@ -111,7 +113,7 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
             </li>
           ) : null}
           <li>
-            {org.extended_last_day ? "Si ninguno de los dos se presentó" : "Si no se presentó"}, la exención termina el{" "}
+            {org.extended_last_day ? "Si ninguno de los dos se presentó" : "Si no se presentó"}, la exención {org.cancel_on && org.cancel_on < todayET() ? "terminó" : "termina"} el{" "}
             <span className="tnum">{longDateEs(org.cancel_on)}</span> y el IRS publica el cambio unos meses después. Para restablecerla, se vuelve a solicitar:
           </li>
           {applyAgain}
@@ -188,7 +190,13 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
           </li>
           <li>Añada el nombre legal y la dirección postal del grupo, el nombre y la dirección de un directivo principal y un sitio web, si lo hay.</li>
           <li>Envíe el formulario y guarde la página de confirmación. El archivo del IRS muestra la presentación en unas semanas.</li>
-          {org.file_by && from ? (
+          {org.file_by && late ? (
+            <li>
+              Presente ahora la e-Postcard del año fiscal {late.taxYear}, que vencía el <strong className="tnum">{longDateEs(late.due)}</strong>. Con ese
+              formulario la cuenta vuelve a cero. El del año fiscal {taxYearOfDue(org.next_due!)} se presenta entre el{" "}
+              <strong className="tnum">{longDateEs(opensAhead(org)!)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>.
+            </li>
+          ) : org.file_by && from ? (
             <li>{opens} Preséntelo entre el <strong className="tnum">{longDateEs(from)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>. Presentar el año más reciente pone la cuenta en cero.</li>
           ) : org.file_by && org.next_due ? (
             <li>Presente la e-Postcard del año fiscal {taxYearOfDue(org.next_due)} a más tardar el <strong className="tnum">{longDateEs(org.file_by)}</strong>. Presentar el año más reciente pone la cuenta en cero.</li>
@@ -200,7 +208,13 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
           <li>Este grupo presenta el {org.pf_filing_req === 1 ? "Formulario 990-PF" : "Formulario 990 o 990-EZ"}. Vea la <a href={FORM990} hrefLang="en">guía del IRS sobre qué formulario presentar</a> (en inglés).</li>
           <li>Presente por vía electrónica con un proveedor autorizado por el IRS. Muchos ofrecen planes de bajo costo para organizaciones pequeñas.</li>
           <li>¿Necesita más tiempo? El Formulario 8868 da seis meses más si se presenta a más tardar en la fecha límite.</li>
-          {org.file_by && from ? (
+          {org.file_by && late ? (
+            <li>
+              Presente ahora el formulario del año fiscal {late.taxYear}, que vencía el <strong className="tnum">{longDateEs(late.due)}</strong>. Con ese
+              formulario la cuenta vuelve a cero. El del año fiscal {taxYearOfDue(org.next_due!)} se presenta entre el{" "}
+              <strong className="tnum">{longDateEs(opensAhead(org)!)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>.
+            </li>
+          ) : org.file_by && from ? (
             <li>{opens} Preséntelo entre el <strong className="tnum">{longDateEs(from)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>, o a más tardar en la fecha de la prórroga si el Formulario 8868 se presentó a tiempo.</li>
           ) : org.file_by ? (
             <li>Preséntelo a más tardar el <strong className="tnum">{longDateEs(org.file_by)}</strong>, o en la fecha de la prórroga si el Formulario 8868 se presentó a tiempo.</li>

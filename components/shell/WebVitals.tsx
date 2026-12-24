@@ -11,6 +11,8 @@ function pageKind(path: string): string {
 }
 
 const report = (m: { name: string; value: number; rating: string }) => {
+  // Our browser tests drive Chrome by script; only people's visits are counted.
+  if (navigator.webdriver) return;
   if (!["TTFB", "FCP", "LCP", "CLS", "INP"].includes(m.name)) return;
   const body = JSON.stringify({
     name: m.name,

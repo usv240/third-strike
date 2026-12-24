@@ -220,7 +220,7 @@ export default function ProofPage() {
 
       <ReadSection id="missed" title="What it caught, and what it missed">
         <p>
-          It caught about three in four of the cancelled groups in Georgia. Of the rest ({fmt(m24.missed)} and {fmt(m25.missed)}),
+          It caught about three in four of the cancelled groups in Georgia. Of the rest ({fmt(STATS.backtest[0].revoked - STATS.backtest[0].caught)} and {fmt(STATS.backtest[1].revoked - STATS.backtest[1].caught)}),
           most were groups with no form on record that our count for new groups did not flag ({fmt(m24.newGroupsUnflagged)} and{" "}
           {fmt(m25.newGroupsUnflagged)}), and groups that joined the IRS file after the snapshot ({fmt(m24.notInFile)} and{" "}
           {fmt(m25.notInFile)}). The new-group strand of the pilot, and the welcome sheet, are aimed at the first of these.
@@ -288,8 +288,8 @@ export default function ProofPage() {
         <p>
           <strong>In Georgia today.</strong> {fmt(STATS.schoolGroups.school.mustFile)} school parent groups and booster clubs file a
           yearly form. {fmt(STATS.schoolGroups.school.behind)} of them ({pct(STATS.schoolGroups.school.behind, STATS.schoolGroups.school.mustFile)}%)
-          have a form missing or have lost their status: {fmt(STATS.schoolGroups.school.one)} with one year missing,{" "}
-          {fmt(STATS.schoolGroups.school.two)} with two, {fmt(STATS.schoolGroups.school.cancelled)} cancelled or past the third
+          have a form missing or a record to check: {fmt(STATS.schoolGroups.school.one)} with one year missing,{" "}
+          {fmt(STATS.schoolGroups.school.two)} with two, {fmt(STATS.schoolGroups.school.cancelled)} past the third
           date, and {fmt(STATS.schoolGroups.school.unclear)} whose IRS record needs a look. Across every kind of group the share is {pct(STATS.schoolGroups.all.behind, STATS.schoolGroups.all.mustFile)}% (
           {fmt(STATS.schoolGroups.all.behind)} of {fmt(STATS.schoolGroups.all.mustFile)}).
           <InfoButton id="proof.school-groups" />
@@ -298,7 +298,7 @@ export default function ProofPage() {
           <strong>Already cancelled.</strong> A further {fmt(STATS.schoolGroups.gone.school)} Georgia school parent groups and
           booster clubs were cancelled in the last three years and have left the IRS list of exempt groups. Each has a page
           here with its cancellation date and the steps back, and {fmt(STATS.schoolGroups.gone.open)} of them were still
-          inside the 15 months for the simpler backdating request on {longDate(STATS.schoolGroups.gone.countedOn)}.
+          inside the 15 months for the simpler request to have the status restored as if it never stopped, on {longDate(STATS.schoolGroups.gone.countedOn)}.
           <InfoButton id="proof.school-gone" />
         </p>
         <p>

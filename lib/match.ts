@@ -2,6 +2,7 @@ import "server-only";
 import { query, queryLong } from "./db";
 import { SAMPLE_EIN, looksLikeEin } from "./format";
 import { GROUPS, ORG_COLS, type Org } from "./org";
+import { withShownName } from "./shown-name";
 import { confidenceFor, normName, wordQuery, type Confidence } from "./match-confidence";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
@@ -96,7 +97,7 @@ export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
     );
     const found = new Map(rows.map((r) => [r.ein, r]));
     eins.forEach((e, i) => {
-      if (e !== null && found.has(e)) out[i] = { input_index: i, match: found.get(e)!, confidence: "exact", candidates: [] };
+      if (e !== null && found.has(e)) out[i] = { input_index: i, match: withShownName(found.get(e)!), confidence: "exact", candidates: [] };
     });
   }
 
@@ -110,7 +111,7 @@ export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
         const hits = await byName(it.name!.slice(0, 120), it.city ?? null, it.state ?? null);
         if (!hits.length) continue;
         const conf = confidenceFor(hits[0], hits[1], it);
-        const strip = ({ score: _s, cityBonus: _b, ...o }: Scored): Org => o;
+        const strip = ({ score: _s, cityBonus: _b, ...o }: Scored): Org => withShownName(o);
         out[i] = {
           input_index: i,
           match: conf === "high" || conf === "medium" ? strip(hits[0]) : null,

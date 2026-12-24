@@ -172,7 +172,7 @@ describe("two years missing with the last day already past (judge audit 16)", ()
   });
   it("adds the day Form 8868 moves it to, for a group that can ask for more time", () => {
     const long = { ...RECENT, filing_req: 1, extended_last_day: "2027-06-15" };
-    expect(cardCopy(long, BEFORE).note).toContain("With Form 8868 filed by then, the last day is June 15, 2027.");
+    expect(cardCopy(long, BEFORE).note).toContain("With Form 8868, the request for more time, filed by then, the last day is June 15, 2027.");
     expect(meaning(long, BEFORE).join(" ")).toContain("the group has until June 15, 2027");
   });
   it("shows the third year as passed since the IRS file on the row of years", () => {

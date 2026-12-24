@@ -25,7 +25,7 @@ export async function health(): Promise<Health | null> {
                 count(*) filter (where status >= 500)::int as errors,
                 count(*) filter (where ms < $1)::int as fast,
                 count(*) filter (where created_at > now() - interval '1 hour')::int as hour
-           from public.request_metric where created_at > now() - interval '30 days'`,
+           from public.request_metric where created_at > now() - interval '30 days' and route <> '/api/app/vitals'`,
         [SLO.fastMs],
       ),
       query<RouteHealth>(

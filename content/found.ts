@@ -5,13 +5,31 @@ export type Found = { title: string; on: string; by: string; found: string; chan
 
 export const FOUND: Found[] = [
   {
+    title: "The step for today was a form still to open",
+    on: "2026-12-24",
+    by: "outside audit",
+    found:
+      "With one year missing, a card's only filing step could be the next form, which opens after its tax year ends. The form that brings the count back to zero, the missing one, can be filed today.",
+    changed:
+      "The steps and the e-Postcard answers now name the missing tax year first, then the day the next form opens, in English and Spanish.",
+    guard: "a unit test that checks the year named before and after the next form opens.",
+  },
+  {
+    title: "A state typed after a name was read as part of the name",
+    on: "2026-12-24",
+    by: "outside audit",
+    found: "\"band boosters georgia\" looked for the word Georgia in the name, so groups in Georgia came late in the list or not at all.",
+    changed: "Search reads a state at the end, by name or by code, and lists that state's groups first.",
+    guard: "unit tests for the reading, and a browser test that runs that search on the live site.",
+  },
+  {
     title: "A search by name slowed once every state was loaded",
     on: "2026-12-24",
     by: "our live browser tests",
     found:
       "Two test runs against the live site saw a name search, a pasted list and a district page run past their time limit while other searches ran beside them. With every state loaded, the close-spelling search folded the name of about 20,000 candidate groups on each request: 0.8 seconds measured.",
     changed:
-      "The folded name is now stored on each row and indexed, so the search, the list matcher and the county lookup read a column. The same search took 0.19 seconds on the full data, and all 137 browser tests pass three at a time.",
+      "The folded name is now stored on each row and indexed, so the search, the list matcher and the county lookup read a column. The same search took 0.19 seconds on the full data, and the browser tests, run three at a time, went from two timeouts to none.",
     guard: "a unit test that fails if a search query folds a stored name again, and the live browser tests that run after every push.",
   },
   {

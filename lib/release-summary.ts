@@ -8,6 +8,7 @@ import { VISIBLE } from "./org";
 import { latestRelease } from "./release";
 import type { ReleaseSummary } from "./release-diff";
 
+const SLOW_MS = 20_000;
 export const LIVE_SITE = "https://third-strike.amplify.app";
 export const PREVIEW_SITE = "https://preview-tdma--third-strike.amplify.app";
 
@@ -21,19 +22,17 @@ export function ownSummary(): Promise<ReleaseSummary | null> {
     async () => {
       const rel = await latestRelease();
       if (!rel) return null;
-      const [[sums], labels, states] = await Promise.all([
-        queryLong<{ groups: number; cancelled: number; org_sum: string; gone_sum: string }>(
+      // One after another, so the reading holds one of the pool's two connections, with room for a first run on a cold cache.
+      const [sums] = await queryLong<{ groups: number; cancelled: number; org_sum: string; gone_sum: string }>(
           `select (select count(*)::int from public.org where ein <> $1) as groups,
                   (select count(*)::int from public.cancelled_group) as cancelled,
                   (select coalesce(sum(('x' || substr(md5(ein::text || ':' || status::text || ':' || missing::text || ':' || coalesce(file_by::text, '') || ':' || coalesce(cancel_on::text, '')), 1, 8))::bit(32)::int::bigint), 0)::text
                      from public.org) as org_sum,
                   (select coalesce(sum(('x' || substr(md5(ein::text || ':' || revoked_on::text || ':' || coalesce(posted_on::text, '')), 1, 8))::bit(32)::int::bigint), 0)::text
                      from public.cancelled_group) as gone_sum`,
-          [SAMPLE_EIN],
-        ),
-        queryLong<{ status: string; n: number }>(`select status::text as status, count(*)::int as n from public.org where ein <> $1 group by 1`, [SAMPLE_EIN]),
-        queryLong<{ state: string; n: number }>(`select coalesce(state::text, $2) as state, count(*)::int as n from public.org where ein <> $1 group by 1`, [SAMPLE_EIN, NO_STATE]),
-      ]);
+          [SAMPLE_EIN], SLOW_MS);
+      const labels = await queryLong<{ status: string; n: number }>(`select status::text as status, count(*)::int as n from public.org where ein <> $1 group by 1`, [SAMPLE_EIN], SLOW_MS);
+      const states = await queryLong<{ state: string; n: number }>(`select coalesce(state::text, $2) as state, count(*)::int as n from public.org where ein <> $1 group by 1`, [SAMPLE_EIN, NO_STATE], SLOW_MS);
       const by_label: Record<string, number> = {};
       for (const r of labels) {
         const label = VISIBLE[r.status] ?? "All good";

@@ -519,3 +519,11 @@ test("the status page says how the next data release stands against the live sit
   await expect(row).toContainText("loaded into the preview site first");
   await expect(row).toContainText(/Preview and live agree|A build is waiting for review|A build is held for a closer look|Loaded into preview first/);
 });
+
+test("a state typed after the name puts that state's groups first", async ({ page }) => {
+  await page.goto("/check/results?q=band%20boosters%20georgia");
+  await expect(page.locator("main")).toContainText("Groups in Georgia come first.");
+  const places = await page.locator(".result-links li .t-small").allInnerTexts();
+  expect(places.length).toBeGreaterThan(5);
+  for (const p of places.slice(0, 5)) expect(p).toContain(", GA");
+});

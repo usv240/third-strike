@@ -376,3 +376,14 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
   each through `ts_unaccent`. A thirteenth migration stores the folded name in a generated column on both tables and
   indexes it; the same plan took 0.19 seconds on preview's full data, and all 137 browser tests passed there three at
   a time (two had timed out before the change).
+
+## December 24: preview-first releases, and audit 17
+
+- A new IRS release now loads on preview first. `/api/app/release-summary` gives each copy's counts and one checksum over every
+  row, `scripts/release-review.ts` compares the two copies, and /status shows the difference as "Next release"
+  ([`RELEASE.md`](RELEASE.md)). [`SECURITY.md`](../SECURITY.md) lists each risk with the test that checks it.
+- The seventeenth outside audit scored the live site 13.0 of 20, with the article and the video still to come, and listed
+  sixteen defects. Each one, the change and its check are in [`found-and-fixed.md`](found-and-fixed.md). The largest: a state
+  typed after a name was read as part of the name, and a card with one year missing asked for a form still to open.
+- Checks on preview: 319 unit tests, 38 pipeline tests, 18 API contract tests, and 141 browser tests passing with 11 skipped by
+  design.

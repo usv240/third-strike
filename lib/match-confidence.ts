@@ -5,6 +5,8 @@
 // 2. Every distinctive word in the typed name (the school, town or team, not words like "high school band
 //    boosters") has to appear in the candidate's IRS names. If one is missing, the row goes to the pick step.
 
+import { STATE_NAME } from "./states";
+
 export type Confidence = "exact" | "high" | "medium" | "low" | "none";
 
 export const normName = (s: string) =>
@@ -57,7 +59,8 @@ export function nameHolds(typed: string, h: Named, city = false): boolean {
   while (i < want.length && have.has(want[i])) i++;
   if (i === want.length) return want.length > 0;
   if (!city || i === 0) return false;
-  const place = new Set([...normName(h.city ?? "").split(" "), (h.state ?? "").toLowerCase()].filter(Boolean));
+  const code = (h.state ?? "").toUpperCase();
+  const place = new Set([...normName(h.city ?? "").split(" "), code.toLowerCase(), ...(STATE_NAME[code] ?? "").toLowerCase().split(" ")].filter(Boolean));
   return want.slice(i).every((w) => place.has(w));
 }
 

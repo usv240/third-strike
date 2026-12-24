@@ -51,7 +51,7 @@ export function opensSentenceEs(o: { next_due: string | null; status?: string },
 export function passedNoteEs(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): string | null {
   const [d] = passedSinceFile(o, now);
   if (!d) return null;
-  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` Si el Formulario 8868 se presentó para entonces, el grupo tiene hasta el ${longDateEs(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
+  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` Si el Formulario 8868, la solicitud de más tiempo, se presentó para entonces, el grupo tiene hasta el ${longDateEs(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
   return o.status === "one"
     ? `Un segundo formulario vencía el ${longDateEs(d)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará y seguirá faltando un año.${more} Si no, ahora faltan dos años, y presentar el próximo formulario a tiempo conserva la exención.`
     : `Un formulario vencía el ${longDateEs(d)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará.${more} Si no, presentarlo ahora mantiene el historial en orden.`;
@@ -109,7 +109,7 @@ export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date =
         check: checkFirstStepEs(o),
         opens: opensSentenceEs(o, now),
         note: gone
-          ? `Puede que haya una presentación en camino: este día pasó después de la fecha del archivo del IRS.${o.extended_last_day ? ` Con el Formulario 8868 presentado para entonces, el último día es el ${longDateEs(o.extended_last_day)}.` : ""}`
+          ? `Puede que haya una presentación en camino: este día pasó después de la fecha del archivo del IRS.${o.extended_last_day ? ` Con el Formulario 8868, la solicitud de más tiempo, presentado para entonces, el último día es el ${longDateEs(o.extended_last_day)}.` : ""}`
           : ext,
       };
     }
@@ -204,7 +204,7 @@ export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
     out.push(`Los archivos del IRS no muestran el formulario anual de los últimos dos años. El grupo presenta ${form}.`);
     if (lastDayPassed(o) && o.cancel_on) {
       out.push(`El tercer formulario vencía el ${longDateEs(businessDayOnOrAfter(o.cancel_on))}, después de la fecha del archivo del IRS (${longDateEs(o.as_of)}), así que el archivo todavía no puede mostrar si se presentó. Si se presentó, el grupo conserva la exención y un archivo posterior del IRS lo mostrará.`);
-      if (o.extended_last_day) out.push(`Con el Formulario 8868 presentado para ese día, el grupo tiene hasta el ${longDateEs(o.extended_last_day)}.`);
+      if (o.extended_last_day) out.push(`Con el Formulario 8868, la solicitud de más tiempo, presentado para ese día, el grupo tiene hasta el ${longDateEs(o.extended_last_day)}.`);
       out.push(`Si no se presentó, el IRS considera que la exención terminó el ${longDateEs(o.cancel_on)} y publica el cambio unos meses después. Los pasos de abajo cubren los dos casos.`);
     } else {
       out.push(o.file_by

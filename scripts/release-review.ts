@@ -16,29 +16,36 @@ async function summary(site: string): Promise<ReleaseSummary> {
   return (await r.json()) as ReleaseSummary;
 }
 
-const [next, live] = await Promise.all([summary(PREVIEW), summary(LIVE)]);
-const diff = releaseDiff(next, live);
-const gates = reviewGates(next, live);
-const held = gates.filter((g) => !g.ok);
+async function main() {
+  const [next, live] = await Promise.all([summary(PREVIEW), summary(LIVE)]);
+  const diff = releaseDiff(next, live);
+  const gates = reviewGates(next, live);
+  const held = gates.filter((g) => !g.ok);
 
-if (process.argv.includes("--json")) {
-  console.log(JSON.stringify({ preview: next, live, diff, gates }, null, 2));
-} else {
-  const n = (x: number) => x.toLocaleString("en-US");
-  console.log(`Preview  IRS files of ${next.as_of}  ${n(next.groups)} groups  ${n(next.cancelled)} cancelled  checksum ${next.checksum}`);
-  console.log(`Live     IRS files of ${live.as_of}  ${n(live.groups)} groups  ${n(live.cancelled)} cancelled  checksum ${live.checksum}`);
-  console.log("");
-  console.log(diff.same ? "Preview and live agree: same files, same counts, same row checksum." : `Difference: ${diffLine(diff)}`);
-  if (!diff.same && diff.movedAtLeast) console.log(`At least ${n(diff.movedAtLeast)} groups change label.`);
-  console.log("");
-  for (const g of gates) console.log(`${g.ok ? "pass" : "HOLD"}  ${g.name}  (${g.detail})`);
-  console.log("");
-  console.log(
-    diff.same
-      ? "Nothing is waiting."
-      : held.length
-        ? "The build stays in preview until each held check is explained."
-        : "Every check passes. Review the difference on the preview site, then load the same files into production (docs/RELEASE.md, step 5).",
-  );
+  if (process.argv.includes("--json")) {
+    console.log(JSON.stringify({ preview: next, live, diff, gates }, null, 2));
+  } else {
+    const n = (x: number) => x.toLocaleString("en-US");
+    console.log(`Preview  IRS files of ${next.as_of}  ${n(next.groups)} groups  ${n(next.cancelled)} cancelled  checksum ${next.checksum}`);
+    console.log(`Live     IRS files of ${live.as_of}  ${n(live.groups)} groups  ${n(live.cancelled)} cancelled  checksum ${live.checksum}`);
+    console.log("");
+    console.log(diff.same ? "Preview and live agree: same files, same counts, same row checksum." : `Difference: ${diffLine(diff)}`);
+    if (!diff.same && diff.movedAtLeast) console.log(`At least ${n(diff.movedAtLeast)} groups change label.`);
+    console.log("");
+    for (const g of gates) console.log(`${g.ok ? "pass" : "HOLD"}  ${g.name}  (${g.detail})`);
+    console.log("");
+    console.log(
+      diff.same
+        ? "Nothing is waiting."
+        : held.length
+          ? "The build stays in preview until each held check is explained."
+          : "Every check passes. Review the difference on the preview site, then load the same files into production (docs/RELEASE.md, step 5).",
+    );
+  }
+  process.exit(held.length && !diff.same ? 1 : 0);
 }
-process.exit(held.length && !diff.same ? 1 : 0);
+
+main().catch((e: Error) => {
+  console.error(e.message);
+  process.exit(2);
+});

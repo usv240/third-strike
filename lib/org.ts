@@ -2,6 +2,8 @@ import "server-only";
 import { unstable_cache } from "next/cache";
 import { query } from "./db";
 import { normName, wordQuery } from "./match-confidence";
+import { withShownName } from "./shown-name";
+import { trailingState } from "./states";
 
 export type VisibleStatus = "All good" | "1 year missing" | "2 years missing" | "Last day passed" | "Check the IRS record" | "Cancelled" | "No yearly form needed";
 
@@ -97,8 +99,8 @@ export const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.s
 export const isCancelled = (o: { status: string }) => o.status === "revoked" || o.status === "revoked_window";
 
 /** One group, cached for up to an hour, so a new data load shows on every card within the hour. */
-export function getOrg(ein: number): Promise<Org | null> {
-  return unstable_cache(
+export async function getOrg(ein: number): Promise<Org | null> {
+  const org = await unstable_cache(
     async () => {
       const rows = await query<Org>(
         `select ${ORG_COLS} from ${GROUPS} o join public.data_release r on r.id = o.release_id where o.ein = $1`,
@@ -109,6 +111,7 @@ export function getOrg(ein: number): Promise<Org | null> {
     ["org", String(ein)],
     { tags: ["release", `org:${ein}`], revalidate: 3600 },
   )();
+  return org && withShownName(org);
 }
 
 export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "state" | "status" | "file_by" | "ruling_ym"> & {
@@ -120,8 +123,23 @@ export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "st
 
 /** Forgiving search: full text first, then trigram similarity on the display name. */
 /** Finds groups by name or EIN. A state, when given, narrows inside the query, so a common name in one state is not
- * crowded out of the first page by the same words elsewhere. */
+ * crowded out of the first page by the same words elsewhere. A state typed at the end of the search ("band boosters
+ * georgia") puts that state's groups first; groups with the state in their own name follow. */
 export async function searchOrgs(raw: string, limit = 12, state: string | null = null): Promise<SearchHit[]> {
+  const typed = state ? null : trailingState(raw.slice(0, 120));
+  if (!typed) return (await findOrgs(raw, limit, state)).map(withShownName);
+  const inState = await findOrgs(typed.rest, limit, typed.state);
+  const byWord = inState.filter((h) => h.matched !== "close");
+  // A page already full of that state's groups needs no second search.
+  const rest = byWord.length >= limit ? [] : await findOrgs(raw, limit, null);
+  const seen = new Set<number>();
+  return [...byWord, ...rest.filter((h) => h.matched !== "close"), ...inState, ...rest]
+    .filter((h) => !seen.has(h.ein) && Boolean(seen.add(h.ein)))
+    .slice(0, limit)
+    .map(withShownName);
+}
+
+async function findOrgs(raw: string, limit: number, state: string | null): Promise<SearchHit[]> {
   const q = raw.trim().slice(0, 120);
   // A term with no letter or digit ("...", "%%") names no group, so it is answered here and never reaches the database.
   if (!/[\p{L}\p{N}]/u.test(q)) return [];

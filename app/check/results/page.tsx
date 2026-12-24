@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { formatEin, slugFor } from "@/lib/format";
+import { STATE_NAME, trailingState } from "@/lib/states";
 import { VISIBLE, searchOrgs, statusClass, type SearchHit } from "@/lib/org";
 
 export const metadata: Metadata = { title: "Search results", robots: { index: false, follow: true } };
@@ -16,6 +17,8 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
   const q = (Array.isArray(raw) ? raw[0] : raw ?? "").trim().slice(0, 120);
   let hits: SearchHit[] = [];
   let broad = false;
+  const typed = trailingState(q);
+  const first = typed ? STATE_NAME[typed.state] : null;
   if (q) {
     try {
       hits = await searchOrgs(q, 20);
@@ -31,7 +34,7 @@ export default async function ResultsPage({ searchParams }: { searchParams: Prom
         {q && hits.length > 0 ? (
           <>
             <p className="t-lead mt-6 measure">
-              {hits.length === 1 ? "One group comes close." : `${hits.length} groups come close.`} Pick yours by its city and state.
+              {hits.length === 1 ? "One group comes close." : `${hits.length} groups come close.`} Pick yours by its city and state.{first && hits.some((h) => h.state === typed?.state) ? ` Groups in ${first} come first.` : ""}
             </p>
             <ul className="result-links mt-8">
               {hits.map((h) => (

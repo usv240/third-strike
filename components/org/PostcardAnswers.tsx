@@ -30,6 +30,9 @@ export function PostcardAnswers({ org }: { org: OrgLike & { ein: number; city: s
           <> This form was due <strong className="tnum">{longDate(a.passedDue)}</strong>, after the IRS file date. If it has gone in, a
           later IRS file shows it; if not, the e-Postcard can still be filed today, and these are its answers.</>
         ) : null}
+        {a.missedDue ? (
+          <> This is the missing form, due <strong className="tnum">{longDate(a.missedDue)}</strong>. It can be filed today.</>
+        ) : null}
         {a.opensLater ? <> The form opens on <strong className="tnum">{longDate(a.opensLater)}</strong>, so keep these for that day.</> : null}
         {org.ein === SAMPLE_EIN ? " This sample group is made up, so these answers are an example." : null}
       </p>

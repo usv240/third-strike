@@ -187,7 +187,7 @@ export default async function TourPage() {
         </p>
         <p>
           Today {fmt(S.school.behind)} of Georgia&rsquo;s {fmt(S.school.mustFile)} school parent groups and booster clubs have a yearly
-          form missing or have lost their status. Each one is a volunteer treasurer who has not been told.
+          form missing or a record to check. Volunteers run most groups like these, and an IRS letter can still go to a past treasurer.
         </p>
         <p>
           <Link href="/proof">See the full track record</Link>

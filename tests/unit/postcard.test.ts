@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { postcardAnswers, type OrgLike } from "@/lib/explain";
+import { missedFormNow, postcardAnswers, type OrgLike } from "@/lib/explain";
 
 const base: OrgLike & { ein: number; city: string | null; state: string | null; zip5: string | null } = {
   ein: 1234567, city: "Smyrna", state: "GA", zip5: "30080",
@@ -28,6 +28,16 @@ describe("postcardAnswers", () => {
     const a = postcardAnswers({ ...base, status: "one", missing: 1, next_due: "2026-05-15", file_by: "2026-05-15", cancel_on: "2027-05-15" }, DEC)!;
     expect(a.taxYear).toBe("2025");
     expect(a.opensLater).toBeNull();
+  });
+  it("fills the missing year for a one-year group while the next form is still closed", () => {
+    const o = { ...base, status: "one", missing: 1, next_due: "2027-05-15", file_by: "2027-05-17", cancel_on: "2028-05-15" };
+    expect(missedFormNow(o, DEC)).toEqual({ due: "2026-05-15", taxYear: "2025" });
+    const a = postcardAnswers(o, DEC)!;
+    expect([a.taxYear, a.missedDue, a.opensLater]).toEqual(["2025", "2026-05-15", null]);
+    // From January 1 the next form can be filed, and the answers move to it.
+    expect(missedFormNow(o, JAN)).toBeNull();
+    expect(postcardAnswers(o, JAN)!.taxYear).toBe("2026");
+    expect(missedFormNow({ ...o, status: "two", missing: 2 }, DEC)).toBeNull();
   });
   it("fills the year whose due date passed since the IRS file date, since that form may still need filing", () => {
     const a = postcardAnswers({ ...base, status: "clear", missing: 0, next_due: "2027-12-15", file_by: "2027-12-15", cancel_on: "2028-12-15" }, new Date("2026-12-20T15:00:00Z"))!;

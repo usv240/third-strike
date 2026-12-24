@@ -2,9 +2,9 @@ import Link from "next/link";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { REAPPLY_FEE } from "@/content/fees";
 import { businessDayOnOrAfter } from "@/lib/date-rule";
-import { SAMPLE_EIN, longDate } from "@/lib/format";
+import { SAMPLE_EIN, longDate, todayET } from "@/lib/format";
 import {
-  cancelledGroup, checkFirstStep, extensionAhead, lastDayPassed, opensAhead, opensSentence, reapply, recordKind, taxYearOfDue, type OrgLike,
+  cancelledGroup, checkFirstStep, extensionAhead, lastDayPassed, missedFormNow, opensAhead, opensSentence, reapply, recordKind, taxYearOfDue, type OrgLike,
 } from "@/lib/explain";
 
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
@@ -36,6 +36,8 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   // Before the next form opens, the last step names the day it opens, so no one tries to file it too early.
   const opens = cancelled || gone ? null : opensSentence(org);
   const from = !opens ? null : opensAhead(org);
+  // One year missing: until the next form opens, the missing one is the form to file.
+  const late = missedFormNow(org);
   const kind = org.status === "unclear" ? recordKind(org) : null;
   return (
     <section aria-labelledby="todo-h" className="mt-16">
@@ -52,7 +54,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
             the status is already restored, and a later IRS file brings that to this page.
           </li>
           <li>
-            Pick the path on the IRS page <a href={REINSTATE}>How to have your tax-exempt status reinstated</a>.{" "}
+            Pick the path on the IRS page <a href={REINSTATE}>How to have your tax-exempt status reinstated</a>. Backdating asks the IRS to treat the group as if its status never stopped.{" "}
             {r.inside
               ? r.again
                 ? "This group is inside the 15 months and has been cancelled before, so its request gives a reason for at least one of the missed years."
@@ -95,7 +97,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
             </li>
           ) : null}
           <li>
-            {org.extended_last_day ? "If neither went in" : "If it did not"}, the status ends on{" "}
+            {org.extended_last_day ? "If neither went in" : "If it did not"}, the status {org.cancel_on && org.cancel_on < todayET() ? "ended" : "ends"} on{" "}
             <span className="tnum">{longDate(org.cancel_on)}</span> and the IRS posts the change a few months later. Applying again restores it:
           </li>
           {applyAgain}
@@ -165,7 +167,13 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
             <span className="no-print"><a href="#pc-h">Your e-Postcard answers</a> below has each one ready to copy.</span></li>
           <li>Add the group&apos;s legal name and mailing address, a principal officer&apos;s name and address, and a website if there is one.</li>
           <li>Submit, then save the confirmation page. The IRS file shows the filing within a few weeks.</li>
-          {org.file_by && from ? (
+          {org.file_by && late ? (
+            <li>
+              File the tax year {late.taxYear} e-Postcard now. It was due <strong className="tnum">{longDate(late.due)}</strong>, and filing it brings the
+              count of missing years back to zero. The tax year {taxYearOfDue(org.next_due!)} form can be filed from{" "}
+              <strong className="tnum">{longDate(opensAhead(org)!)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>.
+            </li>
+          ) : org.file_by && from ? (
             <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
           ) : org.file_by && org.next_due ? (
             <li>File the e-Postcard for tax year {taxYearOfDue(org.next_due)} by <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
@@ -177,7 +185,13 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
           <li>This group files {org.pf_filing_req === 1 ? "Form 990-PF" : "Form 990 or 990-EZ"}. See the IRS <a href={FORM990}>guide to which form to file</a>.</li>
           <li>File electronically through an IRS-approved e-file provider. Many offer low-cost plans for small nonprofits.</li>
           <li>Need more time? Form 8868 gives six more months if it is filed by the due date.<InfoButton id="rule.extension" /></li>
-          {org.file_by && from ? (
+          {org.file_by && late ? (
+            <li>
+              File the tax year {late.taxYear} form now. It was due <strong className="tnum">{longDate(late.due)}</strong>, and filing it brings the
+              count of missing years back to zero. The tax year {taxYearOfDue(org.next_due!)} form can be filed from{" "}
+              <strong className="tnum">{longDate(opensAhead(org)!)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>.
+            </li>
+          ) : org.file_by && from ? (
             <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>, or by the extended date if Form 8868 was filed in time.</li>
           ) : org.file_by ? (
             <li>File by <strong className="tnum">{longDate(org.file_by)}</strong>, or by the extended date if Form 8868 was filed in time.</li>
