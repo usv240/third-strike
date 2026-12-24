@@ -504,3 +504,18 @@ test("postcodes from another country get a line saying what the district tool re
   await page.locator("#district-zips").fill("SW1A 1AA, K1A 0B1");
   await expect(page.locator(".district-form")).toContainText("This tool reads US ZIP codes, five digits each");
 });
+
+test("the status page says how the next data release stands against the live site", async ({ page, request }) => {
+  const r = await request.get("/api/app/release-summary");
+  expect(r.status()).toBe(200);
+  const s = (await r.json()) as { groups: number; checksum: string; by_label: Record<string, number>; by_state: Record<string, number> };
+  expect(s.checksum).toMatch(/^[0-9a-f]{16}$/);
+  // Every group has exactly one label and one state, so both breakdowns add up to the total.
+  const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a + b, 0);
+  expect(sum(s.by_label)).toBe(s.groups);
+  expect(sum(s.by_state)).toBe(s.groups);
+  await page.goto("/status");
+  const row = page.locator(".health-row", { hasText: "Next release" });
+  await expect(row).toContainText("loaded into the preview site first");
+  await expect(row).toContainText(/Preview and live agree|A build is waiting for review|A build is held for a closer look|Loaded into preview first/);
+});

@@ -63,6 +63,34 @@ describe.skipIf(!BASE)("public API", () => {
     }
   });
 
+  it("sends the security headers on pages and on the API, and keeps a group with missing years out of search engines", async () => {
+    for (const p of ["/", "/org/sample", "/status", "/api/v1/openapi.json"]) {
+      const r = await fetch(`${BASE}${p}`, { headers: UA });
+      const h = (k: string) => r.headers.get(k) ?? "";
+      expect(h("strict-transport-security"), p).toMatch(/max-age=\d{7,}/);
+      expect(h("x-content-type-options"), p).toBe("nosniff");
+      expect(h("x-frame-options"), p).toBe("DENY");
+      expect(h("referrer-policy"), p).toBe("strict-origin-when-cross-origin");
+      const csp = h("content-security-policy");
+      for (const rule of ["default-src 'self'", "connect-src 'self'", "frame-ancestors 'none'", "form-action 'self'", "object-src 'none'"]) expect(csp, `${p}: ${rule}`).toContain(rule);
+    }
+    // A real group with a form missing stays out of search engines; the made-up sample is open to them.
+    const real = await (await fetch(`${BASE}/org/581971535`, { headers: UA })).text();
+    expect(real).toMatch(/<meta name="robots" content="noindex, follow"\/?>/);
+    const sample = await (await fetch(`${BASE}/org/sample`, { headers: UA })).text();
+    expect(sample).not.toMatch(/<meta name="robots" content="noindex/);
+  });
+
+  it("turns away an IRS watch report the site's key did not sign", async () => {
+    const report = JSON.stringify({ checked_at: "2026-01-01T00:00:00Z", files: [] });
+    const r = await fetch(`${BASE}/api/app/irs-watch`, {
+      method: "POST",
+      headers: { ...UA, "content-type": "application/json" },
+      body: JSON.stringify({ report, signature: Buffer.from("not a signature").toString("base64") }),
+    });
+    expect(r.status).toBe(401);
+  });
+
   it("matches a list by EIN and by name", async () => {
     const r = await fetch(`${BASE}/api/v1/batch`, {
       method: "POST",

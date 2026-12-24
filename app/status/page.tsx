@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import Link from "next/link";
 import { InfoButton } from "@/components/info/InfoButton";
 import { BuiltWith } from "@/components/shell/BuiltWith";
@@ -8,6 +9,8 @@ import { longDate, longDateTime } from "@/lib/format";
 import { latestLiveRun } from "@/lib/ci";
 import { latestWatch, type NationalRebuild, type Watch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
+import { diffLine, releaseDiff, reviewGates, type ReleaseSummary } from "@/lib/release-diff";
+import { LIVE_SITE, PREVIEW_SITE, ownSummary, summaryOf } from "@/lib/release-summary";
 import { coverage, coverageLine } from "@/lib/coverage";
 import { latestAwsWatch } from "@/lib/irs-watch-aws";
 import { guardNow, type GuardNow } from "@/lib/tamper";
@@ -135,11 +138,65 @@ function nationalLine(files: NonNullable<Watch["national_files"]>, loadedAsOf: s
   );
 }
 
+/**
+ * A new build is loaded into the preview site first. This row compares what preview holds with what the live site
+ * holds: one checksum over every row when they agree, the difference in plain counts when a build is waiting.
+ */
+function NextRelease({ next, live, onPreview }: { next: ReleaseSummary | null; live: ReleaseSummary | null; onPreview: boolean }) {
+  const how = "Each new build is loaded into the preview site first and compared here before it goes live. ";
+  const link = onPreview ? <a href={`${LIVE_SITE}/status`}>The live site&apos;s status</a> : <a href={`${PREVIEW_SITE}/status`}>The preview site</a>;
+  if (!next || !live) {
+    return <Row label="Next release" info="status.next-release" value="Loaded into preview first" note={<>{how}The comparison shows here once both sites have answered. {link}</>} />;
+  }
+  const d = releaseDiff(next, live);
+  if (d.same) {
+    return (
+      <Row
+        label="Next release"
+        info="status.next-release"
+        value="Preview and live agree"
+        note={
+          <>
+            {`${how}Both hold the IRS files of ${longDate(live.as_of)}: ${live.groups.toLocaleString("en-US")} groups, ${live.cancelled.toLocaleString("en-US")} cancelled groups and the same row checksum, `}
+            <span className="tnum">{live.checksum}</span>
+            {", so every group has the same status and dates on both. "}
+            {link}
+          </>
+        }
+      />
+    );
+  }
+  const gates = reviewGates(next, live);
+  const held = gates.filter((g) => !g.ok);
+  return (
+    <Row
+      label="Next release"
+      info="status.next-release"
+      value={held.length ? "A build is held for a closer look" : "A build is waiting for review"}
+      note={
+        <>
+          {`${how}Preview holds a build from the IRS files of ${longDate(next.as_of)}. Against the live site: ${diffLine(d)} `}
+          {d.movedAtLeast ? `At least ${d.movedAtLeast.toLocaleString("en-US")} groups change label. ` : ""}
+          {held.length
+            ? `Held by ${held.length === 1 ? "one check" : `${held.length} checks`}: ${held.map((g) => `${g.name} (${g.detail})`).join("; ")}. `
+            : `All ${gates.length} checks pass; it goes live once this difference is reviewed. `}
+          {link}
+        </>
+      }
+    />
+  );
+}
+
 export default async function StatusPage() {
-  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms] = await Promise.all([
+  const host = (await headers()).get("host") ?? "";
+  const onPreview = host.startsWith("preview-");
+  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms, mine, theirs] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
-    health(), amplifyDay(), alarmStates(),
+    health(), amplifyDay(), alarmStates(), ownSummary().catch(() => null), summaryOf(onPreview ? LIVE_SITE : PREVIEW_SITE),
   ]);
+  // The build that is waiting is always preview's; the one visitors see is always the live site's.
+  const nextBuild = onPreview ? mine : theirs;
+  const liveBuild = onPreview ? theirs : mine;
   // The weekly watch runs on AWS (EventBridge Scheduler and Lambda) and signs its report; the GitHub workflow is the
   // second runner, and the only one that also loads the rebuild into a clean Postgres for the SQL check.
   const onAws = aws && (!gh || aws.watch.checked_at >= gh.checked_at);
@@ -181,6 +238,7 @@ export default async function StatusPage() {
               value={rel ? longDateTime(rel.built_at) : ""}
               note="Loading a new build into the live site is a reviewed step, after the watch below and its checks pass."
             />
+            <NextRelease next={nextBuild} live={liveBuild} onPreview={onPreview} />
             <Row
               label="IRS watch"
               info="status.watch"

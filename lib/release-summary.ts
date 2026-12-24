@@ -1,0 +1,76 @@
+import "server-only";
+import { createHash } from "node:crypto";
+import { unstable_cache } from "next/cache";
+import { NO_STATE } from "./coverage";
+import { queryLong } from "./db";
+import { SAMPLE_EIN } from "./format";
+import { VISIBLE } from "./org";
+import { latestRelease } from "./release";
+import type { ReleaseSummary } from "./release-diff";
+
+export const LIVE_SITE = "https://third-strike.amplify.app";
+export const PREVIEW_SITE = "https://preview-tdma--third-strike.amplify.app";
+
+/**
+ * What this site has loaded, in one small object: the IRS file date, the counts, and a checksum over every row.
+ * The checksum adds up a hash of each group's EIN, status, missing years and dates, so the order of rows does not
+ * matter and two sites with the same value hold the same card for every group. Worked out once per release.
+ */
+export function ownSummary(): Promise<ReleaseSummary | null> {
+  return unstable_cache(
+    async () => {
+      const rel = await latestRelease();
+      if (!rel) return null;
+      const [[sums], labels, states] = await Promise.all([
+        queryLong<{ groups: number; cancelled: number; org_sum: string; gone_sum: string }>(
+          `select (select count(*)::int from public.org where ein <> $1) as groups,
+                  (select count(*)::int from public.cancelled_group) as cancelled,
+                  (select coalesce(sum(('x' || substr(md5(ein::text || ':' || status::text || ':' || missing::text || ':' || coalesce(file_by::text, '') || ':' || coalesce(cancel_on::text, '')), 1, 8))::bit(32)::int::bigint), 0)::text
+                     from public.org) as org_sum,
+                  (select coalesce(sum(('x' || substr(md5(ein::text || ':' || revoked_on::text || ':' || coalesce(posted_on::text, '')), 1, 8))::bit(32)::int::bigint), 0)::text
+                     from public.cancelled_group) as gone_sum`,
+          [SAMPLE_EIN],
+        ),
+        queryLong<{ status: string; n: number }>(`select status::text as status, count(*)::int as n from public.org where ein <> $1 group by 1`, [SAMPLE_EIN]),
+        queryLong<{ state: string; n: number }>(`select coalesce(state::text, $2) as state, count(*)::int as n from public.org where ein <> $1 group by 1`, [SAMPLE_EIN, NO_STATE]),
+      ]);
+      const by_label: Record<string, number> = {};
+      for (const r of labels) {
+        const label = VISIBLE[r.status] ?? "All good";
+        by_label[label] = (by_label[label] ?? 0) + r.n;
+      }
+      return {
+        as_of: rel.as_of,
+        built_at: rel.built_at,
+        groups: sums.groups,
+        cancelled: sums.cancelled,
+        by_label,
+        by_state: Object.fromEntries(states.map((s) => [s.state, s.n])),
+        checksum: createHash("sha256").update(`${rel.as_of}:${sums.org_sum}:${sums.gone_sum}`).digest("hex").slice(0, 16),
+      };
+    },
+    ["release-summary-v1"],
+    { tags: ["release"], revalidate: 3600 },
+  )();
+}
+
+const looksRight = (s: unknown): s is ReleaseSummary => {
+  const r = s as ReleaseSummary;
+  return !!r && typeof r.as_of === "string" && typeof r.groups === "number" && typeof r.checksum === "string" && typeof r.by_label === "object" && typeof r.by_state === "object";
+};
+
+/** Another environment's summary, read over HTTPS from its public endpoint. Null while that site is waking up. */
+export async function summaryOf(site: string): Promise<ReleaseSummary | null> {
+  try {
+    const r = await fetch(`${site}/api/app/release-summary`, {
+      headers: { "user-agent": "third-strike-status/1.0", accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+      next: { revalidate: 300 },
+    });
+    if (!r.ok) return null;
+    const body: unknown = await r.json();
+    return looksRight(body) ? body : null;
+  } catch {
+    return null;
+  }
+}
