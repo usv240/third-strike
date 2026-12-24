@@ -1,5 +1,5 @@
 /** The architecture as an accessible SVG, with a text version beside it. Flat fills, no lines at rest beyond the arrows. */
-export function ArchDiagram() {
+export function ArchDiagram({ groups }: { groups: string }) {
   const box = (x: number, y: number, w: number, h: number, title: string, sub: string, fill: string, ink = "#11152b") => (
     <g>
       <rect x={x} y={y} width={w} height={h} fill={fill} />
@@ -26,8 +26,8 @@ export function ArchDiagram() {
         {box(20, 40, 220, 80, "Visitor", "Phone or computer browser", "#ffffff")}
         {box(340, 30, 300, 100, "Amplify Hosting", "Next.js 16: pages, search, API", "#0034eb", "#ffffff")}
         {box(740, 40, 200, 80, "Amazon Bedrock", "Nova 2 Lite, Claude Haiku", "#f5b6c8")}
-        {box(340, 230, 300, 100, "Amplify managed Postgres", "273,351 groups, RLS on", "#f6e36a")}
-        {box(20, 240, 220, 80, "IRS public files", "Master file, e-Postcard, revocations", "#ffffff")}
+        {box(340, 230, 300, 100, "Amplify managed Postgres", `${groups} groups, RLS on`, "#f6e36a")}
+        {box(20, 240, 220, 80, "IRS public files", "Master file, forms, revocations", "#ffffff")}
         {box(740, 240, 200, 80, "Builder", "Amplify CLI and GitHub", "#ffffff")}
         {arrow(240, 80, 336, 80, "HTTPS", 262, 70)}
         {arrow(640, 80, 736, 80, "Converse", 655, 70)}

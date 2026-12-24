@@ -55,17 +55,27 @@ export const STATS = {
   // pipeline/build_national.py from the IRS files of December 8, 2026 (2,972 in Georgia and 64,435 elsewhere). The home
   // page reads the live count and falls back to this one.
   national: { twoMissing: 67407 },
+  // What is loaded, read from the production database on December 24, 2026 (IRS files of December 8). Pages read the
+  // live counts and fall back to these. rowsAgree counts the made-up sample group too: every stored row whose years
+  // missing and dates equal what the SQL copy of the rule gives (public.org_date_fault).
+  loaded: { groups: 290921, states: 59, elsewhere: 227606, cancelled: 158380, rowsAgree: 290922, agreedOn: "2026-12-24" },
   // reach_title1.py (Community Eligibility Provision as the high-poverty measure; NCES has no Title I field).
   schools: { twoMissingShare: 40.8, twoMissingN: 1310, allShare: 28.8, allN: 26904, ptaShare: 50.6, ptaAll: 32.9 },
-  // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, counted again on December 23 after the
-  // reinstatement rule joined). `unclear` is the groups whose card reads "Check the IRS record". School parent groups and booster
+  // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, counted again on December 24 after approval
+  // months before 1990 were read and cancelled groups got their own table). `unclear` is the groups whose card reads "Check the IRS record". School parent groups and booster
   // clubs by name (PTA, PTO, PTSA, Parent Teacher, Booster), against every Georgia group that must file.
   // Filled in by hand as each batch goes out: { notes, sheets, on: "YYYY-MM-DD" }. Null until the first batch.
   pilotSent: null as null | { notes: number; sheets: number; on: string },
+  // One person who used the site and agreed to be quoted, filled in by hand: who they are in a few words, their own
+  // sentence, and the day they said it. Null until there is one; /proof shows nothing in its place.
+  firstPerson: null as null | { who: string; said: string; on: string },
   schoolGroups: {
     asOf: "2026-12-08",
-    school: { mustFile: 2193, one: 442, two: 114, cancelled: 32, unclear: 25, behind: 613 },
-    all: { mustFile: 51755, one: 8568, two: 2967, cancelled: 347, unclear: 232, behind: 12114 },
+    school: { mustFile: 2193, one: 443, two: 115, cancelled: 26, unclear: 29, behind: 613 },
+    all: { mustFile: 51744, one: 8596, two: 2972, cancelled: 206, unclear: 592, behind: 12366 },
+    // public.cancelled_group, Georgia, same name test: cancelled in the last three years and gone from the master
+    // file; `open` is those still inside the 15 months for the simpler backdating request on `countedOn`.
+    gone: { school: 203, open: 83, countedOn: "2026-12-24" },
   },
   // reach_income.py, Census ACS 2019-2023 median household income by ZIP.
   income: { lowestFifthShare: 21.9 },

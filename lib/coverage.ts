@@ -58,7 +58,7 @@ export async function stateLoad(state: string): Promise<StateLoad | null> {
   return [...c.full, ...c.part, ...c.loose].find((r) => r.state === state.toUpperCase()) ?? null;
 }
 
-/** "Every Georgia group, and 210,036 groups in 58 more states and territories: ..." (the count includes the few with no state). */
+/** "Every Georgia group, and 227,606 groups in 58 more states and territories: ..." (the count includes the few with no state). */
 export function coverageLine(c: Coverage): string {
   if (!c.part.length) return "Every Georgia group is loaded.";
   return `Every Georgia group, and ${c.partGroups.toLocaleString("en-US")} groups in ${c.part.length} more states and territories: the ${PART_RULE}.`;

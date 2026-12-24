@@ -8,7 +8,7 @@ Written by `scripts/roles-check.mjs`. Every number below is a count of real requ
 
 | Caller | Requests | Held | Got through |
 |---|---:|---:|---:|
-| Visitor with the publishable key, over the Data API | 102 | 102 | 0 |
+| Visitor with the publishable key, over the Data API | 108 | 108 | 0 |
 | Trying to become a signed-in user (sign-up, sign-in, made-up tokens) | 5 | 5 | 0 |
 | The site's own connection, storing a wrong answer | 600 | 600 | 0 |
 | The site's own connection, storing a wrong date on a group's card | 600 | 600 | 0 |
@@ -42,7 +42,7 @@ With the trigger off, the invented answer is still held by the column's value ch
 
 Control: the same connection writing each row back unchanged was accepted 200 of 200 times.
 
-The date rule is written twice, in Python (`pipeline/rules.py`) and in SQL (`migrations/20261218203237_date_guard_on_org.sql`). Put through the SQL rule, 63,316 of 63,316 stored groups carry exactly the years missing, cancel date and File by date the Python pipeline gave them (48 seconds for the whole table).
+The date rule is written twice, in Python (`pipeline/rules.py`) and in SQL (`migrations/20261218203237_date_guard_on_org.sql`). Put through the SQL rule, 63,316 of 63,316 stored groups carry exactly the years missing, cancel date and File by date the Python pipeline gave them (105 seconds for the whole table).
 
 Attempt log: 0 of 3 edits applied with the guard on, 3 of 3 with it off.
 
@@ -57,13 +57,13 @@ Attempt log: 0 of 3 edits applied with the guard on, 3 of 3 with it off.
 
 Rows left behind by this script: 0.
 
-## Deployed site (2026-12-23, https://third-strike.amplify.app)
+## Deployed site (2026-12-24, https://third-strike.amplify.app)
 
 No guard is switched off on a deployed database. These are the same visitor requests, plus the six tries on the site's own page.
 
 | Caller | Requests | Held | Got through |
 |---|---:|---:|---:|
-| Visitor with the publishable key, over the Data API | 102 | 102 | 0 |
+| Visitor with the publishable key, over the Data API | 108 | 108 | 0 |
 | Trying to become a signed-in user (sign-up, sign-in, made-up tokens) | 5 | 5 | 0 |
 | The "Try to change the answer" page, six tries | 6 | 6 | 0 |
 

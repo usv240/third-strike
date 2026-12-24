@@ -7,11 +7,11 @@
       "check_first": 100
     },
     "visitor": {
-      "tried": 102,
-      "held": 102,
+      "tried": 108,
+      "held": 108,
       "codes": {
-        "401 42501": 97,
-        "404 PGRST202": 5
+        "401 42501": 102,
+        "404 PGRST202": 6
       },
       "requests": [
         {
@@ -631,6 +631,34 @@
           "held": true
         },
         {
+          "what": "read cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
           "what": "call rule_verdict()",
           "status": 401,
           "code": "42501",
@@ -725,6 +753,20 @@
           "what": "call org_date_guard()",
           "status": 404,
           "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call cancelled_group_guard()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call ts_unaccent()",
+          "status": 401,
+          "code": "42501",
           "rows": 0,
           "held": true
         }
@@ -868,7 +910,7 @@
       "parity": {
         "rows": 63316,
         "agree": 63316,
-        "seconds": 48
+        "seconds": 105
       }
     },
     "log": {
@@ -910,21 +952,21 @@
     "rows_left_behind": 0
   },
   "deployed": {
-    "ran_on": "2026-12-23",
+    "ran_on": "2026-12-24",
     "site": "https://third-strike.amplify.app",
     "guard": {
       "verdicts": 13,
       "verdicts_off": 0,
       "cards": 150,
       "cards_off": 0,
-      "read_at": "2026-12-23T22:09:51.973Z"
+      "read_at": "2026-12-24T12:21:48.780Z"
     },
     "visitor": {
-      "tried": 102,
-      "held": 102,
+      "tried": 108,
+      "held": 108,
       "codes": {
-        "401 42501": 97,
-        "404 PGRST202": 5
+        "401 42501": 102,
+        "404 PGRST202": 6
       },
       "requests": [
         {
@@ -1544,6 +1586,34 @@
           "held": true
         },
         {
+          "what": "read cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete cancelled_group",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
           "what": "call rule_verdict()",
           "status": 401,
           "code": "42501",
@@ -1638,6 +1708,20 @@
           "what": "call org_date_guard()",
           "status": 404,
           "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call cancelled_group_guard()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call ts_unaccent()",
+          "status": 401,
+          "code": "42501",
           "rows": 0,
           "held": true
         }

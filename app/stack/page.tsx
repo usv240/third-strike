@@ -6,7 +6,10 @@ import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { ArchDiagram } from "@/components/stack/ArchDiagram";
 import EVAL from "@/content/debate-eval.json";
 import ROLES from "@/content/roles-check.json";
+import { STATS, fmt } from "@/content/stats";
+import { coverage, coverageLine, PART_RULE } from "@/lib/coverage";
 import { longDate } from "@/lib/format";
+import { cancelledCounts } from "@/lib/release";
 import { COST, PER_RUN } from "@/content/cost";
 
 export const metadata: Metadata = {
@@ -27,7 +30,12 @@ const TOC = [
   { id: "cost", label: "What it costs" },
 ];
 
-const SERVICES = [
+export const revalidate = 3600;
+
+// Counts read from the loaded data, so this page, the home page and the API give one number.
+type Loaded = { groups: string; elsewhere: string; where: string; places: string; cancelled: string };
+
+const services = (n: Loaded) => [
   {
     name: "AWS Amplify Hosting",
     does: "Runs the Next.js 16 site: server-rendered group pages, the search API, the calendar feeds and the second-opinion API. Each group's record is cached for up to an hour, so a new IRS file shows on every card within the hour.",
@@ -36,7 +44,7 @@ const SERVICES = [
   },
   {
     name: "Amplify managed Postgres",
-    does: "Holds 273,351 groups from the IRS files: every Georgia group, and in 58 more states and territories the school parent groups, booster clubs, youth leagues and every group with two years missing or past its last day. Full-text and trigram search finds a misspelled name in milliseconds. Migrations live in the repository and run on every deploy, and a table of loaded states lets every count say how much of a state it covers.",
+    does: `Holds ${n.groups} groups from the IRS files. ${n.where} A second table holds the ${n.cancelled} groups the IRS cancelled in the last three years that have left its master file, each with its cancellation date and the last day for the simpler backdating request, and a trigger keeps out any row whose group the master file still lists. Full-text and trigram search finds a misspelled name in milliseconds. Migrations live in the repository and run on every deploy, and a table of loaded states lets every count say how much of a state it covers.`,
     why: "Every table is closed to the browser. The site's server is the only door, through @aws-amplifygen3/db-js, and every query is parameterised.",
     see: [{ href: "/check", label: "Search a name" }],
   },
@@ -66,7 +74,7 @@ const SERVICES = [
   },
   {
     name: "AWS Lambda and Amazon EventBridge Scheduler (the IRS watch)",
-    does: "Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the posting dates of the three Georgia files and the four national files. When a Georgia file is newer, it rebuilds every Georgia group with the same pipeline and holds the rebuild to the live site's counts and a sample of its rows. When a national file is newer than the day the other states were loaded, it rebuilds every other state (210,034 groups, in 87 seconds and under 2 GB), holds each state's count to the live one and records the SHA-256 of every input file and SQL part. A forced run on AWS on December 24 signed five part hashes that match a rebuild on a laptop byte for byte. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run. The resources are written down in infra/irs-watch/template.yaml.",
+    does: `Every Monday at 13:17 UTC, a Scheduler schedule starts a Python Lambda that reads the posting dates of the three Georgia files and the four national files. When a Georgia file is newer, it rebuilds every Georgia group with the same pipeline and holds the rebuild to the live site's counts and a sample of its rows. When a national file is newer than the day the other states were loaded, it rebuilds every other state (${n.elsewhere} groups today; a run of 210,034 took 87 seconds and stayed under 2 GB), holds each state's count to the live one and records the SHA-256 of every input file and SQL part. A forced run on AWS on December 24 signed five part hashes that match a rebuild on a laptop byte for byte. It signs the report with the KMS key and sends it to the site, which checks the signature before it stores the run. The resources are written down in infra/irs-watch/template.yaml.`,
     why: "The watch runs on AWS with two retries and a role that may only write its own logs and sign. GitHub Actions runs the same check as a second runner and goes one step further: it loads each rebuild into a clean Postgres where the rule written in SQL checks every row. Status shows whichever reported last.",
     see: [{ href: "/status", label: "The latest run on Status" }],
   },
@@ -90,7 +98,16 @@ const SERVICES = [
   },
 ];
 
-export default function StackPage() {
+export default async function StackPage() {
+  const cov = await coverage().catch(() => null);
+  const gone = await cancelledCounts().catch(() => null);
+  const n: Loaded = {
+    groups: fmt(cov?.total || STATS.loaded.groups),
+    elsewhere: fmt(cov?.partGroups || STATS.loaded.elsewhere),
+    where: cov ? coverageLine(cov) : `Every Georgia group, and ${fmt(STATS.loaded.elsewhere)} groups in ${STATS.loaded.states - 1} more states and territories: the ${PART_RULE}.`,
+    places: cov && !cov.part.length ? "in Georgia" : `in ${(cov?.part.length ?? STATS.loaded.states - 1) + 1} states and territories`,
+    cancelled: fmt(gone?.total || STATS.loaded.cancelled),
+  };
   return (
     <ReadLayout
       title="How Third Strike is built"
@@ -103,14 +120,14 @@ export default function StackPage() {
       </ReadSection>
 
       <ReadSection id="picture" title="The picture" wide>
-        <ArchDiagram />
+        <ArchDiagram groups={n.groups} />
       </ReadSection>
 
       <ReadSection id="screens" title="What it looks like" wide>
         <div className="shots">
           <figure className="shot shot-wide" data-ui data-reveal>
             <Image src="/shots/search.jpg" alt="The search page with results for a misspelled group name" width={2976} height={1582} sizes="(min-width: 1100px) 900px, 100vw" />
-            <figcaption>Search forgives spelling: Postgres full-text and trigram search over 273,351 groups in 59 states and territories.</figcaption>
+            <figcaption>Search forgives spelling: Postgres full-text and trigram search over {n.groups} groups {n.places}.</figcaption>
           </figure>
           <figure className="shot" data-ui data-reveal>
             <Image src="/shots/carbon-card.jpg" alt="A group's result card in white, canary and pink copies" width={936} height={939} sizes="(min-width: 720px) 440px, 100vw" />
@@ -128,7 +145,7 @@ export default function StackPage() {
       </ReadSection>
 
       <ReadSection id="services" title="Each piece, and why" info={<InfoButton id="stack.service" />}>
-        {SERVICES.map((s) => (
+        {services(n).map((s) => (
           <div key={s.name} className="svc" data-reveal>
             <h3>{s.name}</h3>
             <p className="mt-2">{s.does}</p>
@@ -170,6 +187,8 @@ export default function StackPage() {
           <li><a href={`${REPO}/blob/main/docs/agent-log.md`}>The build log, step by step</a></li>
           <li><a href={`${REPO}/tree/main/docs/agent-toolkit-proof`}>Toolkit proof: CLI version, installed skills, deploy output</a></li>
           <li><a href={`${REPO}/blob/main/docs/debate-eval.md`}>How the second opinion was tested and tuned</a></li>
+          <li><a href={`${REPO}/blob/main/docs/found-and-fixed.md`}>What outside audits found, what changed and the check that guards each fix</a></li>
+          <li><a href={`${REPO}/blob/main/docs/guides/README.md`}>Guides with screenshots for a treasurer, a school district office and a developer</a></li>
         </ul>
       </ReadSection>
 

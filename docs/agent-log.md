@@ -346,3 +346,28 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
   "Try to change the answer" now shows that run. `scripts/school-count.mjs` returned the figures the site already carries
   (613 of 2,193 school groups behind).
 - Checks: 178 unit tests and 30 pipeline tests.
+
+## December 24: audit 16, cancelled groups, and the figures read from the data
+
+- An outside audit (the sixteenth) scored the live site 14.5 of 20 and listed its defects. Each one, the change and the check
+  that guards it is in [`found-and-fixed.md`](found-and-fixed.md). The largest: listed groups read as cancelled, cancelled
+  groups had no page, the backdating day was counted from the wrong date, and a sentence was written around a missing date.
+- One migration, [`20261224091355_cancelled_groups_and_records_to_check.sql`](../migrations/20261224091355_cancelled_groups_and_records_to_check.sql),
+  added `public.cancelled_group` with its guard trigger and changed the rule in SQL. It went to preview first (applied in
+  1 minute 51 seconds, 273,352 of 273,352 rows agreeing), then to production with `aws amplifygen3 deploy -e production`.
+- The pipeline was rebuilt with approval months read from 1900. The difference from the live data was written as SQL per
+  environment and loaded with `aws amplifygen3 backend seed`: 12,845 changed Georgia rows, 49,971 new or changed rows in
+  other states and 158,380 cancelled groups. Preview first, then production after the owner's yes. Afterwards, on both:
+  290,922 of 290,922 rows agree with the SQL rule, no cancelled group is in `public.org`, and the database is about 250 MB.
+- Checks after the load: 305 unit tests, 38 pipeline tests, 137 browser tests passing on preview and on production (11
+  skipped by design), 16 API contract tests on each.
+- The IRS watch Lambda was updated to the same pipeline: the function's `CodeSha256` equals the SHA-256 of the zip
+  `infra/irs-watch/package.py` writes from the committed files.
+- `scripts/roles-check.mjs` now lists the new table and two functions it had left out: 23 tables and 16 functions, 108
+  of 108 visitor requests held on the local stack and on production. With the guards on, 0 of 600 wrong answers and 0 of
+  600 wrong dates were stored; with each switched off in a rolled-back transaction, 400 of 600 and 600 of 600 were.
+- /stack now reads its group counts from the loaded data, as the home page and the API do, and /proof gained "Found and
+  fixed". The README gained "Check it in two minutes", "What it covers, and what comes next" and four guides with
+  screenshots taken from the live site ([`guides/`](guides/README.md)).
+- `scripts/cost.mjs`: 21.75 BCU-hours of the free 100 used by December 24 and $0.04 of Bedrock on production. The log filter
+  for failed requests listed 23 in 24 hours, all from the audit's half hour on December 23.

@@ -5,6 +5,7 @@ import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { TamperBench } from "@/components/tamper/TamperBench";
 import check from "@/content/roles-check.json";
 import { SAMPLE_ORG } from "@/content/sample";
+import { STATS } from "@/content/stats";
 import { query } from "@/lib/db";
 import { longDate } from "@/lib/format";
 import { verdictWords } from "@/lib/explain";
@@ -155,7 +156,7 @@ export default async function ChangeTheAnswerPage() {
         <p>
           The date rule is written twice: in Python, where the data pipeline works out every card, and in SQL, where the database
           checks each row. Put through the SQL rule, <strong className="tnum">{fmt(l.dates.parity.agree)} of {fmt(l.dates.parity.rows)}</strong>{" "}
-          loaded rows carry exactly the dates the pipeline gave them: every Georgia group, plus the made-up sample. On the live database, with every state loaded, the same check agrees on all 273,352 rows (run on December 24, 2026).
+          loaded rows carry exactly the dates the pipeline gave them: every Georgia group, plus the made-up sample. On the live database, with every state loaded, the same check agrees on all {fmt(STATS.loaded.rowsAgree)} rows (run on {longDate(STATS.loaded.agreedOn)}).
           <InfoButton id="tamper.parity" />
         </p>
         <p className="t-small muted measure">

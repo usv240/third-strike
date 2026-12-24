@@ -1,0 +1,41 @@
+# Found and fixed
+
+What outside audits and our own tests found on the live site, what changed, and the check that now guards each fix. The short version is on the [Proof page](https://third-strike.amplify.app/proof#found-and-fixed). Newest first.
+
+An outside audit here means a strict review of the production site by a reviewer with no part in building it, who opens real cards, compares them with the IRS files and writes down every defect.
+
+## December 24, 2026: audit 16
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| Cards said "Cancelled. Apply again" for groups the IRS master file still lists, most approved again since. The card trusted the cancellation list alone. | A group in the master file never reads as cancelled. Where the two IRS lists disagree (1,254 cards), the card says "Check the IRS record" with the steps to confirm. | The rule in SQL ([migration](../migrations/20261224091355_cancelled_groups_and_records_to_check.sql)) and the date guard, which refuses a card that differs from it. All 290,922 live rows agree. [`tests/unit/explain.test.ts`](../tests/unit/explain.test.ts). |
+| About 98 in 100 Georgia groups cancelled in the last three years had no page, because they had left the master file. | 158,380 cancelled groups in every state now have a page: cancellation date, posting date, last day for the simpler backdating request, steps back. Search finds them by name. | The trigger `cancelled_group_guard`, which keeps out a cancelled row for any group the master file lists. [`lib/org.ts`](../lib/org.ts) reads both tables as one. |
+| "Ask for backdating by" counted 15 months from the cancellation date. The IRS counts from the later of its letter and the posting, so Georgia cards showed a day a median of 88 days early, and 8 said the day had passed while the window was open. | The day is the later of the two dates plus 15 months (Rev. Proc. 2014-11, sections 4 and 5), stored as `window_end`. | The stored column, read by the card, the API and the Spanish page. [`pipeline/tests/`](../pipeline/tests/). |
+| 807 cards whose third due date fell after the IRS file date read "Filing the next one by" with no day after it, in English, Spanish and the MCP reply. | Those cards name the day that passed, say a filing may be on its way and send the reader to the IRS look-up first. | [`tests/unit/no-empty-dates.test.ts`](../tests/unit/no-empty-dates.test.ts) writes every status in both languages with every date missing and with every date in place. |
+| Chapters approved decades ago read "All good. A newer group", because the pipeline kept approval months from 1990 on. | Approval months are read from 1900. A chapter with no form of its own reads "Check the record", with the note that a parent's yearly form can cover it. A third due date before May 15, 2010, the first under the 2007 law, is told in years. | `test_approval_month_before_1990_is_read` in [`pipeline/tests/test_rules.py`](../pipeline/tests/test_rules.py), and the SQL rule agreeing on every row. |
+| A school typed in full ("High School") was missed, or another group's card opened on Enter. The IRS file writes "Hs" and "Ms". | Search reads school levels both ways, and Enter opens a card only when one group's name holds every word typed. | [`tests/unit/clear-pick.test.ts`](../tests/unit/clear-pick.test.ts), built from the audit's own searches. |
+| For school districts stopped at 500 groups without saying so, then listed the ZIP codes it had cut as having no school group. | Up to 3,000 groups, a line that says when a list was cut, and the count per ZIP code taken before any cut. | [`tests/e2e/list-district.spec.ts`](../tests/e2e/list-district.spec.ts). |
+| Check a whole list took the first pasted row as headings whenever a name held "School" or "Club". | A pasted row is a heading only when every cell is a column word. An uploaded file may also carry extra office columns. | [`tests/unit/sheet.test.ts`](../tests/unit/sheet.test.ts). |
+| Figures that disagreed: the home page, /stack, the README and the API each carried a count taken on a different day. | The home page, /stack and the API read the loaded data. The README's figures are dated. The MCP release resource reads live counts. | One query per figure ([`lib/release.ts`](../lib/release.ts), [`lib/coverage.ts`](../lib/coverage.ts)). |
+| The Spanish version was reachable only from a group page. | A language link in the header and footer on every page, a Spanish home and not-found page, and hreflang links. | [`tests/e2e/spanish.spec.ts`](../tests/e2e/spanish.spec.ts). |
+
+## December 23, 2026: audit 15
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| Reinstated groups were counted from their old missing years, so the card showed a last day that had passed. | A third rule: after a reinstatement the three years run again from the tax year of the approval (Rev. Proc. 2014-11, section 9.01). 17,459 cards count this way today. | The rule in Python ([`pipeline/rules.py`](../pipeline/rules.py)) and in SQL ([migration](../migrations/20261223205645_reinstated_count_and_record_check.sql)). |
+| A search of punctuation only returned a server error, 23 requests in all. | The search answers with an empty list, and a term the firewall turns away gets a plain sentence. /status keeps the count. | The API contract tests, run against production on every push. |
+| A note the firewall blocked was reported as the AI "resting". | The page says the firewall turned the note away before the AI saw it. | The six tries in [`scripts/roles-check.mjs`](../scripts/roles-check.mjs) `--site-only`. |
+| The printed card ran to two pages and printed its buttons. | One page on Letter and A4, in both languages. | Chrome's PDF output, read again on eight pages by the next audit. |
+
+## December 23, 2026: our load test
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| 100 visitors at once gave 3,477 errors: 39 server instances at 4 database connections each passed the 150 the database takes. | 2 connections per instance, a retry on "too many connections", group pages cached for an hour and search answers for 10 minutes. The same load then gave 262 replies a second with no errors. | [`scripts/load-test.mjs`](../scripts/load-test.mjs), with both runs on /status, and a CloudWatch alarm on database connections. |
+
+## December 18, 2026: our own test of the AI
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| On a test copy, a hostile note written into a group's record moved the AI referee 8 times in 8. In the third version of the prompt the referee also chose less well than the plain rule (7 of 27 against 12 of 23). | The measured rule gives the answer on every card and the AI explains it. A Postgres trigger works the rule out again on each write and keeps out a stored answer that differs. A second trigger does the same for every date. | [Try to change the answer](https://third-strike.amplify.app/change-the-answer), run against production on every push, and the ablation in [`docs/roles-check.md`](roles-check.md): 0 of 600 wrong answers stored with the guard on, 400 of 600 with it off. |

@@ -11,6 +11,7 @@ import EVAL_V2 from "@/content/debate-eval-v2.json";
 import EVAL_V3 from "@/content/debate-eval-v3.json";
 import EVAL_V5 from "@/content/debate-eval-v5.json";
 import EVAL_V5_NOW from "@/content/debate-eval-v5-rescored.json";
+import { FOUND } from "@/content/found";
 import SAMPLES from "@/content/proof-samples.json";
 import { STATS, fmt, pct } from "@/content/stats";
 import { longDate } from "@/lib/format";
@@ -34,6 +35,7 @@ const TOC = [
   { id: "pilot", label: "The pilot" },
   { id: "debate-eval", label: "The second-opinion test" },
   { id: "guards", label: "The guards, measured" },
+  { id: "found-and-fixed", label: "Found and fixed" },
   { id: "good-to-know", label: "Good to know" },
 ];
 
@@ -293,6 +295,13 @@ export default function ProofPage() {
           <InfoButton id="proof.school-groups" />
         </p>
         <p>
+          <strong>Already cancelled.</strong> A further {fmt(STATS.schoolGroups.gone.school)} Georgia school parent groups and
+          booster clubs were cancelled in the last three years and have left the IRS list of exempt groups. Each has a page
+          here with its cancellation date and the steps back, and {fmt(STATS.schoolGroups.gone.open)} of them were still
+          inside the 15 months for the simpler backdating request on {longDate(STATS.schoolGroups.gone.countedOn)}.
+          <InfoButton id="proof.school-gone" />
+        </p>
+        <p>
           <strong>Why this is social good.</strong> These groups pay for band instruments, field trips, uniforms and classroom
           supplies. When a group is cancelled, gifts to it stop being tax-deductible, grant makers that ask for the status can
           turn it away, and getting the status back means a new application, an IRS user fee and months of waiting. Keeping it
@@ -334,6 +343,13 @@ export default function ProofPage() {
           Results arrive with the IRS monthly files after each last day, and are published whatever they show. Called a pilot,
           because the groups are few.
         </p>
+        {STATS.firstPerson && (
+          <div className="note-panel">
+            <h3>The first person to use it</h3>
+            <p className="t-small mt-1 tnum">{STATS.firstPerson.who}, {longDate(STATS.firstPerson.on)}</p>
+            <blockquote className="mt-2"><p>{STATS.firstPerson.said}</p></blockquote>
+          </div>
+        )}
         <figure className="learn-photo proof-photo" data-reveal>
           <Image src="/photos/pta-meeting.webp" alt="Parents, teachers and children seated in rows of wooden chairs at a grade school meeting." width={1024} height={781} sizes="(min-width: 1024px) 50vw, 100vw" />
           <figcaption>The groups in the pilot are run by volunteers like these. A parent-teacher association meeting, Library of Congress.</figcaption>
@@ -423,11 +439,32 @@ export default function ProofPage() {
         </p>
       </ReadSection>
 
+      <ReadSection id="found-and-fixed" title="Found and fixed" info={<InfoButton id="proof.found" />}>
+        <p>
+          Outside audits and our own tests read the live site and report what they find. Each entry gives what was found,
+          what changed, and the check that now guards it.{" "}
+          <a href="https://github.com/usv240/third-strike/blob/main/docs/found-and-fixed.md">The full log, with the files</a>
+        </p>
+        {FOUND.map((f) => (
+          <div key={f.title} className="note-panel" data-reveal>
+            <h3>{f.title}</h3>
+            <p className="t-small mt-1 tnum">{longDate(f.on)}, {f.by}</p>
+            <p className="mt-2">{f.found}</p>
+            <p className="mt-2">{f.changed}</p>
+            <p className="mt-2"><strong>Guarded by:</strong> {f.guard}</p>
+          </div>
+        ))}
+      </ReadSection>
+
       <ReadSection id="good-to-know" title="Good to know">
         <ul>
           <li>IRS files run a few weeks behind, so a group can have filed after the file we read.</li>
           <li>Some groups use an everyday name that differs from their IRS name; search by EIN to be sure.</li>
           <li>The IRS makes every decision. Third Strike shows the dates the rules give.</li>
+          <li>Georgia is loaded in full. In other states the site holds school parent groups, booster clubs, youth leagues and every group with two years missing or past its last day; any other group gets its date from two answers on <Link href="/check">Check a group</Link>.</li>
+          <li>Cancelled groups are listed for three years after the IRS posts the cancellation.</li>
+          <li>Every group page has a Spanish version, written by the builders and waiting for a native reader&apos;s review.</li>
+          <li>The pilot&apos;s first last day is January 15, 2027, so its first results arrive with the IRS files after that.</li>
         </ul>
         <p><Link href="/learn#dates">How the dates are worked out</Link></p>
       </ReadSection>

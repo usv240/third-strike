@@ -26,6 +26,7 @@ const TABLES = {
   fix_pack: "handover_md", ai_call: "feature", api_key: "prefix", api_usage: "count", visitor_usage: "count", feedback: "status",
   opt_out: "created_at", heartbeat: "source", tamper_attempt: "attack", handover: "version", remind_follow: "groups",
   state_load: "groups", signed_card: "payload", irs_watch_run: "report", request_metric: "route", web_vital: "page",
+  cancelled_group: "name",
 };
 // Every function the migrations add, each called with arguments of the right shape where it takes plain ones.
 // A name with two forms is listed once per form: the label after the space says which.
@@ -36,6 +37,7 @@ const FUNCTIONS = {
   observed_holiday: { d: "2027-05-15" }, nth_weekday: { y: 2027, m: 5, dow: 1, n: 1 }, is_federal_holiday: { d: "2027-05-31" },
   business_day_on_or_after: { d: "2027-05-15" }, due_date: { y: 2027, period_end_month: 12 },
   due_dates: { latest_period: 202312, ruling_ym: 201608, acct_pd: 12 }, org_date_fault: {}, org_date_guard: {},
+  cancelled_group_guard: {}, ts_unaccent: { t: "Café" },
 };
 
 /** A request is held when it comes back as an error and carries no rows. */
