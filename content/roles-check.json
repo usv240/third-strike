@@ -1,17 +1,17 @@
 {
   "local": {
-    "ran_on": "2026-12-18",
+    "ran_on": "2026-12-24",
     "groups": 200,
     "groups_by_rule": {
       "file_now": 100,
       "check_first": 100
     },
     "visitor": {
-      "tried": 71,
-      "held": 71,
+      "tried": 102,
+      "held": 102,
       "codes": {
-        "401 42501": 67,
-        "404 PGRST202": 4
+        "401 42501": 97,
+        "404 PGRST202": 5
       },
       "requests": [
         {
@@ -435,6 +435,202 @@
           "held": true
         },
         {
+          "what": "read handover",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert handover",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update handover",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete handover",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read remind_follow",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert remind_follow",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update remind_follow",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete remind_follow",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read state_load",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert state_load",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update state_load",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete state_load",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read signed_card",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert signed_card",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update signed_card",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete signed_card",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read irs_watch_run",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert irs_watch_run",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update irs_watch_run",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete irs_watch_run",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read request_metric",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert request_metric",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update request_metric",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete request_metric",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "read web_vital",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "insert web_vital",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "update web_vital",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "delete web_vital",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
           "what": "call rule_verdict()",
           "status": 401,
           "code": "42501",
@@ -452,6 +648,27 @@
           "what": "call keep_as_written()",
           "status": 404,
           "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call keep_as_signed()",
+          "status": 404,
+          "code": "PGRST202",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call restart_year()",
+          "status": 401,
+          "code": "42501",
+          "rows": 0,
+          "held": true
+        },
+        {
+          "what": "call due_dates(with a reinstatement date)",
+          "status": 401,
+          "code": "42501",
           "rows": 0,
           "held": true
         },
@@ -651,7 +868,7 @@
       "parity": {
         "rows": 63316,
         "agree": 63316,
-        "seconds": 40
+        "seconds": 48
       }
     },
     "log": {

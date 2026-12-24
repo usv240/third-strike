@@ -324,3 +324,25 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - A backup of the 49,327 production rows the migrations could touch was saved outside the repository before the deploy.
 - Checks: 178 unit tests, 30 pipeline tests, 90 browser tests on preview and on production (6 skipped by design).
 
+
+## December 24: the reinstated groups outside Georgia, and the Lambda on the new rule
+
+- The reinstated-count rule widened the national set. A full export of the 202,269 production rows outside Georgia matched the
+  rebuild on every row and every computed field, and the rebuild held 7,767 groups more: 7,765 reinstated groups counting
+  from their approval year and 2 inside the cancellation window. A delta file of those rows, their 8,116 revocation rows and
+  each state's `state_load` count went to preview first, then production, with `aws amplifygen3 backend seed` (about 40 s each).
+- After the load, on preview and on production: 273,352 of 273,352 rows agree with the SQL rule, 210,036 groups sit outside
+  Georgia, `state_load` adds up to the same 210,036, and 15,537 cards count under the reinstated rule. The database is 159 MB
+  of the 1 GiB the free plan allows.
+- The IRS watch Lambda now packages the same `pipeline/rules.py` as the repository; the function's code hash equals the hash of
+  the zip `infra/irs-watch/package.py` writes. A forced run rebuilt every other state in 87 seconds at 1,895 MB, passed every
+  gate and stored a signed report: 210,034 groups as of December 24, two fewer than the December 20 load because two
+  cancellation windows closed in between (one in Missouri, one in Tennessee). A laptop rebuild as of the same day gives the same
+  five SHA-256 part hashes, byte for byte.
+- The local stack held an older draft of one December 18 migration. It was reset, all 11 migrations replayed, and the rebuilt
+  Georgia set loaded (63,316 rows, all agreeing with the SQL rule). `scripts/roles-check.mjs --local` then ran on today's 22
+  tables and 14 functions: 102 of 102 visitor requests held; with the guards on, 0 of 600 wrong answers and 0 of 600 wrong
+  dates were stored; with each guard switched off inside a rolled-back transaction, 400 of 600 and 600 of 600 were. The page
+  "Try to change the answer" now shows that run. `scripts/school-count.mjs` returned the figures the site already carries
+  (613 of 2,193 school groups behind).
+- Checks: 178 unit tests and 30 pipeline tests.
