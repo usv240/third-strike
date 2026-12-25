@@ -5,7 +5,7 @@ export type Lang = "en" | "es";
 
 /** Every address under /es is Spanish; the rest of the site is English. */
 export function langOf(path: string | null | undefined): Lang {
-  const p = path ?? "/";
+  const p = (path ?? "/").replace(/[?#].*$/, "");
   return p === "/es" || p.startsWith("/es/") ? "es" : "en";
 }
 
@@ -123,7 +123,7 @@ export const SHELL: Record<Lang, Words> = {
     navLabel: "Principal",
     nav: [
       { href: "/es/org/sample", label: "Grupo de ejemplo" },
-      { href: "/check", label: "Buscar un grupo", english: true },
+      { href: "/es#buscar", label: "Buscar un grupo" },
       { href: "/learn", label: "Aprender", english: true },
     ],
     englishMark: "(en inglés)",
@@ -138,6 +138,7 @@ export const SHELL: Record<Lang, Words> = {
           title: "En español",
           links: [
             { href: "/es", label: "Inicio" },
+            { href: "/es#buscar", label: "Buscar un grupo" },
             { href: "/es/org/sample", label: "Grupo de ejemplo" },
           ],
         },
@@ -145,7 +146,7 @@ export const SHELL: Record<Lang, Words> = {
           title: "Úselo",
           english: true,
           links: [
-            { href: "/check", label: "Buscar un grupo" },
+            { href: "/check", label: "Calcular una fecha" },
             { href: "/bring-your-list", label: "Revisar una lista" },
             { href: "/for-districts", label: "Para distritos escolares" },
             { href: "/tour", label: "Recorrido de dos minutos" },

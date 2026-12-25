@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { query } from "./db";
+import { tidyName } from "./shown-name";
 
 // Ready-made lists for "Check a whole list", drawn from the IRS files so they always match the loaded release.
 // Each preset is a plain list of names, cities and EINs, the way a district or league office might keep one.
@@ -70,5 +71,7 @@ async function rowsFor(id: string): Promise<PresetRow[]> {
 export function getPreset(id: string): Promise<Preset | null> {
   const meta = PRESET_META.find((p) => p.id === id);
   if (!meta) return Promise.resolve(null);
-  return unstable_cache(async () => ({ ...meta, rows: await rowsFor(id) }), ["preset-v4", id], { tags: ["release"] })();
+  // The messy list keeps its odd spelling; the rest read the way the site shows each name.
+  const tidy = (r: PresetRow): PresetRow => (id === "messy" ? r : { ...r, name: tidyName(r.name), city: tidyName(r.city) });
+  return unstable_cache(async () => ({ ...meta, rows: (await rowsFor(id)).map(tidy) }), ["preset-v5", id], { tags: ["release"] })();
 }

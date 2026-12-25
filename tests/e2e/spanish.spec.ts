@@ -77,9 +77,9 @@ test("a Spanish page has a Spanish header and footer", async ({ page, isMobile }
     }
     await expect(nav, path).toHaveAttribute("aria-label", "Principal");
     await expect(nav.getByRole("link", { name: "Grupo de ejemplo" }), path).toHaveAttribute("href", "/es/org/sample");
-    const search = nav.getByRole("link", { name: "Buscar un grupo (en inglés)" });
-    await expect(search, path).toHaveAttribute("href", "/check");
-    await expect(search, path).toHaveAttribute("hreflang", "en");
+    const search = nav.getByRole("link", { name: "Buscar un grupo", exact: true });
+    await expect(search, path).toHaveAttribute("href", "/es#buscar");
+    await expect(search, path).not.toHaveAttribute("hreflang", "en");
     await expect(nav.getByRole("button", { name: "Explicar esta página", exact: true }), path).toBeVisible();
     await expect(nav.getByRole("button", { name: /Cambiar tema/ }), path).toBeVisible();
     await expect(nav, path).not.toContainText("Explain this page");
@@ -240,4 +240,34 @@ test("a Spanish group page with no date to file by reads whole", async ({ page }
   await expect(page.locator("main")).not.toContainText(/\b(null|undefined|NaN)\b/);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".print-qr")).toContainText("Escanee para abrir esta página en español, con los pasos y las fuentes del IRS.");
+});
+
+// ---- Judge audit 18, December 24
+
+test("the Spanish home page shows a card, the rule and a search that stays in Spanish", async ({ page }) => {
+  await page.goto("/es");
+  await page.waitForLoadState("networkidle");
+  await expect(page.locator(".hero-card")).toContainText("Faltan 2 años");
+  await expect(page.locator(".hero-card")).toContainText("17 de mayo de 2027");
+  await expect(page.getByRole("heading", { name: "Tres años. Una fecha." })).toBeVisible();
+  await expect(page.locator(".rule-field")).toHaveCount(4);
+  await page.locator("#buscar").fill("mapel ridge band");
+  const hit = page.getByRole("listbox", { name: "Grupos que se parecen" }).getByRole("option").filter({ hasText: "Maple Ridge Band Boosters" });
+  await expect(hit).toContainText("Faltan 2 años");
+  await hit.click();
+  await expect(page).toHaveURL(/\/es\/org\/sample$/);
+});
+
+test("each page tells a screen reader its language, also after moving between the two", async ({ page, isMobile }) => {
+  const html = page.locator("html");
+  await page.goto("/");
+  await expect(html).toHaveAttribute("lang", "en");
+  await (await headerLanguageLink(page, isMobile, "Español")).click();
+  await expect(page).toHaveURL(/\/es$/);
+  await expect(html).toHaveAttribute("lang", "es");
+  await (await headerLanguageLink(page, isMobile, "English")).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(html).toHaveAttribute("lang", "en");
+  await page.goto("/es/org/sample");
+  await expect(html).toHaveAttribute("lang", "es");
 });

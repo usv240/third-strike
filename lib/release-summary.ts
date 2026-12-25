@@ -63,7 +63,8 @@ export async function summaryOf(site: string): Promise<ReleaseSummary | null> {
   try {
     const r = await fetch(`${site}/api/app/release-summary`, {
       headers: { "user-agent": "third-strike-status/1.0", accept: "application/json" },
-      signal: AbortSignal.timeout(5000),
+      // Long enough for a site that has been idle to start and add up every row once.
+      signal: AbortSignal.timeout(20_000),
       next: { revalidate: 300 },
     });
     if (!r.ok) return null;

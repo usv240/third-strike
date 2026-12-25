@@ -84,7 +84,8 @@ export function standing(
     const first = m >= input.approved.month ? input.approved.year : input.approved.year + 1;
     dues = [0, 1, 2].map((k) => dueDate(first + k, m));
   }
-  const missing = dues.filter((d) => d <= today).length;
-  const nextDue = dues.find((d) => d > today) ?? null;
+  // A form is late only after its last day, which a weekend or holiday moves. Until that day ends it can still go in.
+  const missing = dues.filter((d) => businessDayOnOrAfter(d) < today).length;
+  const nextDue = dues.find((d) => businessDayOnOrAfter(d) >= today) ?? null;
   return { dues, missing, nextDue, fileBy: nextDue ? businessDayOnOrAfter(nextDue) : null, cancelOn: dues[2] };
 }

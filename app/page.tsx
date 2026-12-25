@@ -23,10 +23,10 @@ export const revalidate = 3600;
 export const metadata: Metadata = { alternates: { languages: { en: "/", es: "/es" } } };
 
 const RULE_FIELDS = [
-  { cls: "f-white", head: "Every year, one short form.", body: "Groups that take in $50,000 or less a year send the IRS an e-Postcard. A few questions, free to file.", info: "card.status" as const },
-  { cls: "f-canary", head: "Miss it once, and a letter goes out.", body: "It goes to the address on file, often a past treasurer's. Late filing carries no fine, so it is easy to put off.", info: "card.missing" as const },
-  { cls: "f-pink", head: "Miss it twice, and we can show you the date.", body: "Third Strike spots the second missing year and works out the day the third would count.", info: "card.file-by" as const },
-  { cls: "f-carbon", head: "File by the date, and you keep your status.", body: "One short form, once you can sign in to the IRS site, resets the count. We show you how, sign-in included.", info: "todo.overview" as const },
+  { cls: "f-white", head: "Every year, one short form.", body: <>Groups that take in $50,000 or less a year send the IRS an <span className="whitespace-nowrap">e-Postcard</span>. A few questions, free to file.</>, info: "rule.epostcard" as const },
+  { cls: "f-canary", head: "Miss it once, and a letter goes out.", body: "It goes to the address on file, often a past treasurer's. Late filing carries no fine, so it is easy to put off." },
+  { cls: "f-pink", head: "Miss it twice, and we can show you the date.", body: "Third Strike spots the second missing year and works out the day the third would count." },
+  { cls: "f-carbon", head: "File by the date, and you keep your status.", body: "One short form, once you can sign in to the IRS site, resets the count. We show you how, sign-in included.", info: "todo.sign-in" as const },
 ];
 
 export default async function Home() {
@@ -39,9 +39,7 @@ export default async function Home() {
   const recallLo = Math.min(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
   const recallHi = Math.max(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
   const precision = pct(b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB, b24.flaggedA + b24.flaggedB + b25.flaggedA + b25.flaggedB);
-  const flaggedRevoked = b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB;
-  const onDate = b24.onDateA + b24.onDateB + b25.onDateA + b25.onDateB;
-  const exactDay = ((100 * onDate) / flaggedRevoked).toFixed(1);
+  const exact = STATS.baselines[0].site;
   const neverLo = pct(STATS.neverFiled[0].never, STATS.neverFiled[0].n);
   const neverHi = pct(STATS.neverFiled[1].never, STATS.neverFiled[1].n);
 
@@ -52,38 +50,70 @@ export default async function Home() {
         <div className="hero-copy">
           <h1 className="t-display rise">Beat the date.</h1>
           <p className="t-lead mt-8 measure rise d1">
-            Third Strike shows a nonprofit, such as a school PTA, booster club or youth league, the day to file its yearly
-            IRS form by, so it keeps its tax-exempt status. Free, and ready without sign-in.
+            A volunteer treasurer can miss one free IRS form three years in a row, and the club loses its tax-exempt status.
+            Third Strike shows the last day to file, free and in ten seconds.
           </p>
-          <div className="mt-10 rise d2">
+          <div className="mt-10 rise d2 hero-search">
             <SearchBox label="Check your group" id="check-search" />
           </div>
           <p className="mt-2 t-small hero-links">
             <Link href="/tour">Take the two-minute tour</Link>
-            <InfoButton id="landing.tour" />
             <span className="muted"> or </span>
             <Link href="/bring-your-list">check a whole list</Link>
             <span className="muted">. </span>
             <Link href="/es" lang="es" hrefLang="es">También en español</Link>
           </p>
           <Link href="/proof#figures" className="hero-proof rise d3">
-            <span className="hero-proof-num tnum">{exactDay}%</span>
+            <span className="hero-proof-num tnum">{fmt(b24.caught)}</span>
             <span className="hero-proof-text">
-              of the cancellations it flagged fell on the exact day it showed: {fmt(onDate)} of {fmt(flaggedRevoked)}, tested on two
-              past years of Georgia IRS files. <span className="hero-proof-cta">See the test</span>
+              of the {fmt(b24.revoked)} Georgia groups the IRS cancelled in the year after November 2024 were on Third Strike&apos;s list
+              first, {fmt(exact.exact)} of them with the exact day. <span className="hero-proof-cta">See the test</span>
             </span>
           </Link>
         </div>
         <div className="hero-card">
           {sample ? <CarbonCard org={sample} headingLevel={2} /> : null}
           <p className="t-small muted mt-4">
-            Maple Ridge Band Boosters, a sample group.
-            <InfoButton id="hero.card" />
+            Maple Ridge Band Boosters, a made-up sample.
           </p>
         </div>
       </section>
 
-      {/* 2. The rule */}
+      {/* 2. Two real groups, one date */}
+      <section className="section" aria-labelledby="pair-h">
+        <div className="wrap" data-reveal>
+          <h2 id="pair-h" className="t-head">
+            Two groups, one last day.
+            <InfoButton id="proof.cases" />
+          </h2>
+          <p className="pair-date mt-6 tnum">May 15, 2025</p>
+        </div>
+        <div className="wrap pair mt-12" data-reveal>
+          <div>
+            <p className="t-lead measure">
+              In November 2024 two real Georgia groups had the same record with the IRS: two yearly forms missing. Run on that
+              file, Third Strike gives both this day, more than five months ahead.
+            </p>
+            <p className="mt-6"><Link href="/proof#cases">See both records</Link></p>
+          </div>
+          <div className="pair-cards">
+            <div className="card">
+              <h3 className="name">A football booster club in Smyrna</h3>
+              <p className="status-line">Its next yearly form went in.</p>
+              <p className="stamp filed">Filed</p>
+              <p className="pair-end">It kept its status.</p>
+            </div>
+            <div className="card s-two">
+              <h3 className="name">A small group in Suwanee</h3>
+              <p className="status-line">The IRS cancelled it on that exact day.</p>
+              <p className="stamp">Cancelled</p>
+              <p className="pair-end">Its status ended.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. The rule */}
       <section className="section band-2" aria-labelledby="rule-h">
         <div className="wrap">
           <h2 id="rule-h" className="t-head">
@@ -94,14 +124,14 @@ export default async function Home() {
             {RULE_FIELDS.map((f) => (
               <li key={f.head} className={`rule-field ${f.cls}`}>
                 <h3 className="text-2xl font-black leading-tight tracking-tight">{f.head}</h3>
-                <p className="mt-4">{f.body}<InfoButton id={f.info} /></p>
+                <p className="mt-4">{f.body}{f.info ? <InfoButton id={f.info} /> : null}</p>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      {/* 3. Why it matters */}
+      {/* 4. Why it matters */}
       <section className="section" aria-labelledby="why-h">
         <div className="wrap">
           <div data-reveal>
@@ -181,7 +211,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 4. Proof */}
+      {/* 5. Proof */}
       <section className="section band-canary" aria-labelledby="proof-h">
         <div className="wrap">
           <h2 id="proof-h" className="t-head" data-reveal><span>We tested it on two past years</span></h2>
@@ -193,7 +223,6 @@ export default async function Home() {
               what really happened. It flagged {recallLo}% to {recallHi}% of the Georgia groups later cancelled.
               <InfoButton id="proof.recall" /> Counting both years and both rules, {precision}% of the groups it flagged were
               later cancelled; most of the rest filed in time.
-              <InfoButton id="proof.precision" />
             </p>
             <p className="mt-6 measure">
               Our pilot list was sealed with a public fingerprint before any note went out, so the results can be checked
@@ -206,7 +235,7 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 5. A second opinion */}
+      {/* 6. A second opinion */}
       <section className="section" aria-labelledby="debate-h">
         <div className="wrap">
           <h2 id="debate-h" className="t-head">
@@ -244,12 +273,12 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 6. Close */}
+      {/* 7. Close */}
       <section className="section band-carbon" aria-labelledby="close-h">
         <div className="wrap close-grid" data-reveal>
           <div className="reply-card" data-ui="">
             <h2 id="close-h" className="text-4xl font-black tracking-tight">Check your group.</h2>
-            <p className="mt-2">It takes ten seconds, free and without sign-in.<InfoButton id="close.card" /></p>
+            <p className="mt-2">It takes ten seconds, free and without sign-in.</p>
             <div className="mt-6"><SearchBox label="Group name, school, or EIN" /></div>
           </div>
           <div>

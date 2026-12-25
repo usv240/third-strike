@@ -17,7 +17,7 @@ const DEC20 = new Date("2026-12-20T17:00:00Z");
 describe("a due date that passed after the IRS file date", () => {
   it("is named, not skipped", () => {
     expect(passedSinceFile(CLEAR, DEC20)).toEqual(["2026-12-15"]);
-    expect(cardCopy(CLEAR, DEC20).note).toMatch(/^A form was due December 15, 2026, after the IRS file date\. If it went in, a later IRS file shows it\./);
+    expect(cardCopy(CLEAR, DEC20).note).toMatch(/^The tax year 2025 form was due December 15, 2026, after the IRS file date\. If it went in, a later IRS file shows it\./);
     expect(meaning(CLEAR, DEC20).join(" ")).toMatch(/December 15, 2026/);
     const cells = timeline(CLEAR, DEC20);
     expect(cells.find((c) => c.kind === "passed")?.detail).toMatch(/^Was due December 15, 2026, after the IRS file of December 8, 2026\./);
@@ -37,7 +37,7 @@ describe("a due date that passed after the IRS file date", () => {
   it("tells a group one year behind that a second date has passed", () => {
     const one = { ...CLEAR, status: "one", missing: 1, latest_period: 202407, cancel_on: "2027-12-15" };
     expect(passedSinceFile(one, DEC20)).toEqual(["2026-12-15"]);
-    expect(cardCopy(one, DEC20).note).toMatch(/^A second form was due December 15, 2026/);
+    expect(cardCopy(one, DEC20).note).toMatch(/^A second form, for tax year 2025, was due December 15, 2026/);
   });
   it("puts the third missing year on the fact sheet of a group past its last day", () => {
     const three = { ...CLEAR, status: "three_pending", missing: 3, next_due: null, file_by: null, cancel_on: "2026-10-15", group_exemption: null };

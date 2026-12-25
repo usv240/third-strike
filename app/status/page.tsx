@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
+import { Suspense } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import type { InfoId } from "@/content/info";
@@ -104,10 +105,6 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
   );
 }
 
-/** A reading still being worked out leaves its row waiting instead of holding the page. */
-const within = <T,>(ms: number, p: Promise<T | null>): Promise<T | null> =>
-  Promise.race([p.catch(() => null), new Promise<null>((r) => setTimeout(() => r(null), ms))]);
-
 type Follow = { as_of: string; finished_at: string | null; groups: number; kept: number; removed: number; added: number; notes: number; failed: number };
 
 async function lastFollow(): Promise<Follow | null> {
@@ -191,16 +188,23 @@ function NextRelease({ next, live, onPreview }: { next: ReleaseSummary | null; l
   );
 }
 
+/**
+ * Reads both sites and compares them. The first reading after a quiet spell waits for the other site to wake up, so this
+ * row arrives in the page when it is ready and the rest of the page does not wait for it.
+ */
+async function NextReleaseRow({ onPreview }: { onPreview: boolean }) {
+  const [mine, theirs] = await Promise.all([ownSummary().catch(() => null), summaryOf(onPreview ? LIVE_SITE : PREVIEW_SITE)]);
+  // The build that is waiting is always preview's; the one visitors see is always the live site's.
+  return <NextRelease next={onPreview ? mine : theirs} live={onPreview ? theirs : mine} onPreview={onPreview} />;
+}
+
 export default async function StatusPage() {
   const host = (await headers()).get("host") ?? "";
   const onPreview = host.startsWith("preview-");
-  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms, mine, theirs] = await Promise.all([
+  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
-    health(), amplifyDay(), alarmStates(), within(4000, ownSummary()), summaryOf(onPreview ? LIVE_SITE : PREVIEW_SITE),
+    health(), amplifyDay(), alarmStates(),
   ]);
-  // The build that is waiting is always preview's; the one visitors see is always the live site's.
-  const nextBuild = onPreview ? mine : theirs;
-  const liveBuild = onPreview ? theirs : mine;
   // The weekly watch runs on AWS (EventBridge Scheduler and Lambda) and signs its report; the GitHub workflow is the
   // second runner, and the only one that also loads the rebuild into a clean Postgres for the SQL check.
   const onAws = aws && (!gh || aws.watch.checked_at >= gh.checked_at);
@@ -232,7 +236,7 @@ export default async function StatusPage() {
         <section aria-labelledby="data-h" className="status-group">
           <h2 id="data-h" className="list-h">Data</h2>
           <dl data-ui>
-            <Row label="IRS file date" info="status.data-date" value={rel ? longDate(rel.as_of) : "Loading"} note="Every page shows this date beside its answer." />
+            <Row label="IRS file date" value={rel ? longDate(rel.as_of) : "Loading"} note="Every page shows this date beside its answer." />
             <Row label="Master file" value={rel ? longDate(rel.bmf_date) : ""} note="Names, addresses and the IRS approval month" />
             <Row label="e-Postcard list" value={rel ? longDate(rel.epostcard_date) : ""} note="Every Form 990-N on record" />
             <Row label="Revocation list" value={rel ? longDate(rel.revocation_date) : ""} note="Cancellations and reinstatements" />
@@ -242,7 +246,13 @@ export default async function StatusPage() {
               value={rel ? longDateTime(rel.built_at) : ""}
               note="Loading a new build into the live site is a reviewed step, after the watch below and its checks pass."
             />
-            <NextRelease next={nextBuild} live={liveBuild} onPreview={onPreview} />
+            <Suspense
+              fallback={
+                <Row label="Next release" info="status.next-release" value="Comparing the two sites" note="Each new build is loaded into the preview site first. Reading what preview and the live site hold now; the answer appears here in a few seconds." />
+              }
+            >
+              <NextReleaseRow onPreview={onPreview} />
+            </Suspense>
             <Row
               label="IRS watch"
               info="status.watch"
@@ -335,7 +345,7 @@ export default async function StatusPage() {
         <SpeedSection h={hl} amp={amp} alarms={alarms} />
 
         <section aria-labelledby="use-h" className="status-group">
-          <h2 id="use-h" className="list-h">Use so far<InfoButton id="status.use" /></h2>
+          <h2 id="use-h" className="list-h">Use so far</h2>
           <dl data-ui>
             <Row label="Searches run" value={n("search")} note="Counted from the day this row was added." />
             <Row label="List batches checked" value={n("list_chunk")} note={<>From <Link href="/bring-your-list">Check a list</Link>.</>} />
@@ -384,7 +394,7 @@ export default async function StatusPage() {
             <Row label="API calls today" value={l.apiCallsToday.toLocaleString()} note={<Link href="/developers">Get a starter key</Link>} />
             <Row label="Active starter keys" value={l.activeKeys.toLocaleString()} />
             <Row label="Corrections this month" value={l.correctionsMonth.toLocaleString()} note={<Link href="/about#feedback">Send one</Link>} />
-            <Row label="Hosting" info="status.usage" value="Free AWS Amplify plan" note="Hosting and the managed Postgres database run on the free plan." />
+            <Row label="Hosting" value="Free AWS Amplify plan" note="Hosting and the managed Postgres database run on the free plan." />
             <Row label="Firewall" value="AWS managed rules" note="The Amplify managed firewall checks every request. It asks for a User-Agent header, which every browser sends, so a script should send one too." />
           </dl>
         </section>
@@ -427,7 +437,7 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
             <Row label="Requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included. The load test below and the small speed reports browsers send are left out.` : undefined} />
           </dl>
           <p className="t-small mt-4 measure">
-            On December 23, 2026 an outside audit found three inputs that returned a server error, 23 requests in all: a district
+            On December 23, 2026 our AI reviewer, set up as a strict contest judge, found three inputs that returned a server error, 23 requests in all: a district
             lookup for five Georgia ZIP codes, a search with no letters in it and a key request with a malformed header. Each
             now gets a plain answer and has a test. Two more came on December 24: a district lookup that ran past its time limit
             beside our tests, and the first reading of the release summary. Both causes are fixed, and all 25 stay in the count.
@@ -472,16 +482,16 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
           />
         ))}
       </dl>
-      {LOAD.repeat && <LoadBlock run={LOAD.repeat} title="Under load: the groups people look up again and again" />}
+      {LOAD.repeat && <LoadBlock run={LOAD.repeat} title="Under load: the groups people look up again and again" info />}
       {LOAD.cold && <LoadBlock run={LOAD.cold} title="Under load: every request a different group" />}
     </section>
   );
 }
 
-function LoadBlock({ run, title }: { run: LoadRun; title: string }) {
+function LoadBlock({ run, title, info }: { run: LoadRun; title: string; info?: boolean }) {
   return (
     <>
-      <h3 className="font-black mt-8">{title}<InfoButton id="status.load" /></h3>
+      <h3 className="font-black mt-8">{title}{info ? <InfoButton id="status.load" /> : null}</h3>
       <dl data-ui>
         {run.steps.map((st) => (
           <Row

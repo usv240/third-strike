@@ -3,7 +3,8 @@ import { countUse } from "@/lib/debate-store";
 import { getOrg } from "@/lib/org";
 import { visitorHash } from "@/lib/visitor";
 import { SAMPLE_EIN, longDate, nextDay } from "@/lib/format";
-import { nextFormIsTheStep, opensAhead } from "@/lib/explain";
+import { businessDayOnOrAfter } from "@/lib/date-rule";
+import { lastDayPassed, nextFormIsTheStep, opensAhead } from "@/lib/explain";
 import { fold } from "@/lib/ics";
 import { observed } from "@/lib/telemetry";
 
@@ -24,7 +25,10 @@ async function handleGET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) {
   const slug = file.replace(/\.ics$/, "");
   const ein = slug === "sample" ? SAMPLE_EIN : Number(slug.replace(/[^0-9]/g, ""));
   const org = ein ? await getOrg(ein) : null;
-  if (!org || !org.file_by) return new Response("Not found", { status: 404 });
+  // A calendar someone subscribed to keeps its entry after the last day: from then on it says what to check.
+  const passed = org && lastDayPassed(org) && org.cancel_on ? businessDayOnOrAfter(org.cancel_on) : null;
+  const last = org?.file_by ?? passed;
+  if (!org || !last) return new Response("Not found", { status: 404 });
   after(() => countUse(visitorHash(req), "calendar").catch(() => {}));
   const origin = new URL(req.url).origin;
   const page = `${origin}/org/${slug}`;
@@ -40,14 +44,14 @@ async function handleGET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) {
     "CALSCALE:GREGORIAN",
     `X-WR-CALNAME:${esc(`${org.display_name} IRS dates`)}`,
     "BEGIN:VEVENT",
-    `UID:ts-${org.ein}-${day(org.file_by)}@third-strike`,
+    `UID:ts-${org.ein}-${day(last)}@third-strike`,
     `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${day(org.file_by)}`,
-    `DTEND;VALUE=DATE:${day(nextDay(org.file_by))}`,
-    `SUMMARY:${esc(`File the IRS yearly form: ${org.display_name}`)}`,
-    `DESCRIPTION:${esc(`${described(org.status)} Steps: ${page}`)}`,
+    `DTSTART;VALUE=DATE:${day(last)}`,
+    `DTEND;VALUE=DATE:${day(nextDay(last))}`,
+    `SUMMARY:${esc(`${passed ? "Check that the IRS yearly form went in" : "File the IRS yearly form"}: ${org.display_name}`)}`,
+    `DESCRIPTION:${esc(`${passed ? "This was the last day to file. The page says how to check that the form went in, and what comes next." : described(org.status)} Steps: ${page}`)}`,
     `URL:${page}`,
-    alarms,
+    ...(passed ? [] : [alarms]),
     "END:VEVENT",
     // Before the form can be filed, a second event marks the day it opens, with a reminder that morning.
     ...(opens
@@ -58,7 +62,7 @@ async function handleGET(req: Request, ctx: RouteContext<"/feeds/org/[file]">) {
           `DTSTART;VALUE=DATE:${day(opens)}`,
           `DTEND;VALUE=DATE:${day(nextDay(opens))}`,
           `SUMMARY:${esc(`The IRS yearly form opens today: ${org.display_name}`)}`,
-          `DESCRIPTION:${esc(`The form can be filed from today until ${longDate(org.file_by)}. Steps and answers: ${page}`)}`,
+          `DESCRIPTION:${esc(`The form can be filed from today until ${longDate(last)}. Steps and answers: ${page}`)}`,
           `URL:${page}`,
           `BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:${esc(`${org.display_name}: the IRS yearly form opens today`)}\r\nTRIGGER:PT9H\r\nEND:VALARM`,
           "END:VEVENT",

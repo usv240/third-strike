@@ -64,15 +64,29 @@ export function passedSinceFile(o: Pick<OrgLike, "status" | "cancel_on" | "as_of
   return dues.slice(o.missing).filter((d) => d > o.as_of && businessDayOnOrAfter(d) < today);
 }
 
+export type PassedForm = { due: string; taxYear: string; until: string | null };
+
+/**
+ * The form whose due date passed after the IRS file date. The file cannot show it yet, so it is the one to ask about
+ * first, and the one to file today if it has not gone in. `until` is the day Form 8868 moves it to, for the groups
+ * that can use it. The card, the steps and the e-Postcard answers all name this form, so they name the same tax year.
+ */
+export function passedForm(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): PassedForm | null {
+  const [due] = passedSinceFile(o, now);
+  if (!due) return null;
+  const more = o.filing_req === 1 || o.pf_filing_req === 1;
+  return { due, taxYear: taxYearOfDue(due), until: more ? businessDayOnOrAfter(addMonthsDay(due, 6)) : null };
+}
+
 /** One note for a due date that passed after the IRS file date, or null when none has. */
 export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): string | null {
-  const [d] = passedSinceFile(o, now);
-  if (!d) return null;
+  const f = passedForm(o, now);
+  if (!f) return null;
   // Form 990, 990-EZ and 990-PF filers can have six more months with Form 8868; the e-Postcard has no extension.
-  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` With Form 8868, the request for more time, filed by then, the group has until ${longDate(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
+  const more = f.until ? ` With Form 8868, the request for more time, filed by then, the group has until ${longDate(f.until)}.` : "";
   return o.status === "one"
-    ? `A second form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing.${more} If not, two years are now missing, and the next form on time keeps the status.`
-    : `A form was due ${longDate(d)}, after the IRS file date. If it went in, a later IRS file shows it.${more} If not, filing it now keeps the record clear.`;
+    ? `A second form, for tax year ${f.taxYear}, was due ${longDate(f.due)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing.${more} If not, filing it now brings the count back to zero.`
+    : `The tax year ${f.taxYear} form was due ${longDate(f.due)}, after the IRS file date. If it went in, a later IRS file shows it.${more} If not, filing it now keeps the record clear.`;
 }
 
 const monthDay = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });
@@ -104,9 +118,15 @@ export function opensSentence(o: { next_due: string | null; status?: string }, n
   return `The tax year ${ty} form opens on ${longDate(d)}, the day after that year ends.`;
 }
 
-/** The check-first step for a group the measured rule sends to "check first", or null when the rule says file now. */
+/** Groups the IRS file shows with every yearly form in: there is no missing year to look into before the next form. */
+export const onTrack = (o: { status: string }) => o.status === "clear" || o.status === "new" || o.status === "reinstated";
+
+/**
+ * The check-first step for a group with a missing year that the measured rule sends to "check first", or null when the
+ * rule says file now, and null for a group on track.
+ */
 export function checkFirstStep(o: { filing_req: number | null; status: string; cancel_on?: string | null }): string | null {
-  if (ruleFromRecord(o) !== "check_first") return null;
+  if (ruleFromRecord(o) !== "check_first" || onTrack(o)) return null;
   // The third due date passed after the IRS file date, so the check is whether the form went in by that day.
   if (o.status === "two_recent" && o.cancel_on) {
     return `Ask the treasurer whether the yearly form went in by ${longDate(businessDayOnOrAfter(o.cancel_on))}, and look the group up on the IRS Tax Exempt Organization Search.`;
@@ -378,14 +398,14 @@ export function cardCopy(o: OrgLike & { next_due: string | null }, now: Date = n
       if (again) {
         return {
           paper: "s-good", statusLine: `All good. Status restored in ${again.month}.`,
-          dateLabel: o.file_by ? "First form due" : null, date: o.file_by, stamp: { text: "Restored", kind: "filed" }, check: null, opens: null,
+          dateLabel: !o.file_by ? null : passed ? "Next form due" : "First form due", date: o.file_by, stamp: { text: "Restored", kind: "filed" }, check: null, opens: null,
           note: passed ?? `The count of three years started again with tax year ${again.year}.`,
         };
       }
       return {
         paper: "s-good",
         statusLine: o.status === "new" ? "All good. A newer group." : y ? `All good. Filed for ${y}.` : "All good.",
-        dateLabel: !o.file_by ? null : o.status === "new" ? "First form due" : "Next form due", date: o.file_by,
+        dateLabel: !o.file_by ? null : o.status === "new" && !passed ? "First form due" : "Next form due", date: o.file_by,
         stamp: o.status === "new" ? null : { text: "Filed", kind: "filed" }, check: null, opens: null,
         note: passed ?? (o.status === "new" && o.file_by ? `This is a newer group. Its first form is due ${longDate(o.file_by)}.` : o.status === "reinstated" ? "Status restored, and yearly forms are on track." : null),
       };
@@ -520,7 +540,7 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
     const again = restart(o);
     if (again) {
       out.push(`The IRS restored this group's status in ${again.month}. The count of three missed years started again with tax year ${again.year} (Rev. Proc. 2014-11, section 9.01).`);
-      out.push(o.file_by ? `The group files ${form}, and the first form of the new count is due by ${longDate(o.file_by)}.` : `The group files ${form}.`);
+      out.push(!o.file_by ? `The group files ${form}.` : passed ? `The group files ${form}, and the next one is due by ${longDate(o.file_by)}.` : `The group files ${form}, and the first form of the new count is due by ${longDate(o.file_by)}.`);
     } else {
       out.push(o.file_by ? `All good. The group files ${form}, and the next one is due by ${longDate(o.file_by)}.` : `All good. The group files ${form}.`);
     }

@@ -116,7 +116,7 @@ export default async function StackPage() {
       extra="the stack itself"
     >
       <ReadSection id="one-sentence" title="In one sentence">
-        <p className="t-lead">Third Strike reads each group&apos;s tax year and latest filed year from the IRS files, counts the yearly forms missing since, and dates the third by the IRS rule (the 15th day of the fifth month after the tax year ends, moved to the next business day); a Postgres trigger works that date out again on every write, so neither the code nor the AI can change it.</p>
+        <p className="t-lead">Third Strike reads each group&apos;s tax year and latest filed year from the IRS files, counts the yearly forms missing since, and dates the third by the IRS rule (the 15th day of the fifth month after the tax year ends, moved to the next business day); a Postgres trigger works that date out again on every write, so neither the AI nor a normal write from the site can change it.</p>
       </ReadSection>
 
       <ReadSection id="picture" title="The picture" wide>
@@ -187,7 +187,7 @@ export default async function StackPage() {
           <li><a href={`${REPO}/blob/main/docs/agent-log.md`}>The build log, step by step</a></li>
           <li><a href={`${REPO}/tree/main/docs/agent-toolkit-proof`}>Toolkit proof: CLI version, installed skills, deploy output</a></li>
           <li><a href={`${REPO}/blob/main/docs/debate-eval.md`}>How the second opinion was tested and tuned</a></li>
-          <li><a href={`${REPO}/blob/main/docs/found-and-fixed.md`}>What outside audits found, what changed and the check that guards each fix</a></li>
+          <li><a href={`${REPO}/blob/main/docs/found-and-fixed.md`}>What our AI reviewer and our own tests found, what changed and the check that guards each fix</a></li>
           <li><a href={`${REPO}/blob/main/docs/guides/README.md`}>Guides with screenshots for a treasurer, a school district office and a developer</a></li>
         </ul>
       </ReadSection>

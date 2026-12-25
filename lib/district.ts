@@ -3,7 +3,7 @@ import { unstable_cache } from "next/cache";
 import { query, queryLong } from "./db";
 import { SAMPLE_EIN } from "./format";
 import { clearlySchool, countyCandidate, mergeDistrict, schoolKind } from "./school-group";
-import { shownName } from "./shown-name";
+import { shownName, tidyName } from "./shown-name";
 
 // "For school districts": every school parent group and booster in the ZIP codes a district serves, gathered from the
 // IRS file so the office starts from a full list instead of a blank spreadsheet. The office then confirms each match.
@@ -125,7 +125,7 @@ export function districtGroups(zips: string[]): Promise<DistrictResult> {
       const lists: SourceRow[][] = [];
       for (const source of SOURCES) {
         counts.push(await source.counts(zips));
-        lists.push((await source.rows(zips)).map(({ legal, ...r }) => ({ ...r, name: shownName(r.name, legal ?? r.name) })));
+        lists.push((await source.rows(zips)).map(({ legal, ...r }) => ({ ...r, name: shownName(r.name, legal ?? r.name), city: tidyName(r.city) })));
       }
       const { rows, perZip, total } = mergeDistrict(counts, lists, MAX_GROUPS);
       // "Bartow Education Foundation": whether "Bartow" is a county is answered by the IRS file itself, by asking
@@ -149,7 +149,7 @@ export function districtGroups(zips: string[]): Promise<DistrictResult> {
       }));
       return { groups, total, perZip };
     },
-    ["district-v7", ...zips],
+    ["district-v8", ...zips],
     { tags: ["release"], revalidate: 86400 },
   )();
 }

@@ -3,15 +3,25 @@ import { BuiltWith } from "@/components/shell/BuiltWith";
 
 export type TocItem = { id: string; label: string };
 
-/** A reading page: title, lead, a contents rail that sticks on desktop, then the sections. */
+/**
+ * A reading page: title, lead, a contents rail that sticks on desktop, then the sections. On a phone the contents are
+ * one closed line, so the first section, which holds the result, starts on the first screen.
+ */
 export function ReadLayout({ title, lead, toc, children, extra, aside }: {
-  title: string;
+  title: ReactNode;
   lead: ReactNode;
   toc: TocItem[];
   children: ReactNode;
   extra?: string;
   aside?: ReactNode;
 }) {
+  const links = (
+    <ol>
+      {toc.map((t) => (
+        <li key={t.id}><a href={`#${t.id}`}>{t.label}</a></li>
+      ))}
+    </ol>
+  );
   return (
     <>
       <header className="wrap read-head">
@@ -22,12 +32,12 @@ export function ReadLayout({ title, lead, toc, children, extra, aside }: {
       <div className="wrap read-grid">
         <nav className="read-rail" aria-label="On this page">
           <p className="font-black">On this page</p>
-          <ol>
-            {toc.map((t) => (
-              <li key={t.id}><a href={`#${t.id}`}>{t.label}</a></li>
-            ))}
-          </ol>
+          {links}
         </nav>
+        <details className="read-jump">
+          <summary>On this page</summary>
+          <nav aria-label="On this page">{links}</nav>
+        </details>
         <div className="read-body">{children}</div>
       </div>
       <BuiltWith extra={extra} />

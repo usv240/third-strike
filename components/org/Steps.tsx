@@ -4,7 +4,7 @@ import { REAPPLY_FEE } from "@/content/fees";
 import { businessDayOnOrAfter } from "@/lib/date-rule";
 import { SAMPLE_EIN, longDate, todayET } from "@/lib/format";
 import {
-  cancelledGroup, checkFirstStep, extensionAhead, lastDayPassed, missedFormNow, opensAhead, opensSentence, reapply, recordKind, taxYearOfDue, type OrgLike,
+  cancelledGroup, checkFirstStep, extensionAhead, lastDayPassed, missedFormNow, opensAhead, opensSentence, passedForm, reapply, recordKind, taxYearOfDue, type OrgLike,
 } from "@/lib/explain";
 
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
@@ -31,13 +31,30 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
       <li>An application sent within 15 months of the day the IRS posts the cancellation can restore the status back to the cancellation date.</li>
     </>
   );
-  const first = cancelled || gone ? null : checkFirstStep(org);
-  const check = first ? <li><strong>Check first:</strong> {first}</li> : null;
+  // A form that was due after the IRS file date comes first: whether it went in decides which form to file today.
+  const passed = cancelled || gone ? null : passedForm(org);
+  const first = cancelled || gone || passed ? null : checkFirstStep(org);
+  const check = passed ? (
+    <li>
+      <strong>Check first:</strong> ask the treasurer whether the tax year {passed.taxYear} form went in. It was due{" "}
+      <strong className="tnum">{longDate(passed.due)}</strong>, after the IRS file date, so a later file shows it. If it went in, the next form is the
+      one in the last step.
+    </li>
+  ) : first ? <li><strong>Check first:</strong> {first}</li> : null;
   // Before the next form opens, the last step names the day it opens, so no one tries to file it too early.
   const opens = cancelled || gone ? null : opensSentence(org);
   const from = !opens ? null : opensAhead(org);
   // One year missing: until the next form opens, the missing one is the form to file.
   const late = missedFormNow(org);
+  const nextOpens = opensAhead(org);
+  /** When the form after this one can be filed: from the day its tax year ends to its last day. */
+  const nextForm = org.file_by && org.next_due ? (
+    nextOpens ? (
+      <>The tax year {taxYearOfDue(org.next_due)} form can be filed from <strong className="tnum">{longDate(nextOpens)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>.</>
+    ) : (
+      <>The tax year {taxYearOfDue(org.next_due)} form is due by <strong className="tnum">{longDate(org.file_by)}</strong>.</>
+    )
+  ) : null;
   const kind = org.status === "unclear" ? recordKind(org) : null;
   return (
     <section aria-labelledby="todo-h" className="mt-16">
@@ -156,8 +173,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
         <ol className="steps mt-4 measure">
           {check}
           <li>
-            Use a computer and open the IRS <a href={EPOSTCARD}>e-Postcard page</a>.
-            <InfoButton id="todo.computer" />
+            On a computer, which the IRS asks for in place of a phone, open the IRS <a href={EPOSTCARD} className="whitespace-nowrap">e-Postcard page</a>.
           </li>
           <li>
             Sign in with a Login.gov or ID.me account. Setting this up takes the longest, so start here.
@@ -167,11 +183,12 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
             <span className="no-print"><a href="#pc-h">Your e-Postcard answers</a> below has each one ready to copy.</span></li>
           <li>Add the group&apos;s legal name and mailing address, a principal officer&apos;s name and address, and a website if there is one.</li>
           <li>Submit, then save the confirmation page. The IRS file shows the filing within a few weeks.</li>
-          {org.file_by && late ? (
+          {passed ? (
+            <li>If the tax year {passed.taxYear} e-Postcard has yet to go in, file it now. The answers below are for that year. {nextForm}</li>
+          ) : org.file_by && late ? (
             <li>
               File the tax year {late.taxYear} e-Postcard now. It was due <strong className="tnum">{longDate(late.due)}</strong>, and filing it brings the
-              count of missing years back to zero. The tax year {taxYearOfDue(org.next_due!)} form can be filed from{" "}
-              <strong className="tnum">{longDate(opensAhead(org)!)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>.
+              count of missing years back to zero. {nextForm}
             </li>
           ) : org.file_by && from ? (
             <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>. Filing the most recent year resets the count.</li>
@@ -185,11 +202,15 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
           <li>This group files {org.pf_filing_req === 1 ? "Form 990-PF" : "Form 990 or 990-EZ"}. See the IRS <a href={FORM990}>guide to which form to file</a>.</li>
           <li>File electronically through an IRS-approved e-file provider. Many offer low-cost plans for small nonprofits.</li>
           <li>Need more time? Form 8868 gives six more months if it is filed by the due date.<InfoButton id="rule.extension" /></li>
-          {org.file_by && late ? (
+          {passed ? (
+            <li>
+              If the tax year {passed.taxYear} form has yet to go in, file it now
+              {passed.until ? <>, or by <strong className="tnum">{longDate(passed.until)}</strong> if Form 8868 was filed by the due date</> : null}. {nextForm}
+            </li>
+          ) : org.file_by && late ? (
             <li>
               File the tax year {late.taxYear} form now. It was due <strong className="tnum">{longDate(late.due)}</strong>, and filing it brings the
-              count of missing years back to zero. The tax year {taxYearOfDue(org.next_due!)} form can be filed from{" "}
-              <strong className="tnum">{longDate(opensAhead(org)!)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>.
+              count of missing years back to zero. {nextForm}
             </li>
           ) : org.file_by && from ? (
             <li>{opens} File it from <strong className="tnum">{longDate(from)}</strong> to <strong className="tnum">{longDate(org.file_by)}</strong>, or by the extended date if Form 8868 was filed in time.</li>

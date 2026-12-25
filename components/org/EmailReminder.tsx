@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { useEarlyText } from "@/lib/use-early-text";
 
 const WHEN: Record<string, string> = { opens: "the day the form opens", d30: "30 days before the last day", d7: "7 days before", d1: "the day before" };
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
@@ -9,6 +10,7 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US"
 /** "Email me before the date": Amazon SNS holds the address, EventBridge Scheduler sends each reminder. */
 export function EmailReminder({ ein }: { ein: string }) {
   const [email, setEmail] = useState("");
+  useEarlyText("remind-email", setEmail);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<{ kind: string; day: string }[] | null>(null);
   const [error, setError] = useState<string | null>(null);

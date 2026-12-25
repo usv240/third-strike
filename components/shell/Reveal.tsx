@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect } from "react";
 import { usePathname } from "next/navigation";
+import { langOf } from "./lang";
 
 /** Marks [data-reveal] blocks as shown when they enter the viewport, once. Content is visible without script, in print and in a full-page capture. */
 export function Reveal() {
@@ -9,6 +10,7 @@ export function Reveal() {
   // A not-found render can write the <html> attributes afresh. Put the saved theme, the explain
   // setting and the script marker back before paint, on every page.
   useLayoutEffect(() => {
+    document.documentElement.lang = langOf(path);
     try {
       const root = document.documentElement;
       const t = localStorage.getItem("theme") || "light";

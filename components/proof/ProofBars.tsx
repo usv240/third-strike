@@ -12,7 +12,7 @@ export function ProofBars() {
   return (
     <figure className="proof-fig" data-ui="">
       <figcaption className="t-small muted mb-4">
-        Rule A only: groups that had filed before, with two missing years and a last day inside each test window (Georgia). The headline figures above add rule B, for groups that had never filed.
+        Rule A only: groups that had filed before, with two missing years and a last day inside each test window (Georgia). The headline figures add rule B, for groups that had never filed.
       </figcaption>
       <div className="grid gap-6">
         {rows.map((r) => (
@@ -31,7 +31,7 @@ export function ProofBars() {
         <li><i className="seg filed" /> Filed in time and kept the status</li>
         <li><i className="seg other" /> Other outcomes</li>
       </ul>
-      {/* The table scrolls sideways on a narrow screen, so the wrapper takes keyboard focus and has a name. */}
+      {/* On the narrowest screens the table can still scroll sideways, so the wrapper takes keyboard focus and has a name. */}
       <div className="table-scroll mt-8" tabIndex={0} role="region" aria-label="Backtest outcomes table"><table className="table tnum">
         <caption className="sr-only">Backtest outcomes by test year</caption>
         <thead>

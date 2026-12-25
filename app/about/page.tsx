@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FeedbackForm } from "@/components/about/FeedbackForm";
-import { InfoButton } from "@/components/info/InfoButton";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import CREDITS from "@/docs/photo-credits.json";
 import { statusCounts } from "@/lib/release";
@@ -79,7 +78,7 @@ export default async function AboutPage() {
         </ul>
       </ReadSection>
 
-      <ReadSection id="feedback" title="Corrections" info={<InfoButton id="feedback.overview" />}>
+      <ReadSection id="feedback" title="Corrections">
         <p>Know something the IRS files have yet to show? Tell us, and we check it against the next monthly files.</p>
         <FeedbackForm />
       </ReadSection>

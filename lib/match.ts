@@ -1,9 +1,8 @@
 import "server-only";
 import { query, queryLong } from "./db";
 import { SAMPLE_EIN, looksLikeEin } from "./format";
-import { GROUPS, ORG_COLS, type Org } from "./org";
-import { withShownName } from "./shown-name";
-import { confidenceFor, normName, wordQuery, type Confidence } from "./match-confidence";
+import { asShown, GROUPS, ORG_COLS, type Org } from "./org";
+import { confidenceFor, noApostrophe, normName, wordQuery, type Confidence } from "./match-confidence";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
 // Used by POST /api/v1/batch and by the "Check a whole list" page.
@@ -36,7 +35,7 @@ async function byName(name: string, city: string | null, state: string | null, t
   const n = norm(name);
   if (n.length < 2) return [];
   try {
-    return await byNameOnce(n, name.trim().toLowerCase(), city, state);
+    return await byNameOnce(n, noApostrophe(name).trim().toLowerCase(), city, state);
   } catch (e) {
     if (tries <= 1) throw e;
     return byName(name, city, state, tries - 1);
@@ -97,7 +96,7 @@ export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
     );
     const found = new Map(rows.map((r) => [r.ein, r]));
     eins.forEach((e, i) => {
-      if (e !== null && found.has(e)) out[i] = { input_index: i, match: withShownName(found.get(e)!), confidence: "exact", candidates: [] };
+      if (e !== null && found.has(e)) out[i] = { input_index: i, match: asShown(found.get(e)!), confidence: "exact", candidates: [] };
     });
   }
 
@@ -111,7 +110,7 @@ export async function matchList(items: MatchInput[]): Promise<MatchResult[]> {
         const hits = await byName(it.name!.slice(0, 120), it.city ?? null, it.state ?? null);
         if (!hits.length) continue;
         const conf = confidenceFor(hits[0], hits[1], it);
-        const strip = ({ score: _s, cityBonus: _b, ...o }: Scored): Org => withShownName(o);
+        const strip = ({ score: _s, cityBonus: _b, ...o }: Scored): Org => asShown(o);
         out[i] = {
           input_index: i,
           match: conf === "high" || conf === "medium" ? strip(hits[0]) : null,

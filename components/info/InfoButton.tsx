@@ -12,7 +12,9 @@ export function InfoButton({ id, label, className }: { id: InfoId; label?: strin
   // Spanish entries ("es.") speak Spanish to screen readers too, even though the popup renders outside the page's lang="es".
   const es = id.startsWith("es.");
   return (
-    <>
+    // The word joiner (U+2060), with nowrap on this span, keeps the button on the line of the word before it.
+    <span className="info-wrap">
+      <span aria-hidden="true">{"\u2060"}</span>
       <Popover.Root>
         <Popover.Trigger
           openOnHover
@@ -36,7 +38,7 @@ export function InfoButton({ id, label, className }: { id: InfoId; label?: strin
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
-    </>
+    </span>
   );
 }
 

@@ -1,8 +1,23 @@
 # Found and fixed
 
-What outside audits and our own tests found on the live site, what changed, and the check that now guards each fix. The short version is on the [Proof page](https://third-strike.amplify.app/proof#found-and-fixed). Newest first.
+What our reviews and our own tests found on the live site, what changed, and the check that now guards each fix. Newest first.
 
-An outside audit here means a strict review of the production site by a reviewer with no part in building it, who opens real cards, compares them with the IRS files and writes down every defect.
+An audit here means a strict review of the production site by an AI reviewer we set up as a contest judge. It opens real cards, compares them with the IRS files and writes down every defect.
+
+## December 24, 2026: audit 18, and what we found beside it
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| A card's dates were stored on the day of the load, so a last day would still show after it passed (4,279 groups on January 15, 2027 and 6,035 on February 16). | Every read moves a group on once its last day is behind today, Eastern time, in the site code, in SQL and in the pipeline. | [`tests/unit/today.test.ts`](../tests/unit/today.test.ts) on 180 cases, and [the migration](../migrations/20261224202500_rule_follows_the_calendar.sql). |
+| On the home page the result panel lay over the search list, so the second group in the list could not be clicked. | The search sits above what follows it. | A browser test that clicks the second row, in [`tests/e2e/site.spec.ts`](../tests/e2e/site.spec.ts). |
+| A typed apostrophe ("St. Mary's PTO") split the word and missed the group. IRS names carry none. | A typed apostrophe is dropped, in every form a keyboard gives it. | [`tests/unit/names.test.ts`](../tests/unit/names.test.ts) and a browser test. |
+| Short forms read "Ptso", "Nj", "Mcdonough". | Names are tidied where they are shown: PTSO, NJ, McDonough. | [`tests/unit/names.test.ts`](../tests/unit/names.test.ts). |
+| The steps and the ready answers on a group page could name different tax years. | Both read the same year. | A browser test on two group pages. |
+| A name typed before the page's script had loaded looked typed and was searched as empty. | Each text box hands over what it already holds. | A browser test that holds the script back, types, then lets it load. |
+| The Spanish search opened English pages, and the page language stayed "en". | The Spanish search opens Spanish pages, the Spanish home page has the card and the rule, and each page names its language. | [`tests/e2e/spanish.spec.ts`](../tests/e2e/spanish.spec.ts). |
+| In a checked list, a picked group could not be changed and no choice meant "none of these". | Change, and None of these. | A browser test in [`tests/e2e/list-district.spec.ts`](../tests/e2e/list-district.spec.ts). |
+| Thirty spacing classes had no effect, because a page rule reset the margin. | The resets are gone. | [`tests/unit/spacing.test.ts`](../tests/unit/spacing.test.ts). |
+| The Proof page ran to 4,262 words with its result far down. | 1,888 words, the result first: 1,926 of 2,570. | A browser test that the result is on the first screen. |
 
 ## December 24, 2026: the live tests, again
 

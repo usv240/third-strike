@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { looksLikeEin } from "@/lib/format";
 import { guessMapping, parseDelimited, parsePasted, parseXlsx, sendNarrowing, toCsv, type FirstRow, type Mapping, type Sent, type Sheet } from "@/lib/sheet";
+import { useEarlyText } from "@/lib/use-early-text";
 
 type ApiOrg = {
   ein: string; name: string; city: string | null; state: string | null; visible_status: string; status_label: string;
@@ -12,7 +13,8 @@ type ApiOrg = {
 };
 type Res = { confidence: "exact" | "high" | "medium" | "low" | "none"; match: ApiOrg | null; candidates: ApiOrg[] };
 // `blocked` marks a row the managed firewall set aside: it was sent, the site never saw it, and it is not sent again.
-type Row = { input: string[]; res: Res | null; picked: string | null; keep: boolean; blocked?: boolean };
+// `none` marks a row where the visitor said that no group offered is theirs, and `open` one they asked to choose again.
+type Row = { input: string[]; res: Res | null; picked: string | null; keep: boolean; blocked?: boolean; none?: boolean; open?: boolean };
 type Preset = { id: string; title: string; what: string };
 type Item = { name?: string; city?: string; state?: string; ein?: string };
 /** Reads the loaded file or paste again with the first row taken the other way. */
@@ -57,15 +59,25 @@ function longDate(d: string | null): string {
   return new Date(Date.UTC(y, m - 1, day)).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 }
 
+/** The groups a row can be: the match, then the ones that come close, each once. */
+function offered(r: Row): ApiOrg[] {
+  const all = r.res ? [r.res.match, ...r.res.candidates].filter((o): o is ApiOrg => !!o) : [];
+  return all.filter((o, i) => all.findIndex((x) => x.ein === o.ein) === i);
+}
+
 function chosen(r: Row): ApiOrg | null {
-  if (!r.res) return null;
-  if (r.picked) return [r.res.match, ...r.res.candidates].find((o) => o?.ein === r.picked) ?? null;
+  if (!r.res || r.none) return null;
+  if (r.picked) return offered(r).find((o) => o.ein === r.picked) ?? null;
   return r.res.match;
 }
 
 function needsPick(r: Row): boolean {
-  return !!r.res && !r.picked && r.res.candidates.length > 0 && (r.res.confidence === "medium" || r.res.confidence === "low");
+  if (!r.res || r.none || r.picked) return false;
+  return !!r.open || (r.res.candidates.length > 0 && (r.res.confidence === "medium" || r.res.confidence === "low"));
 }
+
+/** Focus follows the choice: to Change once a group is picked, back to the first group when the choice reopens. */
+const focusSoon = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus());
 
 /** A list handed in ready-made (the school districts page): the add and column steps are skipped and the check starts at once. */
 // Each seeded row says whether it reads clearly as a school group ("sure"); the rest start unticked, for the office to decide.
@@ -80,6 +92,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
   const [source, setSource] = useState(seed?.title ?? "");
   const [map, setMap] = useState<Mapping>(seedSheet ? guessMapping(seedSheet) : { name: null, city: null, state: null, ein: null });
   const [paste, setPaste] = useState("");
+  useEarlyText("paste", setPaste);
   const [rows, setRows] = useState<Row[]>([]);
   const [reader, setReader] = useState<Reader | null>(null);
   const [showAll, setShowAll] = useState(false);
@@ -251,8 +264,14 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
   // Letters go only to confirmed groups: a row that still needs a pick has no letter until someone picks.
   const letters = kept.filter((r) => !needsPick(r)).map(chosen).filter((o): o is ApiOrg => !!o && (o.visible_status === "one_year_missing" || o.visible_status === "two_years_missing"));
 
-  function pick(i: number, ein: string) {
-    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, picked: ein } : r)));
+  function pick(i: number, ein: string | null) {
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, picked: ein, none: ein === null, open: false } : r)));
+    focusSoon(`change-${i}`);
+  }
+
+  function reopen(i: number) {
+    setRows((rs) => rs.map((r, j) => (j === i ? { ...r, picked: null, none: false, open: true } : r)));
+    focusSoon(`pick-${i}`);
   }
 
   function toggle(i: number, keep: boolean) {
@@ -268,7 +287,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
       const o = needsPick(r) ? null : chosen(r);
       // A row that was never looked up says so, rather than reading as a group that is not in the files.
       const status = o?.status_label ?? (!r.res ? "Not checked" : needsPick(r) ? "Pick the right group" : "Not found");
-      return [...r.input, o?.ein ?? "", o?.name ?? "", o?.city ?? "", status, o?.filing.file_by ?? "", r.res?.confidence ?? "", o?.links.page ?? ""];
+      return [...r.input, o?.ein ?? "", o?.name ?? "", o?.city ?? "", status, o?.filing.file_by ?? "", r.none ? "none" : r.picked ? "picked" : r.res?.confidence ?? "", o?.links.page ?? ""];
     });
     const blob = new Blob([toCsv([head, ...body])], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
@@ -410,7 +429,7 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
             </table>
           </div>
           <button type="button" className="btn btn-primary mt-6" onClick={() => check()} disabled={running || (map.name === null && map.ein === null)}>
-            {running ? "Checking" : `Check the list (${sheet.rows.length.toLocaleString()} rows)`}
+            {running ? "Checking" : `Check the list (${sheet.rows.length.toLocaleString()} ${sheet.rows.length === 1 ? "row" : "rows"})`}
           </button>
         </section>
       )}
@@ -486,15 +505,30 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
                             <span>Not checked. The site&apos;s firewall set this row aside; take out symbols such as &lt; and &gt; and check it again.</span>
                           )
                         ) : !r.res ? <span className="muted">{running ? "Checking" : "Not checked yet"}</span> : needsPick(r) ? (
-                          <label className="pick">
+                          <div className="pick" role="group" aria-label={`Pick the right group for ${yours}`}>
                             <span className="font-medium">Pick the right group<InfoButton id="byod.pick" /></span>
-                            <select className="console-input" defaultValue="" onChange={(e) => e.target.value && pick(i, e.target.value)}>
-                              <option value="">Choose one</option>
-                              {r.res.candidates.map((c) => <option key={c.ein} value={c.ein}>{c.name}, {c.city} ({c.ein})</option>)}
-                            </select>
-                          </label>
+                            {offered(r).map((c, n) => (
+                              <button key={c.ein} type="button" id={n ? undefined : `pick-${i}`} className="pick-one" onClick={() => pick(i, c.ein)}>
+                                <strong>{c.name}</strong> <span className="t-small">{[c.city, c.state].filter(Boolean).join(", ")}, EIN {c.ein}</span>
+                              </button>
+                            ))}
+                            <button type="button" className="link-btn" onClick={() => pick(i, null)}>None of these</button>
+                          </div>
                         ) : o ? (
-                          <><a href={o.links.page} target="_blank" rel="noopener">{o.name}</a><br /><span className="t-small">{o.city}, EIN {o.ein}{seed?.rows[i]?.kind ? `, ${seed.rows[i].kind}` : ""}</span></>
+                          <>
+                            <a href={o.links.page} target="_blank" rel="noopener">{o.name}</a>
+                            <br />
+                            <span className="t-small">{o.city}, EIN {o.ein}{seed?.rows[i]?.kind ? `, ${seed.rows[i].kind}` : ""}</span>
+                            {/* A group found by its EIN is that group; one found by its name can be changed. */}
+                            {r.res.confidence === "exact" ? null : (
+                              <> <button type="button" id={`change-${i}`} className="link-btn t-small" aria-label={`Change the group picked for ${yours}`} onClick={() => reopen(i)}>Change</button></>
+                            )}
+                          </>
+                        ) : r.none ? (
+                          <span>
+                            None of the groups offered. Try the EIN, or the school&apos;s name on its own.{" "}
+                            <button type="button" id={`change-${i}`} className="link-btn t-small" aria-label={`Change the answer for ${yours}`} onClick={() => reopen(i)}>Change</button>
+                          </span>
                         ) : (
                           looksLikeEin(yours) ? (
                             <span>Not among the groups loaded. Outside Georgia that usually means at most one year missing; the IRS search has every group.</span>

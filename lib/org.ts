@@ -1,9 +1,10 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { query } from "./db";
-import { normName, wordQuery } from "./match-confidence";
+import { noApostrophe, normName, wordQuery } from "./match-confidence";
 import { withShownName } from "./shown-name";
 import { trailingState } from "./states";
+import { asOfToday } from "./today";
 
 export type VisibleStatus = "All good" | "1 year missing" | "2 years missing" | "Last day passed" | "Check the IRS record" | "Cancelled" | "No yearly form needed";
 
@@ -98,6 +99,9 @@ export const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.s
 /** True for a group read from the IRS list of cancelled groups: it has left the master file. */
 export const isCancelled = (o: { status: string }) => o.status === "revoked" || o.status === "revoked_window";
 
+/** A row as visitors read it: moved on to today's date, under the name the site shows. Every group query ends here. */
+export const asShown = <T extends Parameters<typeof asOfToday>[0] & { display_name: string; name: string }>(o: T): T => withShownName(asOfToday(o));
+
 /** One group, cached for up to an hour, so a new data load shows on every card within the hour. */
 export async function getOrg(ein: number): Promise<Org | null> {
   const org = await unstable_cache(
@@ -111,10 +115,10 @@ export async function getOrg(ein: number): Promise<Org | null> {
     ["org", String(ein)],
     { tags: ["release", `org:${ein}`], revalidate: 3600 },
   )();
-  return org && withShownName(org);
+  return org && asShown(org);
 }
 
-export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "state" | "status" | "file_by" | "ruling_ym"> & {
+export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "state" | "status" | "missing" | "next_due" | "file_by" | "cancel_on" | "ruling_ym"> & {
   /** How the hit matched: the EIN, every word typed, or a close spelling only. */
   matched?: "ein" | "words" | "close";
   /** Trigram similarity of the display name to what was typed, 0 to 1. */
@@ -127,7 +131,7 @@ export type SearchHit = Pick<Org, "ein" | "display_name" | "name" | "city" | "st
  * georgia") puts that state's groups first; groups with the state in their own name follow. */
 export async function searchOrgs(raw: string, limit = 12, state: string | null = null): Promise<SearchHit[]> {
   const typed = state ? null : trailingState(raw.slice(0, 120));
-  if (!typed) return (await findOrgs(raw, limit, state)).map(withShownName);
+  if (!typed) return (await findOrgs(raw, limit, state)).map(asShown);
   const inState = await findOrgs(typed.rest, limit, typed.state);
   const byWord = inState.filter((h) => h.matched !== "close");
   // A page already full of that state's groups needs no second search.
@@ -136,7 +140,7 @@ export async function searchOrgs(raw: string, limit = 12, state: string | null =
   return [...byWord, ...rest.filter((h) => h.matched !== "close"), ...inState, ...rest]
     .filter((h) => !seen.has(h.ein) && Boolean(seen.add(h.ein)))
     .slice(0, limit)
-    .map(withShownName);
+    .map(asShown);
 }
 
 /**
@@ -152,6 +156,8 @@ async function orKeep(have: SearchHit[], more: Promise<SearchHit[]>, enough = ha
   }
 }
 
+const HIT = `o.ein, o.display_name, o.name, o.city, o.state, o.status, o.missing, o.next_due::text, o.file_by::text, o.cancel_on::text, o.ruling_ym`;
+
 async function findOrgs(raw: string, limit: number, state: string | null): Promise<SearchHit[]> {
   const q = raw.trim().slice(0, 120);
   // A term with no letter or digit ("...", "%%") names no group, so it is answered here and never reaches the database.
@@ -159,7 +165,7 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
   const digits = q.replace(/[^0-9]/g, "");
   if (digits.length === 9 || (digits.length >= 7 && /^[\d\s-]+$/.test(q))) {
     return query<SearchHit>(
-      `select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym, 'ein' as matched, 1 as sim from ${GROUPS} o where o.ein = $1`,
+      `select ${HIT}, 'ein' as matched, 1 as sim from ${GROUPS} o where o.ein = $1`,
       [Number(digits)],
     );
   }
@@ -171,7 +177,7 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
   // and short forms of PTA, PTO and PTSA, and "hs" or "high", "ms" or "middle", "es" or "elementary". The typed text
   // itself is kept for the closeness score, so a group whose name is exactly what was typed sorts first.
   const words = wordQuery(norm);
-  const typed = q.toLowerCase();
+  const typed = noApostrophe(q).toLowerCase();
   // Rows that hold every typed word always sort first, so when they alone fill the page the full answer is exactly
   // these rows. That word-index query takes a few milliseconds; the close-spelling search below takes about half a
   // second on common words, so it runs only when the words leave room on the page.
@@ -179,7 +185,7 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
     `with q as (select public.ts_unaccent(lower($1)) as t,
                        public.ts_unaccent(lower($5)) as typed,
                        case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
-     select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym, 'words' as matched,
+     select ${HIT}, 'words' as matched,
             round(greatest(extensions.similarity(o.fold, q.t), extensions.similarity(o.fold, q.typed))::numeric, 2)::float8 as sim
      from ${GROUPS} o, q
      where o.search @@ q.ts and ($3::text is null or o.state = $3)
@@ -192,7 +198,7 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
     `with q as (select public.ts_unaccent(lower($1)) as t,
                        public.ts_unaccent(lower($5)) as typed,
                        case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
-     select o.ein, o.display_name, o.name, o.city, o.state, o.status, o.file_by::text, o.ruling_ym,
+     select ${HIT},
             case when o.search @@ q.ts then 'words' else 'close' end as matched,
             round(greatest(extensions.similarity(o.fold, q.t), extensions.similarity(o.fold, q.typed))::numeric, 2)::float8 as sim
      from ${GROUPS} o, q

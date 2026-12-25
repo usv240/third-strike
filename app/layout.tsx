@@ -30,8 +30,9 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs before paint so the saved theme never flashes. Light is the default.
-const boot = `(function(){try{var t=localStorage.getItem("theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.explain=sessionStorage.getItem("explain")==="on"?"on":"off";document.documentElement.classList.add("js")}catch(e){}})()`;
+// Runs before paint so the saved theme never flashes. Light is the default. A page under /es is marked as Spanish here,
+// so a screen reader starts in the right voice; Reveal keeps the mark right when the visitor moves between languages.
+const boot = `(function(){try{var t=localStorage.getItem("theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.explain=sessionStorage.getItem("explain")==="on"?"on":"off";document.documentElement.classList.add("js");if(/^\\/es(\\/|$)/.test(location.pathname))document.documentElement.lang="es"}catch(e){}})()`;
 
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

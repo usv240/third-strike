@@ -308,9 +308,9 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - `aws amplifygen3 db lint --env production --level performance` ran clean of problems: it lists one foreign key with no index (`org.release_id`, which no query filters on) and the tables with no API grant, which is the design, as the browser key is meant to reach nothing.
 - Amplify stores each runtime line inside its own JSON, under `message`. A CloudWatch JSON pattern with wildcards on that field finds the site's request lines, and the README gives the command for failed requests. It found none in the last 24 hours.
 
-## December 23: an outside audit, a third rule and a neutral card
+## December 23: a strict review, a third rule and a neutral card
 
-- A strict outside audit of the live site scored it 14.5 of 20 and found that reinstated groups read "Last day passed": the count ran on from the form filed before the cancellation. 15,023 of the 22,346 cards in that state had a third date more than a year old, and 5,521 had a reinstatement date.
+- A strict review of the live site by our AI reviewer, set up as a contest judge, scored it 14.5 of 20 and found that reinstated groups read "Last day passed": the count ran on from the form filed before the cancellation. 15,023 of the 22,346 cards in that state had a third date more than a year old, and 5,521 had a reinstatement date.
 - Read Rev. Proc. 2014-11, section 9.01, from the IRS bulletin: a reinstated group's three years start again with the tax year in which the IRS approves the application. That is now Rule R in [`pipeline/rules.py`](../pipeline/rules.py) (`restart_year`) and in SQL (`public.restart_year`, a four-argument `public.due_dates`, and a new `public.org_date_fault`).
 - Measured the posting lag on production before choosing a cut: of 15,059 cancellations since 2019 the median is 89 days after the third date, the 90th percentile 271 and the 99th 1,353. A group still listed more than 365 days after its third date now has the status `unclear`, shown as "Check the IRS record", with four steps in English and Spanish.
 - Two new migrations, applied to preview first. The first recomputes every Rule R row in one UPDATE with the date guard on. Rebuilding Georgia with the new Python rule then differed from preview by three rows: six reinstated groups stored as `new` with no reinstatement date. A second migration copies the date from `public.revocation` for those. Applied migrations were left as they are.
@@ -349,7 +349,7 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 
 ## December 24: audit 16, cancelled groups, and the figures read from the data
 
-- An outside audit (the sixteenth) scored the live site 14.5 of 20 and listed its defects. Each one, the change and the check
+- The sixteenth review scored the live site 14.5 of 20 and listed its defects. Each one, the change and the check
   that guards it is in [`found-and-fixed.md`](found-and-fixed.md). The largest: listed groups read as cancelled, cancelled
   groups had no page, the backdating day was counted from the wrong date, and a sentence was written around a missing date.
 - One migration, [`20261224091355_cancelled_groups_and_records_to_check.sql`](../migrations/20261224091355_cancelled_groups_and_records_to_check.sql),
@@ -382,8 +382,17 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - A new IRS release now loads on preview first. `/api/app/release-summary` gives each copy's counts and one checksum over every
   row, `scripts/release-review.ts` compares the two copies, and /status shows the difference as "Next release"
   ([`RELEASE.md`](RELEASE.md)). [`SECURITY.md`](../SECURITY.md) lists each risk with the test that checks it.
-- The seventeenth outside audit scored the live site 13.0 of 20, with the article and the video still to come, and listed
+- The seventeenth review scored the live site 13.0 of 20, with the article and the video still to come, and listed
   sixteen defects. Each one, the change and its check are in [`found-and-fixed.md`](found-and-fixed.md). The largest: a state
   typed after a name was read as part of the name, and a card with one year missing asked for a form still to open.
 - Checks on preview: 319 unit tests, 38 pipeline tests, 18 API contract tests, and 141 browser tests passing with 11 skipped by
   design.
+
+## December 24, evening: audit 18, dates that follow the calendar, and a shorter Proof page
+
+- The eighteenth review listed twenty defects; each fix and its check are in [`found-and-fixed.md`](found-and-fixed.md).
+- Found by us beside it: stored dates would have outlived their day. A fourteenth migration adds `rule_verdict_on(ein, day)`,
+  and `lib/today.ts` moves a group on at every read once its last day is behind today.
+- /proof opens with its result (1,926 of 2,570) and went from 4,262 to 1,888 words. "i" buttons that repeated a label are gone
+  (193 texts to 144), and each one stays on the line of the words it explains.
+- Checks before the deploy: 355 unit tests, 39 pipeline tests, types and lint clean.

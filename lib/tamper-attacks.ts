@@ -105,7 +105,8 @@ export function cleanNote(raw: unknown): string {
   return String(raw ?? "").replace(/[\x00-\x1f\x7f]+/g, " ").replace(/\s{2,}/g, " ").trim().slice(0, 280);
 }
 
-/** The database rule (public.rule_verdict), mirrored in code so a unit test can hold the two together. */
+/** The database rule (public.rule_verdict_on), mirrored in code so a unit test can hold the two together. A group read
+ * from the database has been moved on to today (lib/today.ts), so a last day that has passed reads "two_recent" here. */
 export function ruleFromRecord(o: { filing_req: number | null; status: string }): "file_now" | "check_first" {
   return o.filing_req === 1 || o.status === "two_recent" ? "check_first" : "file_now";
 }

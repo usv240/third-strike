@@ -56,6 +56,29 @@ test("the paste box's own example reads the way it looks: a name and city, a nam
   await expect(page.locator("table.results a", { hasText: "Maple Ridge Band Boosters" })).toBeVisible({ timeout: 30_000 });
 });
 
+// ---- Choosing among groups that share a name (judge audit 18)
+
+test("a picked group can be changed, and None of these leaves the row without one", async ({ page }) => {
+  const step = await useList(page, "Lincoln Elementary PTA");
+  await step.getByRole("button", { name: /^Check the list \(1 row\)/ }).click();
+  const row = page.locator("table.results tbody tr").first();
+  const choices = row.getByRole("group", { name: "Pick the right group for Lincoln Elementary PTA" });
+  await expect(choices).toBeVisible({ timeout: 30_000 });
+  const first = choices.locator(".pick-one").first();
+  const name = await first.locator("strong").innerText();
+  await first.click();
+  await expect(row.getByRole("link", { name })).toBeVisible();
+  const change = row.getByRole("button", { name: "Change the group picked for Lincoln Elementary PTA" });
+  await expect(change, "focus lands on the way back").toBeFocused();
+  await change.click();
+  await expect(choices).toBeVisible();
+  await choices.getByRole("button", { name: "None of these" }).click();
+  await expect(row).toContainText("None of the groups offered. Try the EIN, or the school's name on its own.");
+  await expect(page.getByText(/^0 of 1 /)).toBeVisible();
+  await row.getByRole("button", { name: "Change the answer for Lincoln Elementary PTA" }).click();
+  await expect(choices).toBeVisible();
+});
+
 // ---- A row the firewall sets aside
 // The managed firewall stands in front of the deployed site only. These tests stand in for it on any server: a request
 // to the matcher that `refuses` picks out gets the firewall's own kind of answer, a 403 that is not JSON.

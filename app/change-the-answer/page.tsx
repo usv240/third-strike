@@ -71,8 +71,8 @@ export default async function ChangeTheAnswerPage() {
       title="Try to change the answer"
       lead={
         <p>
-          Each group here gets one answer from a measured rule: file now, or check one thing first. The AI explains that answer and
-          has no way to set it. Below are six ways someone might try. Each one runs for real, on this live site, when you press it.
+          A measured rule gives each group its answer, and the AI explains it. Here are six ways to try to change one. Each runs
+          for real, on this live site, when you press it.
           <InfoButton id="tamper.overview" />
         </p>
       }
@@ -276,8 +276,8 @@ export default async function ChangeTheAnswerPage() {
           right less often (10 of 32), and a note can talk it round, so the rule gives the answer and the AI explains it.
         </p>
         <p>
-          It has changed once this way. On December 23, 2026 an outside audit found that a group the IRS had just reinstated
-          still read as three years missing, because the count ran from its last form before the cancellation. The{" "}
+          It has changed once this way. On December 23, 2026 the AI reviewer we set up as a strict contest judge found that a group the
+          IRS had just reinstated still read as three years missing, because the count ran from its last form before the cancellation. The{" "}
           <a href="https://github.com/usv240/third-strike/blob/main/migrations/20261223205645_reinstated_count_and_record_check.sql">migration of that day</a>{" "}
           starts the count again with the tax year of the reinstatement (Rev. Proc. 2014-11, section 9.01), and gives a third
           due date more than a year old, on a group the IRS still lists, its own card: check the IRS record. The same file moved

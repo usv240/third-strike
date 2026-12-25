@@ -169,7 +169,8 @@ test("the developer console calls the live API", async ({ page }) => {
 });
 
 test("every main page loads with one h1 and no page-level sideways scroll", async ({ page }) => {
-  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/about", "/status", "/change-the-answer", "/tour", "/check"]) {
+  test.setTimeout(120_000); // thirteen pages, some read live data
+  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/for-districts", "/about", "/status", "/change-the-answer", "/tour", "/check", "/es"]) {
     await page.goto(path);
     await expect(page.locator("h1"), path).toHaveCount(1);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -348,10 +349,12 @@ test("Report a wrong date opens the corrections form with that kind chosen", asy
   await expect(page.getByRole("radio", { name: "The date looks wrong" })).toBeChecked();
 });
 
-test("the home page leads with the exact-day figure from the test", async ({ page }) => {
+test("the home page leads with the result of the test", async ({ page }) => {
   await page.goto("/");
   const proof = page.locator(".hero-proof");
-  await expect(proof).toContainText(/\d+\.\d%/);
+  await expect(proof).toContainText("1,926");
+  await expect(proof).toContainText("of the 2,570 Georgia groups");
+  await expect(proof).toContainText("1,919 of them with the exact day");
   await expect(proof).toHaveAttribute("href", "/proof#figures");
 });
 
@@ -516,7 +519,8 @@ test("the status page says how the next data release stands against the live sit
   expect(sum(s.by_state)).toBe(s.groups);
   await page.goto("/status");
   const row = page.locator(".health-row", { hasText: "Next release" });
-  await expect(row).toContainText("loaded into the preview site first");
+  // The row streams in after the page, since it asks the preview site; on a first visit that takes a few seconds.
+  await expect(row).toContainText("loaded into the preview site first", { timeout: 30_000 });
   await expect(row).toContainText(/Preview and live agree|A build is waiting for review|A build is held for a closer look|Loaded into preview first/);
 });
 
@@ -526,4 +530,100 @@ test("a state typed after the name puts that state's groups first", async ({ pag
   const places = await page.locator(".result-links li .t-small").allInnerTexts();
   expect(places.length).toBeGreaterThan(5);
   for (const p of places.slice(0, 5)) expect(p).toContain(", GA");
+});
+
+// ---- Judge audit 18, December 24
+
+test("the second group in the home page's list opens with a click", async ({ page }) => {
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.locator("#check-search").fill("Lincoln Elementary PTA");
+  const second = page.getByRole("listbox").getByRole("option").nth(1);
+  await expect(second).toBeVisible();
+  const ein = (await second.innerText()).match(/EIN (\d\d-\d{7})/)?.[1].replace("-", "");
+  // click() needs the row itself to take the press, so a panel lying over the list fails here.
+  await second.click();
+  await expect(page).toHaveURL(new RegExp(`/org/${ein}$`));
+});
+
+test("a name typed before the page's script has loaded is still searched", async ({ page }) => {
+  // A slow phone: the page is on screen and the script arrives three seconds later.
+  let hold = true;
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    while (hold) await new Promise((ok) => setTimeout(ok, 50));
+    await route.continue();
+  });
+  await page.goto("/", { waitUntil: "commit" });
+  const box = page.locator("#check-search");
+  await box.fill("mapel ridge band");
+  hold = false;
+  const hit = page.getByRole("listbox").getByRole("option").filter({ hasText: "Maple Ridge Band Boosters" });
+  await expect(hit).toBeVisible({ timeout: 20_000 });
+  await hit.click();
+  await expect(page).toHaveURL(/\/org\/sample$/);
+});
+
+test("a typed apostrophe finds the same groups as the IRS spelling", async ({ page }) => {
+  const eins = async (q: string) => {
+    const r = await page.request.get(`/api/app/search?q=${encodeURIComponent(q)}`);
+    return ((await r.json()).results as { ein: number }[]).map((x) => x.ein);
+  };
+  const plain = await eins("St Marys PTO");
+  expect(plain.length).toBeGreaterThan(0);
+  expect(await eins("St. Mary's PTO"), "straight apostrophe").toEqual(plain);
+  expect(await eins("St. Mary\u2019s PTO"), "curly apostrophe, as a phone types it").toEqual(plain);
+});
+
+test("the proof page opens with its result", async ({ page, isMobile }) => {
+  await page.goto("/proof");
+  const lead = page.locator("#figures .figure-lead");
+  await expect(lead).toContainText("1,926");
+  await expect(lead).toContainText("of 2,570");
+  await expect(lead).toContainText("1,919 of them with the exact day");
+  const box = await lead.boundingBox();
+  expect(box!.y, "the result starts on the first screen").toBeLessThan(page.viewportSize()!.height);
+  if (isMobile) await expect(page.locator(".read-jump nav")).toBeHidden();
+});
+
+test("an i button always sits on the line of the words it explains", async ({ page }) => {
+  for (const path of ["/", "/change-the-answer", "/org/sample", "/es/org/sample"]) {
+    await page.goto(path);
+    const alone = await page.evaluate(() => {
+      const out: string[] = [];
+      for (const b of document.querySelectorAll<HTMLElement>("main .info-btn")) {
+        const r = b.getBoundingClientRect();
+        const block = b.closest("p,h1,h2,h3,h4,dt,dd,li,summary,td,th,figcaption");
+        if (!r.width || !block) continue;
+        const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        let beside = false;
+        while (walk.nextNode()) {
+          const t = walk.currentNode;
+          if (b.contains(t) || !/[^\s\u2060]/.test(t.textContent ?? "")) continue;
+          range.selectNodeContents(t);
+          for (const q of range.getClientRects()) {
+            const mid = (q.top + q.bottom) / 2;
+            if (mid > r.top - 4 && mid < r.bottom + 4 && q.left < r.left) beside = true;
+          }
+        }
+        if (!beside) out.push(b.dataset.info ?? "");
+      }
+      return out;
+    });
+    expect(alone, path).toEqual([]);
+  }
+});
+
+// A Minnesota group on the longer Form 990: its steps and its ready answers name one tax year between them.
+test("the steps and the ready answers on a group page name the same tax year", async ({ page }) => {
+  for (const path of ["/org/sample", "/org/814132229"]) {
+    const res = await page.goto(path);
+    if (res?.status() === 404) continue; // a local copy may hold Georgia only
+    const steps = await page.locator('section[aria-labelledby="todo-h"]').innerText();
+    const answers = page.locator('section[aria-labelledby="pc-h"]');
+    if (!(await answers.count())) continue;
+    const year = (await answers.innerText()).match(/Tax year\s+(\d{4})/)?.[1];
+    expect(year, path).toBeTruthy();
+    expect(steps, path).toContain(`tax year ${year}`);
+  }
 });

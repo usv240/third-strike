@@ -2,7 +2,7 @@ import Link from "next/link";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { REAPPLY_FEE } from "@/content/fees";
 import { businessDayOnOrAfter } from "@/lib/date-rule";
-import { cancelledGroup, extensionAhead, lastDayPassed, missedFormNow, opensAhead, reapply, recordKind, taxYearOfDue, type OrgLike } from "@/lib/explain";
+import { cancelledGroup, extensionAhead, lastDayPassed, missedFormNow, opensAhead, passedForm, reapply, recordKind, taxYearOfDue, type OrgLike } from "@/lib/explain";
 import { checkFirstStepEs, longDateEs, opensSentenceEs } from "@/lib/explain-es";
 import { SAMPLE_EIN, todayET } from "@/lib/format";
 
@@ -43,12 +43,27 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
       <li>Una solicitud enviada dentro de los 15 meses siguientes al día en que el IRS publica la cancelación puede restablecer la exención desde la fecha de la cancelación.</li>
     </>
   );
-  const first = cancelled || gone ? null : checkFirstStepEs(org);
-  const check = first ? <li><strong>Verifique primero:</strong> {first}</li> : null;
+  const passed = cancelled || gone ? null : passedForm(org);
+  const first = cancelled || gone || passed ? null : checkFirstStepEs(org);
+  const check = passed ? (
+    <li>
+      <strong>Verifique primero:</strong> pregunte al tesorero o a la tesorera si se presentó el formulario del año fiscal {passed.taxYear}. Vencía el{" "}
+      <strong className="tnum">{longDateEs(passed.due)}</strong>, después de la fecha del archivo del IRS, así que un archivo posterior lo mostrará. Si ya se
+      presentó, el próximo formulario es el del último paso.
+    </li>
+  ) : first ? <li><strong>Verifique primero:</strong> {first}</li> : null;
   const opens = cancelled || gone ? null : opensSentenceEs(org);
   const from = !opens ? null : opensAhead(org);
   // One year missing: until the next form opens, the missing one is the form to file.
   const late = missedFormNow(org);
+  const nextOpens = opensAhead(org);
+  const nextForm = org.file_by && org.next_due ? (
+    nextOpens ? (
+      <>El formulario del año fiscal {taxYearOfDue(org.next_due)} se presenta entre el <strong className="tnum">{longDateEs(nextOpens)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>.</>
+    ) : (
+      <>El formulario del año fiscal {taxYearOfDue(org.next_due)} vence el <strong className="tnum">{longDateEs(org.file_by)}</strong>.</>
+    )
+  ) : null;
   const kind = org.status === "unclear" ? recordKind(org) : null;
   return (
     <section aria-labelledby="todo-h" className="mt-16">
@@ -176,8 +191,8 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
         <ol className="steps mt-4 measure">
           {check}
           <li>
-            Use una computadora y abra la <a href={EPOSTCARD} hrefLang="en">página de la e-Postcard del IRS</a> (en inglés).
-            <InfoButton id="es.todo.computer" />
+            En una computadora, que es lo que pide el IRS en lugar de un teléfono, abra la{" "}
+            <a href={EPOSTCARD} hrefLang="en">página de la e-Postcard del IRS</a> (en inglés).
           </li>
           <li>
             Entre con una cuenta de Login.gov o de ID.me. Crear la cuenta es lo que más tarda, así que empiece por aquí.
@@ -190,11 +205,12 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
           </li>
           <li>Añada el nombre legal y la dirección postal del grupo, el nombre y la dirección de un directivo principal y un sitio web, si lo hay.</li>
           <li>Envíe el formulario y guarde la página de confirmación. El archivo del IRS muestra la presentación en unas semanas.</li>
-          {org.file_by && late ? (
+          {passed ? (
+            <li>Si todavía no se presentó la e-Postcard del año fiscal {passed.taxYear}, preséntela ahora. {nextForm}</li>
+          ) : org.file_by && late ? (
             <li>
               Presente ahora la e-Postcard del año fiscal {late.taxYear}, que vencía el <strong className="tnum">{longDateEs(late.due)}</strong>. Con ese
-              formulario la cuenta vuelve a cero. El del año fiscal {taxYearOfDue(org.next_due!)} se presenta entre el{" "}
-              <strong className="tnum">{longDateEs(opensAhead(org)!)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>.
+              formulario la cuenta vuelve a cero. {nextForm}
             </li>
           ) : org.file_by && from ? (
             <li>{opens} Preséntelo entre el <strong className="tnum">{longDateEs(from)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>. Presentar el año más reciente pone la cuenta en cero.</li>
@@ -208,11 +224,15 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
           <li>Este grupo presenta el {org.pf_filing_req === 1 ? "Formulario 990-PF" : "Formulario 990 o 990-EZ"}. Vea la <a href={FORM990} hrefLang="en">guía del IRS sobre qué formulario presentar</a> (en inglés).</li>
           <li>Presente por vía electrónica con un proveedor autorizado por el IRS. Muchos ofrecen planes de bajo costo para organizaciones pequeñas.</li>
           <li>¿Necesita más tiempo? El Formulario 8868 da seis meses más si se presenta a más tardar en la fecha límite.</li>
-          {org.file_by && late ? (
+          {passed ? (
+            <li>
+              Si todavía no se presentó el formulario del año fiscal {passed.taxYear}, preséntelo ahora
+              {passed.until ? <>, o a más tardar el <strong className="tnum">{longDateEs(passed.until)}</strong> si el Formulario 8868 se presentó antes de la fecha límite</> : null}. {nextForm}
+            </li>
+          ) : org.file_by && late ? (
             <li>
               Presente ahora el formulario del año fiscal {late.taxYear}, que vencía el <strong className="tnum">{longDateEs(late.due)}</strong>. Con ese
-              formulario la cuenta vuelve a cero. El del año fiscal {taxYearOfDue(org.next_due!)} se presenta entre el{" "}
-              <strong className="tnum">{longDateEs(opensAhead(org)!)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>.
+              formulario la cuenta vuelve a cero. {nextForm}
             </li>
           ) : org.file_by && from ? (
             <li>{opens} Preséntelo entre el <strong className="tnum">{longDateEs(from)}</strong> y el <strong className="tnum">{longDateEs(org.file_by)}</strong>, o a más tardar en la fecha de la prórroga si el Formulario 8868 se presentó a tiempo.</li>

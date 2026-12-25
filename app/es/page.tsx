@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CarbonCard } from "@/components/carbon/CarbonCard";
+import { InfoButton } from "@/components/info/InfoButton";
+import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
+import { SAMPLE_ORG } from "@/content/sample";
+import { SAMPLE_EIN } from "@/lib/format";
+import { getOrg } from "@/lib/org";
+
+export const revalidate = 3600;
 
 export const metadata: Metadata = {
   title: "Third Strike en español",
@@ -8,31 +16,50 @@ export const metadata: Metadata = {
   alternates: { languages: { en: "/", es: "/es" } },
 };
 
-/** The Spanish way in: what the site does in three sentences, and where each group's Spanish page lives. */
-export default function EsHome() {
+const RULE_FIELDS = [
+  { cls: "f-white", head: "Cada año, un formulario corto.", body: <>Los grupos que reciben $50,000 o menos al año envían al IRS la <span className="whitespace-nowrap">e-Postcard</span>. Son pocas preguntas y es gratis.</>, info: "es.rule.epostcard" as const },
+  { cls: "f-canary", head: "Un año sin presentar, y sale una carta.", body: "Va a la dirección que tiene el IRS, muchas veces la de un tesorero anterior. Presentar tarde no tiene multa, así que es fácil dejarlo para después." },
+  { cls: "f-pink", head: "Dos años, y aquí está la fecha.", body: "Third Strike ve el segundo año que falta y calcula el día en que contaría el tercero." },
+  { cls: "f-carbon", head: "Preséntelo a tiempo y la exención sigue.", body: "Un formulario corto pone la cuenta en cero. La página de su grupo da los pasos, también para entrar al sitio del IRS.", info: "es.todo.sign-in" as const },
+];
+
+/** The Spanish way in: what the site does, a search that opens each group's Spanish page, the sample card and the rule. */
+export default async function EsHome() {
+  const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
   return (
     <>
-      <section className="wrap py-16 lg:py-24" lang="es">
-        <h1 className="t-head max-w-[14ch]">Third Strike en español</h1>
-        <p className="t-lead mt-6 measure">
-          Un grupo que pasa tres años sin presentar su formulario anual pierde la exención de impuestos. Third Strike lee
-          los archivos públicos del IRS y muestra, para cada grupo pequeño sin fines de lucro, cuántos
-          formularios anuales faltan y el último día para presentar el próximo. Presentarlo a tiempo es gratis y conserva la
-          exención de impuestos.
-        </p>
-        <p className="mt-6 measure">
-          Cada grupo tiene su página en español, con la misma tarjeta, las mismas fechas y los mismos pasos que la página en
-          inglés. La dirección es la misma, con <span className="tnum">/es</span> delante.
-        </p>
-        <ul className="mt-8 grid gap-3 measure">
-          <li><Link href="/es/org/sample">Ver una respuesta completa con el grupo de ejemplo</Link></li>
-          <li>
-            <Link href="/check" hrefLang="en">Buscar un grupo por su nombre, su escuela o su EIN (en inglés)</Link>. En la página del
-            grupo, el enlace &ldquo;Ver esta página en español&rdquo; abre la versión en español.
-          </li>
-        </ul>
+      <section className="wrap hero" lang="es">
+        <div className="hero-copy">
+          <h1 className="t-head max-w-[14ch]">Third Strike en español</h1>
+          <p className="t-lead mt-8 measure">
+            Un tesorero voluntario puede dejar de presentar un formulario gratuito del IRS tres años seguidos, y el club pierde
+            la exención de impuestos. Third Strike muestra el último día para presentarlo, gratis y en diez segundos.
+          </p>
+          <div className="mt-10 hero-search"><SearchBox lang="es" id="buscar" /></div>
+          <p className="mt-6 measure">
+            Cada grupo tiene su página en español, con la misma tarjeta, las mismas fechas y los mismos pasos que la página en
+            inglés. <Link href="/es/org/sample">Ver una respuesta completa con el grupo de ejemplo</Link>.
+          </p>
+        </div>
+        <div className="hero-card">
+          <CarbonCard org={sample} headingLevel={2} lang="es" />
+          <p className="t-small muted mt-4">Maple Ridge Band Boosters, un grupo de ejemplo inventado.</p>
+        </div>
       </section>
-      <BuiltWith extra="Versión en español escrita por código, con las mismas fechas" />
+      <section className="section band-2" aria-labelledby="regla-h" lang="es">
+        <div className="wrap">
+          <h2 id="regla-h" className="t-head">Tres años. Una fecha.</h2>
+          <ol className="rule-strip mt-12" data-reveal>
+            {RULE_FIELDS.map((f) => (
+              <li key={f.head} className={`rule-field ${f.cls}`}>
+                <h3 className="text-2xl font-black leading-tight tracking-tight">{f.head}</h3>
+                <p className="mt-4">{f.body}{f.info ? <InfoButton id={f.info} /> : null}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+      <BuiltWith lang="es" extra="la versión en español, escrita por código con las mismas fechas" />
     </>
   );
 }

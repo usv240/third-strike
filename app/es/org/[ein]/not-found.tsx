@@ -15,7 +15,7 @@ export default async function OrgNotFoundEs() {
       </p>
       <ul className="mt-8 grid gap-3 measure">
         <li><Link href="/es/org/sample">Ver una respuesta completa con el grupo de ejemplo</Link></li>
-        <li><Link href="/check" hrefLang="en">Buscar un grupo por su nombre, su escuela o su EIN (en inglés)</Link></li>
+        <li><Link href="/es#buscar">Buscar un grupo por su nombre, su escuela o su EIN</Link></li>
         <li>
           <a href="https://apps.irs.gov/app/eos/" rel="noopener" hrefLang="en">
             Buscar el grupo en la búsqueda de organizaciones exentas del IRS (en inglés)

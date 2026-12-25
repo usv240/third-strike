@@ -151,7 +151,10 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ------------------------------------------------------------------ info button */
 
+/* With the word joiner inside, this keeps the button on the line of the word before it at every width. */
+.info-wrap { white-space: nowrap; }
 .info-btn {
+  white-space: normal;
   position: relative; display: inline-flex; align-items: center; gap: 6px; vertical-align: middle;
   min-height: 24px; min-width: 24px; padding: 0 2px; margin-left: 6px;
   background: transparent; border: 0; color: var(--ink-2); cursor: pointer; font: inherit; font-size: var(--step-small); font-weight: 500;
@@ -208,7 +211,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .search-list li { padding: 10px 16px; cursor: pointer; display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
 .search-list li[aria-selected="true"] { background: var(--paper-2); }
 /* Search results as a page of links, for a browser with scripts off. */
-.result-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; max-width: 760px; }
+.result-links { list-style: none; padding: 0; display: grid; gap: 4px; max-width: 760px; }
 .result-links li { background: var(--paper-2); padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 16px; align-items: baseline; }
 .result-links li a { font-weight: 900; font-size: 18px; }
 .result-links li .tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
@@ -274,7 +277,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ------------------------------------------------------------------ timeline */
 
-.timeline { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; list-style: none; margin: 0; padding-left: 0; }
+.timeline { display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 4px; list-style: none; padding-left: 0; }
 .timeline li { scroll-snap-align: start; min-width: 0; flex: 1 1 0; }
 .timeline .cell { display: block; height: 44px; background: var(--paper-3); }
 .timeline .cell.filed { background: var(--carbon); }
@@ -312,11 +315,14 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .band-carbon { background: #0034eb; color: #ffffff; }
 .band-carbon a { color: #ffffff; }
 .band-2 { background: var(--paper-2); }
-.steps { margin: 0; padding-left: 1.4em; display: grid; gap: 14px; list-style: decimal; }
+/* The base styles already set margins to zero. A margin here would beat the spacing classes in the markup. */
+.steps { padding-left: 1.4em; display: grid; gap: 14px; list-style: decimal; }
 .steps li::marker { font-weight: 900; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise 300ms var(--ease-out) both; }
+  /* "backwards", so nothing is left on the element once it has arrived. A transform that stays would hold the search
+     list inside its own layer, under the panel that follows it. */
+  .rise { animation: rise 300ms var(--ease-out) backwards; }
   .rise.d1 { animation-delay: 70ms; }
   .rise.d2 { animation-delay: 140ms; }
   .rise.d3 { animation-delay: 210ms; }
@@ -344,6 +350,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ------------------------------------------------------------------ proof figure */
 .proof-fig .bar { display: flex; height: 40px; gap: 3px; }
+/* Five short columns fit beside the text and on a phone, so this table never needs a sideways scroll. */
+.proof-fig .table-scroll .table { min-width: 0; font-size: 15px; }
+.proof-fig .table-scroll .table :is(th, td) { padding-inline: 6px; }
 .seg { display: block; min-width: 3px; }
 .seg.on-date { background: var(--pink); }
 .seg.filed { background: var(--carbon); }
@@ -354,7 +363,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .band-canary .seg.other, .band-2 .seg.other { background: var(--paper-3); }
 
 /* ------------------------------------------------------------------ fact sheet */
-.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.facts { list-style: none; padding: 0; display: grid; gap: 10px; }
 .facts li { display: grid; grid-template-columns: 44px 1fr; gap: 8px; font-size: 16px; line-height: 1.45; }
 .facts .fid { font-weight: 900; color: var(--carbon); }
 .band-carbon .facts .fid { color: var(--canary); }
@@ -366,7 +375,22 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .hero { display: grid; gap: 56px; padding-block: 48px 96px; align-items: center; }
 @media (min-width: 1024px) { .hero { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: 72px; padding-block: 40px 140px; min-height: calc(100svh - 64px); } }
 .hero-card { justify-self: center; width: 100%; max-width: 420px; }
-.rule-strip { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; }
+/* The search sits above what follows it in the hero, so its list opens on top of the result panel. */
+.hero-search { position: relative; z-index: 2; }
+
+/* Two real groups that shared one date, told as two cards from the same pad. */
+.pair { display: grid; gap: 40px; }
+.pair-date { font-weight: 900; font-size: clamp(56px, 2rem + 6vw, 136px); line-height: 0.86; letter-spacing: -0.045em; color: var(--stamp-on-ground); }
+.pair-cards { display: grid; gap: 28px; }
+.pair-cards .card { display: flex; flex-direction: column; min-height: 264px; }
+.pair-cards .card .stamp { margin-top: auto; }
+.pair-cards .card .status-line { margin-bottom: 24px; }
+.pair-end { font-weight: 900; font-size: clamp(22px, 1rem + 1vw, 30px); line-height: 1.1; letter-spacing: -0.02em; margin: 18px 0 0; }
+@media (min-width: 700px) { .pair-cards { grid-template-columns: 1fr 1fr; gap: 32px; } }
+@media (min-width: 1100px) {
+  .pair { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 72px; align-items: start; }
+}
+.rule-strip { list-style: none; padding: 0; display: grid; gap: 0; }
 @media (min-width: 900px) { .rule-strip { grid-template-columns: repeat(4, 1fr); } }
 .rule-field { padding: 28px 24px 36px; min-height: 280px; color: var(--card-ink); }
 .rule-field.f-white { background: var(--card-white); }
@@ -378,7 +402,8 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .rule-field .info-btn { color: var(--card-ink); }
 .rule-field .info-dot { background: rgb(17 21 43 / 0.12); color: var(--card-ink); }
 .stat-num { color: var(--stamp-on-ground); font-size: clamp(96px, 19vw, 300px); line-height: 0.8; }
-.why-h { margin-top: 12px; max-width: 18ch; }
+/* The comma of the figure hangs below its line, so the words start clear of it. */
+.why-h { margin-top: clamp(20px, 3.4vw, 52px); max-width: 18ch; }
 .why-cols { display: grid; gap: 32px; }
 @media (min-width: 1024px) { .why-cols { grid-template-columns: 1fr 1fr; gap: 80px; } }
 
@@ -445,7 +470,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .handover-side .facts li { padding: 2px 4px; transition: background-color 160ms ease; }
 .handover-side .facts li.lit { background: var(--canary); color: var(--card-ink); }
 .handover-side .facts li.unused { color: var(--ink-2); }
-.handover-struck { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.handover-struck { list-style: none; padding: 0; display: grid; gap: 10px; }
 .handover-struck .struck-text { text-decoration: line-through; text-decoration-color: var(--stamp-on-ground); text-decoration-thickness: 2px; color: var(--ink-2); }
 .so-sides { display: grid; gap: 20px; }
 @media (min-width: 720px) { .so-sides { grid-template-columns: 1fr 1fr; } }
@@ -467,15 +492,21 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ------------------------------------------------------------------ reading pages */
 .read-head { padding-block: 64px 48px; }
-.read-title { font-size: clamp(44px, 2rem + 4vw, 104px); max-width: 16ch; }
+.read-title { font-size: clamp(44px, 2rem + 4vw, 104px); max-width: 18ch; }
 .read-grid { display: grid; gap: 40px; padding-bottom: 120px; }
 @media (min-width: 1024px) { .read-grid { grid-template-columns: 220px minmax(0, 1fr); gap: 72px; } }
 .read-rail { font-size: 16px; }
+/* The same contents as one closed line, for screens without room for the rail. */
+.read-jump { display: none; font-size: 16px; }
+.read-jump summary, .fold > summary { cursor: pointer; font-weight: 500; min-height: 44px; padding-block: 10px; }
+.read-jump ol { list-style: none; padding: 0 0 8px; margin: 0; display: grid; gap: 0 20px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.read-jump li a { display: block; padding-block: 9px; color: var(--ink); }
+.fold > summary { color: var(--carbon); }
 .read-rail ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
 .read-rail a { color: var(--ink-2); text-decoration: none; }
 .read-rail a:hover, .read-rail a:focus-visible { color: var(--carbon); text-decoration: underline; }
 @media (min-width: 1024px) { .read-rail { position: sticky; top: 24px; align-self: start; } }
-@media (max-width: 1023px) { .read-rail ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } }
+@media (max-width: 1023px) { .read-rail { display: none; } .read-jump { display: block; } .read-grid { gap: 20px; } }
 .read-body { min-width: 0; display: grid; gap: 96px; }
 .read-section { scroll-margin-top: 24px; }
 .read-h { font-size: clamp(30px, 1.2rem + 1.6vw, 44px); font-weight: 900; line-height: 1; letter-spacing: -0.03em; max-width: 22ch; text-wrap: balance; }
@@ -499,6 +530,17 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .figure { background: var(--paper-2); padding: 20px 20px 24px; min-width: 0; }
 .figure-num { font-size: clamp(44px, 2rem + 2vw, 72px); font-weight: 900; line-height: 0.9; letter-spacing: -0.04em; color: var(--carbon); }
 .figure-label { margin-top: 10px; font-size: 16px; line-height: 1.4; }
+@media (min-width: 720px) and (max-width: 899px) { .figure-row.three { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 900px) { .figure-row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } .figure-row.three .figure-num { font-size: clamp(40px, 1rem + 2.2vw, 48px); } }
+/* The result first: one number on the canary copy, and the groups behind it as one bar. */
+.figure-lead { background: var(--canary); color: var(--card-ink); padding: clamp(24px, 3vw, 44px); display: grid; gap: clamp(16px, 2vw, 28px); min-width: 0; }
+.figure-lead-num { font-weight: 900; font-size: clamp(84px, 2rem + 11vw, 200px); line-height: 0.8; letter-spacing: -0.05em; margin: 0; padding-top: 0.08em; }
+.figure-lead-num span { font-size: 0.36em; letter-spacing: -0.035em; white-space: nowrap; }
+@media (max-width: 479px) { .figure-lead-num.split span { display: block; margin-top: 0.35em; } }
+.figure-lead-label { font-size: var(--step-lead); font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; max-width: 46ch; margin: 0; }
+.lead-bar { display: flex; height: 20px; gap: 3px; }
+.lead-bar span { min-width: 3px; background: rgb(17 21 43 / 0.2); }
+.lead-bar span:first-child { background: var(--card-ink); }
 .note-panel { background: var(--paper-2); padding: 20px 24px; }
 
 /* Learn: the three-year diagram */
@@ -579,7 +621,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .console-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; font-size: 16px; margin-bottom: 8px; }
 .console-meta .ok { background: var(--carbon); color: var(--on-carbon); padding: 2px 8px; font-weight: 700; }
 .console-meta .warn { background: var(--pink); color: var(--card-ink); padding: 2px 8px; font-weight: 700; }
-.console-pre { background: var(--paper); color: var(--ink); padding: 14px 16px; margin: 0; max-height: 420px; overflow: auto; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.console-pre { background: var(--paper); color: var(--ink); padding: 14px 16px; max-height: 420px; overflow: auto; font-size: 13.5px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .console-headers { max-height: 180px; margin-bottom: 8px; }
 .console-empty { background: var(--paper); padding: 20px; font-size: 16px; }
 .console-empty, .console > p { max-width: 68ch; }
@@ -650,8 +692,13 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .results .include-cell { width: 64px; max-width: 64px; vertical-align: top; }
 .include-box { width: 24px; height: 24px; margin: 2px 0 0; accent-color: var(--carbon); cursor: pointer; }
 .results tr.row-out td:not(.include-cell) { opacity: 0.6; }
-.pick { display: grid; gap: 6px; }
-.pick select { max-width: 360px; }
+.pick { display: grid; gap: 6px; justify-items: start; max-width: 460px; }
+.pick-one {
+  display: block; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font: inherit; line-height: 1.3;
+  color: var(--ink); background: var(--paper-2); border: 0; cursor: pointer; transition: transform 120ms var(--ease-out);
+}
+.pick-one:active { transform: scale(0.985); }
+@media (hover: hover) and (pointer: fine) { .pick-one:hover { background: var(--paper-3); } }
 .list-notes { max-width: 68ch; display: grid; gap: 8px; padding-left: 20px; }
 @media (max-width: 719px) {
   .results thead { display: none; }
@@ -725,8 +772,8 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .on-file a { color: #002bc4; }
 .on-file .console-pre { background: rgb(255 255 255 / 0.6); color: var(--card-ink); }
 .on-file .verdict.file_now { background: #0034eb; color: #fff; }
-.tally { display: flex; align-items: center; gap: 14px; }
-.tally-num { font-size: clamp(44px, 2rem + 2vw, 72px); font-weight: 900; line-height: 0.85; letter-spacing: -0.04em; flex: none; }
+.bench-lead { grid-column: 1 / -1; }
+@media (min-width: 720px) { .bench-lead { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 40px; } }
 .bench-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .tries, .read-text .tries { display: grid; gap: 12px; list-style: none; padding: 0; margin-inline: 0; max-width: none; }
 .try { background: var(--paper-2); padding: 20px; transition: background-color 200ms ease; }
@@ -907,3 +954,6 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 }
 /* A table wrapper that takes keyboard focus (tabindex) shows its ring inside its own edge, where nothing clips it. */
 .table-scroll[tabindex]:focus-visible { outline-offset: -3px; }
+
+/* On a phone the page title sits closer to what follows it, so the first result shows without a scroll. */
+@media (max-width: 767px) { .read-head { padding-block: 32px 8px; } .read-head .mt-6 { margin-top: 16px; } .read-body { gap: 72px; } }

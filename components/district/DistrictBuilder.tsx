@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { ListChecker, type ListSeed } from "@/components/list/ListChecker";
+import { useEarlyText } from "@/lib/use-early-text";
 
 type Group = { name: string; city: string; zip: string; ein: string; kind: string; sure: boolean };
 
 /** Type the ZIP codes a district serves; get every school parent group and booster there, checked one by one. */
 export function DistrictBuilder({ sampleZips }: { sampleZips: string[] }) {
   const [zips, setZips] = useState("");
+  useEarlyText("district-zips", setZips);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // `total` counts every school group in the ZIP codes. `groups` holds them all unless the safety cap was reached, in

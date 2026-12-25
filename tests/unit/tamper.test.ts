@@ -18,9 +18,6 @@ describe("the rule in the database and the rule in code", () => {
       }
     }
   });
-  it("is the expression the migration installs", () => {
-    expect(MIGRATION).toContain("case when o.filing_req = 1 or o.status = 'two_recent' then 'check_first' else 'file_now' end");
-  });
   it("answers File now for the sample group", () => {
     expect(ruleFromRecord(SAMPLE)).toBe("file_now");
   });

@@ -80,7 +80,6 @@ export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" 
               <p className="date tnum">{day(c.date)}</p>
               <p className="days">
                 <DaysLeft date={c.date} lang={lang} />
-                <InfoButton id={info("card.days-left")} />
               </p>
             </>
           ) : null}

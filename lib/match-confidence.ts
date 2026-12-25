@@ -9,8 +9,12 @@ import { STATE_NAME } from "./states";
 
 export type Confidence = "exact" | "high" | "medium" | "low" | "none";
 
+// No name in the IRS files carries an apostrophe: St. Mary's is ST MARYS and O'Brien is OBRIEN. A typed one is dropped,
+// so the word stays whole instead of breaking into "mary" and "s".
+export const noApostrophe = (s: string) => s.replace(/['`\u2018\u2019\u201b\u02bc\u00b4]/g, "");
+
 export const normName = (s: string) =>
-  s
+  noApostrophe(s)
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

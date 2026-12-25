@@ -33,6 +33,13 @@ describe("the date rule in the browser", () => {
     expect(s.missing).toBe(3);
     expect(s.fileBy).toBeNull();
   });
+  it("keeps the last day as the answer until it ends, also when a weekend moves it", () => {
+    for (const day of ["2027-05-15", "2027-05-16", "2027-05-17"]) {
+      const s = standing({ periodEndMonth: 12, lastFiledYearEnd: 2023 }, day);
+      expect([s.missing, s.fileBy], day).toEqual([2, "2027-05-17"]);
+    }
+    expect(standing({ periodEndMonth: 12, lastFiledYearEnd: 2023 }, "2027-05-18").missing).toBe(3);
+  });
   it("skips a Monday holiday after a weekend", () => {
     // January 15, 2028 is a Saturday and the Monday after it is the Martin Luther King Jr. holiday.
     expect(businessDayOnOrAfter("2028-01-15")).toBe("2028-01-18");

@@ -89,8 +89,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
       {ein === SAMPLE_EIN ? (
         <p className="band-canary no-print">
           <span className="wrap block py-3 t-small">
-            This is a made-up sample group, so you can see a full result before you search.
-            <InfoButton id="hero.card" />{" "}
+            This is a made-up sample group, so you can see a full result before you search.{" "}
             <Link href="/check">Check a real group</Link>
           </span>
         </p>
@@ -122,7 +121,6 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
           {ein === SAMPLE_EIN ? <Suspense fallback={null}><TourGate><TourPanel /></TourGate></Suspense> : null}
           <p className="t-small mb-6 no-print" lang="es">
             <Link href={`/es/org/${slugFor(org.ein)}`} hrefLang="es">Ver esta página en español</Link>
-            <InfoButton id="es.page" />
           </p>
           <section aria-labelledby="mean-h">
             <h2 id="mean-h" className="text-2xl font-black tracking-tight">
@@ -220,7 +218,6 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
             <p className="mt-4 measure">
               Something look different from what you know? <Link href={`/about?ein=${slugFor(org.ein)}#feedback`}>Tell us</Link> and we check it
               against the next IRS files.
-              <InfoButton id="feedback.overview" />
             </p>
           </section>
         </div>

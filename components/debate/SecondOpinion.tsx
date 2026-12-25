@@ -195,8 +195,7 @@ export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now
                     </li>
                   ) : null}
                   <li className="tnum">
-                    Cost about ${d.cost_usd.toFixed(4)}
-                    <InfoButton id="debate.cost" />, prompt {d.prompt_version}
+                    Cost about ${d.cost_usd.toFixed(4)} on Amazon Bedrock, prompt {d.prompt_version}
                   </li>
                 </ul>
               </details>
@@ -211,7 +210,6 @@ export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now
                 <button type="button" className="link-btn" onClick={() => run(true)} disabled={busy}>
                   {busy ? "Running…" : "Run again"}
                 </button>
-                <InfoButton id="debate.run-again" />
               </p>
             </div>
           )}

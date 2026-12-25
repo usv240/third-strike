@@ -305,8 +305,10 @@ def classify(
         dues = tuple(due_date(fy + k, ap) for k in (0, 1, 2))
 
     missing = sum(1 for d in dues if d <= as_of)
-    passed_since_file = [d for d in dues if as_of < d <= today]
-    next_due = next((d for d in dues if d > today), None)
+    # A form can still go in until its last day ends, and a weekend or holiday moves that day (IRC 7503). So a due date
+    # has passed only once its last day is before the build day. lib/today.ts moves a loaded group on the same way.
+    passed_since_file = [d for d in dues if as_of < d and business_day_on_or_after(d) < today]
+    next_due = next((d for d in dues if d > as_of and business_day_on_or_after(d) >= today), None)
     cancel_on = dues[2]
     # With Form 8868 the third form has six more months, and that day moves to the next business day like any other.
     extended = business_day_on_or_after(add_months(cancel_on, 6)) if ext else None

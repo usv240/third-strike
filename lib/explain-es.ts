@@ -5,7 +5,7 @@ import { addMonthsDay, formatEin, parseDay } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
 import {
-  beforeTheRule, cardCopy, cancelledGroup, extensionAhead, lastDayPassed, nextFormIsTheStep, opensAhead, passedSinceFile, reapply, recordKind, restart, taxYear,
+  beforeTheRule, cardCopy, cancelledGroup, extensionAhead, lastDayPassed, nextFormIsTheStep, onTrack, opensAhead, passedForm, reapply, recordKind, restart, taxYear,
   type CardCopy, type OrgLike,
 } from "./explain";
 
@@ -27,7 +27,7 @@ export const CHECK_STEP_ES = {
 } as const;
 
 export function checkFirstStepEs(o: { filing_req: number | null; status: string; cancel_on?: string | null }): string | null {
-  if (ruleFromRecord(o) !== "check_first") return null;
+  if (ruleFromRecord(o) !== "check_first" || onTrack(o)) return null;
   if (o.status === "two_recent" && o.cancel_on) {
     return `Pregunte al tesorero o a la tesorera si el formulario anual se presentó a más tardar el ${longDateEs(businessDayOnOrAfter(o.cancel_on))}, y busque el grupo en la búsqueda de organizaciones exentas del IRS (Tax Exempt Organization Search).`;
   }
@@ -49,12 +49,12 @@ export function opensSentenceEs(o: { next_due: string | null; status?: string },
 }
 
 export function passedNoteEs(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): string | null {
-  const [d] = passedSinceFile(o, now);
-  if (!d) return null;
-  const more = o.filing_req === 1 || o.pf_filing_req === 1 ? ` Si el Formulario 8868, la solicitud de más tiempo, se presentó para entonces, el grupo tiene hasta el ${longDateEs(businessDayOnOrAfter(addMonthsDay(d, 6)))}.` : "";
+  const f = passedForm(o, now);
+  if (!f) return null;
+  const more = f.until ? ` Si el Formulario 8868, la solicitud de más tiempo, se presentó para entonces, el grupo tiene hasta el ${longDateEs(f.until)}.` : "";
   return o.status === "one"
-    ? `Un segundo formulario vencía el ${longDateEs(d)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará y seguirá faltando un año.${more} Si no, ahora faltan dos años, y presentar el próximo formulario a tiempo conserva la exención.`
-    : `Un formulario vencía el ${longDateEs(d)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará.${more} Si no, presentarlo ahora mantiene el historial en orden.`;
+    ? `Un segundo formulario, el del año fiscal ${f.taxYear}, vencía el ${longDateEs(f.due)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará y seguirá faltando un año.${more} Si no, presentarlo ahora pone la cuenta en cero.`
+    : `El formulario del año fiscal ${f.taxYear} vencía el ${longDateEs(f.due)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará.${more} Si no, presentarlo ahora mantiene el historial en orden.`;
 }
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
@@ -179,14 +179,14 @@ export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date =
       if (again) {
         return {
           ...base, statusLine: `Todo en orden. Exención restablecida en ${again.month}.`,
-          dateLabel: o.file_by ? "Primer formulario vence" : null, stamp: { text: "Restablecida", kind: "filed" },
+          dateLabel: !o.file_by ? null : passed ? "Próximo formulario vence" : "Primer formulario vence", stamp: { text: "Restablecida", kind: "filed" },
           note: passed ?? `La cuenta de tres años empezó de nuevo con el año fiscal ${again.year}.`,
         };
       }
       return {
         ...base,
         statusLine: o.status === "new" ? "Todo en orden. Un grupo reciente." : y ? `Todo en orden. Presentado para ${y}.` : "Todo en orden.",
-        dateLabel: !o.file_by ? null : o.status === "new" ? "Primer formulario vence" : "Próximo formulario vence",
+        dateLabel: !o.file_by ? null : o.status === "new" && !passed ? "Primer formulario vence" : "Próximo formulario vence",
         stamp: o.status === "new" ? null : { text: "Presentado", kind: "filed" },
         note: passed ?? (o.status === "new" && o.file_by ? `Es un grupo reciente. Su primer formulario vence el ${longDateEs(o.file_by)}.` : o.status === "reinstated" ? "Exención restablecida, y los formularios anuales están al día." : null),
       };
@@ -272,7 +272,7 @@ export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
     const again = restartEs(o);
     if (again) {
       out.push(`El IRS restableció la exención de este grupo en ${again.month}. La cuenta de tres años sin presentar empezó de nuevo con el año fiscal ${again.year} (Rev. Proc. 2014-11, sección 9.01).`);
-      out.push(o.file_by ? `El grupo presenta ${form}, y el primer formulario de la nueva cuenta vence el ${longDateEs(o.file_by)}.` : `El grupo presenta ${form}.`);
+      out.push(!o.file_by ? `El grupo presenta ${form}.` : passed ? `El grupo presenta ${form}, y el próximo vence el ${longDateEs(o.file_by)}.` : `El grupo presenta ${form}, y el primer formulario de la nueva cuenta vence el ${longDateEs(o.file_by)}.`);
     } else {
       out.push(o.file_by ? `Todo en orden. El grupo presenta ${form}, y el próximo vence el ${longDateEs(o.file_by)}.` : `Todo en orden. El grupo presenta ${form}.`);
     }

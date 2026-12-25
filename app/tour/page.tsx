@@ -44,18 +44,16 @@ export default async function TourPage() {
     lastRecorded("move_date").catch(() => null),
   ]);
   const cells = timeline(org);
-  const [b24, b25] = STATS.backtest;
-  const onDate = b24.onDateA + b24.onDateB + b25.onDateA + b25.onDateB;
-  const revokedFlagged = b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB;
+  const [b24] = STATS.backtest;
   const S = STATS.schoolGroups;
 
   return (
     <ReadLayout
-      title="The two-minute tour"
+      title={<>The <span className="whitespace-nowrap">two-minute</span> tour</>}
       lead={
         <p>
-          One made-up booster club, start to finish. Everything on this page is read live from the same database and the same
-          pages a treasurer uses, and nothing here asks you to sign in.
+          One made-up booster club, start to finish, read live from the database a treasurer&rsquo;s own search uses. Nothing here
+          asks you to sign in.
           <InfoButton id="tour.overview" />
         </p>
       }
@@ -180,10 +178,10 @@ export default async function TourPage() {
 
       <ReadSection id="proof" title="How we know it works">
         <p>
-          We ran the rule on two past years of Georgia IRS files and checked what happened. It flagged{" "}
-          <strong className="tnum">{fmt(b24.caught)} of {fmt(b24.revoked)}</strong> groups ({pct(b24.caught, b24.revoked)}%) before they
-          were cancelled in the 2024 test, and <strong className="tnum">{fmt(onDate)} of {fmt(revokedFlagged)}</strong> flagged
-          cancellations across both years fell on the exact day it gave.
+          We ran the rule on the Georgia IRS file of November 25, 2024 and checked what happened within the year. It had{" "}
+          <strong className="tnum">{fmt(b24.caught)} of {fmt(b24.revoked)}</strong> cancelled groups ({pct(b24.caught, b24.revoked)}%) on its
+          list first, <strong className="tnum">{fmt(STATS.baselines[0].site.exact)}</strong> of them with the exact day. A second year gave the
+          same picture.
         </p>
         <p>
           Today {fmt(S.school.behind)} of Georgia&rsquo;s {fmt(S.school.mustFile)} school parent groups and booster clubs have a yearly

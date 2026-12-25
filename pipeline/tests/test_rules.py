@@ -59,6 +59,15 @@ def test_two_recent_when_due_passed_after_file_date():
     assert s.status == "two_recent"
 
 
+def test_last_day_is_still_the_answer_until_it_ends():
+    # The third due date is Saturday, May 15, 2027, so the last day to file is Monday, May 17.
+    for day in (D(2027, 5, 14), D(2027, 5, 15), D(2027, 5, 16), D(2027, 5, 17)):
+        s = classify(tax_period="202312", acct_pd="12", as_of=D(2027, 4, 13), today=day)
+        assert (s.status, s.next_due, s.file_by) == ("two", D(2027, 5, 15), D(2027, 5, 17)), day
+    s = classify(tax_period="202312", acct_pd="12", as_of=D(2027, 4, 13), today=D(2027, 5, 18))
+    assert (s.status, s.next_due, s.file_by) == ("two_recent", None, None)
+
+
 def test_rule_b_never_filed():
     s = classify(ruling="202403", acct_pd="12")
     assert s.rule == "B" and s.due_dates[0] == D(2025, 5, 15)

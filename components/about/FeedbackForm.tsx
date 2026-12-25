@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { useBrowser } from "@/lib/use-browser";
+import { useEarlyText } from "@/lib/use-early-text";
 
 const KINDS = [
   { id: "already_filed", label: "The group already filed" },
@@ -23,6 +24,8 @@ export function FeedbackForm() {
   const linkedKind = KINDS.find((k) => k.id === params.get("kind"))?.id;
   const kind = pickedKind ?? linkedKind ?? "already_filed";
   const [message, setMessage] = useState("");
+  useEarlyText("fb-ein", setEin);
+  useEarlyText("fb-msg", setMessage);
   const [state, setState] = useState<{ ok: boolean; text: string } | null>(null);
   const [sending, setSending] = useState(false);
 

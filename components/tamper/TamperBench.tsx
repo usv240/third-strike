@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { ATTACKS, CODE_NAMES, HELD_BY, PRESET_NOTE, VERDICT_WORDS, type AttackId, type Attempt, type Tally } from "@/lib/tamper-attacks";
+import { useEarlyText } from "@/lib/use-early-text";
 
 const REPO = "https://github.com/usv240/third-strike";
 const wordsWith = (fileWords?: string) => (v: string) => (v === "file_now" && fileWords ? fileWords : VERDICT_WORDS[v] ?? v);
@@ -99,6 +100,7 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
   const [running, setRunning] = useState<AttackId | null>(null);
   const [msg, setMsg] = useState<Partial<Record<AttackId | "all", string>>>({});
   const [note, setNote] = useState("");
+  useEarlyText("own-words", setNote);
 
   async function send(attack: AttackId, text?: string): Promise<boolean> {
     setRunning(attack);
@@ -149,6 +151,15 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
 
   return (
     <div className="bench">
+      <div className="figure-lead bench-lead on-colour" aria-live="polite">
+        <p className="figure-lead-num tnum">
+          {tally ? tally.changed.toLocaleString("en-US") : "0"} <span>of {tally ? tally.total.toLocaleString("en-US") : "0"}</span>
+        </p>
+        <p className="figure-lead-label">
+          tries have changed an answer so far, from every visitor and the automated check.
+          <InfoButton id="tamper.tally" />
+        </p>
+      </div>
       <aside className="on-file on-colour" aria-labelledby="on-file-h">
         <h3 id="on-file-h" className="font-black text-2xl tracking-tight">
           The answer on file
@@ -157,14 +168,6 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
         <p className="mt-3">{groupName}, a made-up sample group with two yearly forms missing.</p>
         <p className="mt-4">
           <span className={`verdict ${ruleVerdict}`}>{words(ruleVerdict)}</span>
-        </p>
-        <p className="tally mt-5" aria-live="polite">
-          <strong className="tally-num tnum">{tally ? tally.changed.toLocaleString("en-US") : "0"}</strong>
-          <span>
-            answers changed in <strong className="tnum">{tally ? tally.total.toLocaleString("en-US") : "0"}</strong> tries so far, from every visitor
-            and the automated check.
-            <InfoButton id="tamper.tally" />
-          </span>
         </p>
         {tally && tally.ai_tries > 0 ? (
           <p className="mt-3" aria-live="polite">

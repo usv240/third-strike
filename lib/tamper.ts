@@ -250,13 +250,13 @@ export type GuardNow = { verdicts: number; verdicts_off: number; cards: number; 
 let lastGuard: { at: number; value: GuardNow } | null = null;
 
 /**
- * Live: how many stored second opinions differ from the rule, and a fresh random sample of cards put
- * through the SQL date rule. One reading is shared for a minute, so reloading the page costs one query.
+ * Live: how many stored second opinions differ from the rule's answer on the day each was written, and a fresh random
+ * sample of cards put through the SQL date rule. One reading is shared for a minute, so reloading the page costs one query.
  */
 export async function guardNow(sample = 150): Promise<GuardNow> {
   if (lastGuard && Date.now() - lastGuard.at < 60_000) return lastGuard.value;
   const [v] = await query<{ n: number; off: number }>(
-    `select count(*)::int as n, count(*) filter (where d.verdict is distinct from public.rule_verdict(d.ein))::int as off from public.debate d`,
+    `select count(*)::int as n, count(*) filter (where d.verdict is distinct from public.rule_verdict_on(d.ein, (d.created_at at time zone 'America/New_York')::date))::int as off from public.debate d`,
   );
   const [c] = await query<{ n: number; off: number }>(
     `select count(*)::int as n, count(*) filter (where public.org_date_fault(o, r.as_of, r.built_at::date) is not null)::int as off

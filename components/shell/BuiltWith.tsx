@@ -7,18 +7,16 @@ export function BuiltWith({ extra, lang = "en" }: { extra?: string; lang?: "en" 
     return (
       <p className="built-with wrap" lang="es">
         Hecho con AWS Amplify, Postgres administrado de Amplify y Amazon Bedrock. Creado con AWS Agent Toolkit.{" "}
-        <Link href="/stack" hrefLang="en">Vea cómo funciona</Link> (en inglés)
+        <Link href="/stack" hrefLang="en">Vea cómo funciona</Link> (en inglés)<InfoButton id="es.stack.line" />
         {extra ? <span className="block mt-1">En esta página: {extra}.</span> : null}
-        <InfoButton id="es.stack.line" />
       </p>
     );
   }
   return (
     <p className="built-with wrap">
       Built with AWS Amplify, Amplify managed Postgres and Amazon Bedrock. Made with the AWS Agent Toolkit.{" "}
-      <Link href="/stack">See how it works</Link>
+      <Link href="/stack">See how it works</Link><InfoButton id="stack.line" />
       {extra ? <span className="block mt-1">On this page: {extra}.</span> : null}
-      <InfoButton id="stack.line" />
     </p>
   );
 }

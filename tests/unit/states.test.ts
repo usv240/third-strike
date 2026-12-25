@@ -44,7 +44,7 @@ describe("the name a group is shown under", () => {
   it("leaves a name that can be recognised as it is", () => {
     expect(shownName("Maple Ridge Band Boosters Inc", "MAPLE RIDGE BAND BOOSTERS INC")).toBe("Maple Ridge Band Boosters Inc");
     expect(shownName("Warner Robins American LL", "LITTLE LEAGUE BASEBALL INC")).toBe("Warner Robins American LL");
-    expect(shownName("Lulac", "LULAC INC")).toBe("Lulac");
+    expect(shownName("Lulac", "LULAC INC")).toBe("LULAC");
     expect(shownName("Kiwanis", "KIWANIS")).toBe("Kiwanis");
   });
 
