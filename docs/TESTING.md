@@ -4,15 +4,15 @@ What is tested, how to run each test, and what is not tested. The two-minute ver
 
 ## The counts, and how to check them
 
-Counted on December 25, 2026 on the branch `five-of-five`. Run the commands to get today's counts.
+Counted on December 27, 2026. Run the commands to get today's counts.
 
 | Tests | Count | Command that prints the count |
 |---|---:|---|
-| Unit tests | 588 in 49 files, all passing | `npx vitest run tests/unit` |
+| Unit tests | 592 in 50 files, all passing | `npx vitest run tests/unit` |
 | Pipeline rule tests (Python) | 41 | `python -m pytest pipeline/tests --collect-only -q` |
-| Browser tests | 90, each on a desktop and a phone: 180 runs | `npx playwright test --list` |
+| Browser tests | 92, each on a desktop and a phone: 184 runs | `npx playwright test --list` |
 
-A few of the 180 browser runs are skipped because they check something only one of the two has, such as Tab order or the phone menu. The [daily run against production](https://github.com/usv240/third-strike/actions/workflows/live.yml) posts the counts each time.
+A few of the 184 browser runs are skipped because they check something only one of the two has, such as Tab order or the phone menu. The [daily run against production](https://github.com/usv240/third-strike/actions/workflows/live.yml) posts the counts each time.
 
 ## Every command
 
@@ -85,6 +85,6 @@ To deploy your own copy: `aws amplifygen3 create`, then `aws amplifygen3 deploy`
 | Criterion | Where to look | What it shows |
 |---|---|---|
 | Innovation | [Try to change the answer](https://third-strike.amplify.app/change-the-answer), [Could this be wrong?](https://third-strike.amplify.app/org/sample#second-opinion), [a signed copy](https://third-strike.amplify.app/org/sample) | The last day to file, worked out for each group from public IRS files and held by a database rule. Six live attempts to change an answer, each showing which guard held. Two AIs argue from numbered IRS facts, code checks every claim and the measured rule has the last word. Each card can be signed with an AWS KMS key and checked in your own browser. |
-| Craft | [The daily test run against production](https://github.com/usv240/third-strike/actions/workflows/live.yml), [How it is built](https://third-strike.amplify.app/stack), [Status](https://third-strike.amplify.app/status) | 588 unit tests, 41 pipeline tests and 90 browser tests. The browser tests run on a desktop and a phone against production every day. Against a second source, ProPublica's Nonprofit Explorer, 267 of 300 sampled groups have the same master file year (the other 33 are one year newer here, from a newer IRS file). The SQL copy of the date rule agrees with the Python pipeline on all 290,922 live rows (the 290,921 groups and the made-up sample). The weekly IRS watch on AWS Lambda rebuilds every state, and its signed part hashes match a laptop rebuild byte for byte. The Status page shows the site missing its own speed and error targets on December 25, 2026, with the cause of each error. |
+| Craft | [The daily test run against production](https://github.com/usv240/third-strike/actions/workflows/live.yml), [How it is built](https://third-strike.amplify.app/stack), [Status](https://third-strike.amplify.app/status) | 592 unit tests, 41 pipeline tests and 92 browser tests. The browser tests run on a desktop and a phone against production every day. Against a second source, ProPublica's Nonprofit Explorer, 267 of 300 sampled groups have the same master file year (the other 33 are one year newer here, from a newer IRS file). The SQL copy of the date rule agrees with the Python pipeline on all 290,922 live rows (the 290,921 groups and the made-up sample). The weekly IRS watch on AWS Lambda rebuilds every state, and its signed part hashes match a laptop rebuild byte for byte. The Status page shows the site missing its own speed and error targets on December 25, 2026, with the cause of each error. |
 | Usefulness | [Check a group](https://third-strike.amplify.app/check), [Check a whole list](https://third-strike.amplify.app/bring-your-list), [For school districts](https://third-strike.amplify.app/for-districts), [Developers](https://third-strike.amplify.app/developers) | 290,921 groups in 59 states and territories, the 158,380 groups the IRS cancelled in the last three years, and any other group from two answers. Free, no account. A date to file by, the steps, a calendar file, email reminders, and "Send to the treasurer" with the date filled in. Every group page also has a [Spanish version](https://third-strike.amplify.app/es/org/sample). No treasurer has used it yet. |
 | Storytelling | [Two-minute tour](https://third-strike.amplify.app/tour), [Proof](https://third-strike.amplify.app/proof), [Found and fixed](found-and-fixed.md), [guides for a treasurer, a district office and a developer](guides/README.md) | One made-up booster club from "2 years missing" to its date. On past IRS files the rules flagged 75% of later Georgia cancellations in advance (1,926 of 2,570), against 42% for the usual rule. What an AI reviewer, set up as a strict contest judge, found on the live site, what changed and the test that guards each fix. |

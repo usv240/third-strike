@@ -34,7 +34,7 @@ Every figure has the command or page that prints it. `<data>` is a folder of the
 | Flagged groups that had filed before, and then filed in time | 612 of 2,000 (31%) | `backtest_ab.py` |
 | Wrong answers stored with the database guard on, and with it switched off on a test copy | 0 of 600, and 400 of 600 | `node scripts/roles-check.mjs --local`, output in [`docs/roles-check.md`](docs/roles-check.md) |
 | Sampled groups whose latest tax year matches ProPublica's Nonprofit Explorer | 267 of 300 (the other 33 are newer here) | [`crosscheck_propublica.py`](pipeline/analysis/crosscheck_propublica.py) |
-| Unit tests | 588 in 49 files, passing on December 25, 2026 | `npm ci && npm run check` |
+| Unit tests | 592 in 50 files, passing on December 27, 2026 | `npm ci && npm run check` |
 | Load on the preview copy, 100 visitors at once | 262 replies a second, median 120 ms, no errors | `node scripts/load-test.mjs` |
 | Cost of the whole build, December 13 to 23, 2026 | $1.73 | Table on [How it is built](https://third-strike.amplify.app/stack) |
 
@@ -78,7 +78,7 @@ Without Docker: `npm ci && npm run check` runs types, lint and the unit tests, a
 | Service | The job it does here |
 |---|---|
 | AWS Amplify Hosting (Gen 3) | Runs the Next.js site and its API on two copies: preview for testing, production for visitors |
-| Amplify managed Postgres | Holds every group's card. Two triggers refuse any stored answer or date that differs from the rule. All 23 tables have row level security and no grant to the browser. The count becomes 24, with `public.release_fact`, once migration `20261225103000_release_facts.sql` is applied, and it is applied nowhere yet |
+| Amplify managed Postgres | Holds every group's card. Two triggers refuse any stored answer or date that differs from the rule. All 24 tables have row level security and no grant to the browser |
 | Amazon Bedrock, with Guardrails | Explains a card: one model argues each side, a second referees, and code checks every claim. It also writes the note for the next treasurer |
 | AWS KMS | Signs a card so a printed or forwarded copy can be checked in the browser |
 | Amazon SNS and EventBridge Scheduler | Send the email reminders before the last day. SNS holds the address, so the database stores none |

@@ -398,3 +398,15 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - /proof opens with its result (1,926 of 2,570) and went from 4,262 to 1,888 words. "i" buttons that repeated a label are gone
   (193 texts to 144), and each one stays on the line of the words it explains.
 - Checks before the deploy: 355 unit tests, 39 pipeline tests, types and lint clean.
+
+## December 27: a state map, and the December 25 work goes live
+
+- A new page, `/map`, shows every state as one square, shaded by the share of its groups with two years missing. The share is
+  counted against every group in the state's IRS file (`state_load.in_irs_file`), because outside Georgia only some groups are
+  loaded and a share of the loaded ones would mislead.
+- Two slips caught before release. A first query counted groups three years behind as well, which made South Carolina and
+  Tennessee look like outliers at 15% and 13%; with the label the cards use they are at about 3%. The first build then left
+  out groups with no settled day to file, 28 in Georgia; a check against the database showed it.
+- Two migrations ran on preview first: the school group indexes and `public.release_fact`.
+- Checks on preview: 592 unit tests, 41 pipeline tests, 18 API contract tests, types and lint clean.
+  Browser tests: 171 passed, 12 skipped by design, and one search passed its 5 second limit; that test then passed 10 of 10 times.

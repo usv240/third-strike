@@ -1015,3 +1015,26 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 
 /* On a phone the page title sits closer to what follows it, so the first result shows without a scroll. */
 @media (max-width: 767px) { .read-head { padding-block: 32px 8px; } .read-head .mt-6 { margin-top: 16px; } .read-body { gap: 72px; } }
+
+/* ------------------------------------------------------------------ the state map
+   One blue, light to dark, in five steps. Dark mode has its own five, running from the ground towards light. */
+:root { --map-0: #dbe4ff; --map-1: #a9bffb; --map-2: #7898f7; --map-3: #2f5cf0; --map-4: #0a2aa6; --map-on-low: #11152b; --map-on-mid: #11152b; --map-on-high: #ffffff; }
+:root[data-theme="dark"] { --map-0: #22316b; --map-1: #2f4b9e; --map-2: #7898f7; --map-3: #a3bfff; --map-4: #dfe8ff; --map-on-low: #ffffff; --map-on-mid: #0b1026; --map-on-high: #0b1026; }
+.tilemap-wrap { display: grid; gap: 40px; }
+@media (min-width: 1024px) { .tilemap-wrap { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 64px; } }
+.tilemap { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.tile { position: relative; aspect-ratio: 1; display: grid; place-items: center; cursor: pointer; font-weight: 900; font-size: clamp(12px, 0.5rem + 0.8vw, 20px); line-height: 1; }
+[data-shade="0"] { background: var(--map-0); color: var(--map-on-low); }
+[data-shade="1"] { background: var(--map-1); color: var(--map-on-low); }
+[data-shade="2"] { background: var(--map-2); color: var(--map-on-mid); }
+[data-shade="3"] { background: var(--map-3); color: var(--map-on-high); }
+[data-shade="4"] { background: var(--map-4); color: var(--map-on-high); }
+.tile:has(input:checked) { outline: 3px solid var(--ink); outline-offset: 1px; z-index: 1; }
+.tile:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 4px; z-index: 2; }
+@media (hover: hover) and (pointer: fine) { .tile:hover { box-shadow: inset 0 0 0 2px currentColor; } }
+@media (forced-colors: active) { .tile { border: 1px solid; } }
+.tilemap-key { list-style: none; padding: 0; margin: 20px 0 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: var(--step-small); }
+.tilemap-key li { display: flex; align-items: center; gap: 8px; }
+.tile-key { width: 16px; height: 16px; display: block; forced-color-adjust: none; }
+.tilemap-table { overflow-x: auto; }
+.tilemap-table tbody th { font-size: 16px; color: var(--ink); }

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 const SITE = process.env.SITE_URL ?? "http://localhost:3000";
-const PAGES = ["", "/es", "/tour", "/check", "/learn", "/proof", "/proof/method", "/change-the-answer", "/bring-your-list", "/for-districts", "/developers", "/stack", "/about", "/status"];
+const PAGES = ["", "/es", "/tour", "/check", "/map", "/learn", "/proof", "/proof/method", "/change-the-answer", "/bring-your-list", "/for-districts", "/developers", "/stack", "/about", "/status"];
 // The home page and its Spanish twin name each other, so a search engine offers each reader the right one.
 const TWINS = { languages: { en: `${SITE}/`, es: `${SITE}/es` } };
 

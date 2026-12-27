@@ -94,7 +94,7 @@ The rule gives the answer because it is the same on every visit, costs nothing t
 - The **verdict guard** works the rule out again from the group's IRS record and refuses any stored verdict that differs ([migration](../migrations/20261218134330_verdict_guard_and_attempt_log.sql)).
 - The **date guard** works out the years missing, the cancel date and the File by date again, weekends and federal holidays included, and refuses any card that differs ([migration](../migrations/20261218203237_date_guard_on_org.sql)).
 
-The browser's key has no grant on any of the 23 tables, and row level security is on for all of them. The count becomes 24, with `public.release_fact`, once migration [`20261225103000_release_facts.sql`](../migrations/20261225103000_release_facts.sql) is applied. It is applied nowhere yet, so the live site and the table below count 23.
+The browser's key has no grant on any of the 24 tables, and row level security is on for all of them. The 24th, `public.release_fact`, was added on December 27, 2026 ([migration](../migrations/20261225103000_release_facts.sql)); the table below was measured before it and counts 23.
 
 **The honest limit.** The site connects as the database owner. So the guard is a rule that connection is held to on every write. It is not a wall the owner cannot move. The rule can change in one way: a new migration file in this public repository, where anyone can read the change and its date.
 

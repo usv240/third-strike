@@ -233,6 +233,7 @@ export default async function Home() {
                 not a measured poverty rate.
                 <InfoButton id="proof.school" />
               </p>
+              <p className="mt-6"><Link href="/map">See your state on the map</Link></p>
               <p className="t-small muted mt-6">
                 Sources: <Link href="/learn#sources">IRS revocation list</Link>; <Link href="/proof">our Georgia test</Link>;{" "}
                 <Link href="/learn#sources">Indiana Nonprofits Project</Link>; <Link href="/learn#sources">NCES school data</Link>.
