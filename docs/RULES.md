@@ -38,6 +38,18 @@ To print every back-test figure: `python -I pipeline/analysis/backtest_ab.py <fo
 
 **Read these with the IRS's own caveat.** The outcome in every row comes from the IRS automatic revocation list. The IRS says of that list: "System limitations cause some inaccurate revocation dates." ([IRS bulk data downloads](https://www.irs.gov/charities-non-profits/tax-exempt-organization-search-bulk-data-downloads)). The test covers Georgia only, and two past years only.
 
+**School groups alone.** The same two tests, counting only school parent groups and booster clubs (the test the district page uses):
+
+| Georgia school groups | November 2024 test | November 2025 test | Both |
+|---|---|---|---|
+| Cancelled in the following year | 83 | 45 | 128 |
+| Of those, flagged in advance by Third Strike | 54 (65%) | 38 (84%) | 92 (72%) |
+| Of those, flagged by the usual rule | 37 (45%) | 21 (47%) | 58 (45%) |
+| Flagged groups later cancelled | 54 of 148 (36%) | 38 of 79 (48%) | 92 of 227 (41%) |
+| Flagged groups that had filed before and then filed in time | 67 of 123 (54%) | 20 of 58 (34%) | 87 of 181 (48%) |
+
+These are small counts, so the two years differ. Of the 29 missed in the first test, 14 were absent from that month's IRS file. Printed by [`backtest_school.py`](../pipeline/analysis/backtest_school.py).
+
 **Against the usual rule.** The rule as people usually tell it is "three years after the last tax year filed". It flags 1,080 of the same 2,570 cancellations. Its day comes a median of 135 days early, so a treasurer going by it would think the group was already cancelled while it could still file.
 
 **Flagged does not mean cancelled.** On the November 2024 test, 63% of flagged groups (1,928 of 3,042) were later cancelled. On both tests together it is 64% (3,590 of 5,650). The rest filed in time or left the IRS file. A flag is a reason to look, and the card says so.

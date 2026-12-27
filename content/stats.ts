@@ -62,6 +62,12 @@ export const STATS = {
   // reach_title1.py: parent groups matched to a school by name. The measure is a stand-in: whether the school serves
   // free meals to every student under the Community Eligibility Provision (NCES has no Title I field).
   schools: { ptaShare: 50.6, ptaAll: 32.9 },
+  // backtest_school.py: the same two tests, for Georgia school parent groups and booster clubs alone. "usual" is the
+  // three-year count of baseline_naive.py.
+  schoolBacktest: [
+    { file: "November 2024", cancelled: 83, found: 54, usual: 37 },
+    { file: "November 2025", cancelled: 45, found: 38, usual: 21 },
+  ],
   // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, counted again on December 24 after approval
   // months before 1990 were read and cancelled groups got their own table). `unclear` is the groups whose card reads "Check the IRS record". School parent groups and booster
   // clubs by name (PTA, PTO, PTSA, Parent Teacher, Booster), against every Georgia group that must file.

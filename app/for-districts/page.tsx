@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DistrictBuilder } from "@/components/district/DistrictBuilder";
 import { InfoButton } from "@/components/info/InfoButton";
 import { BuiltWith } from "@/components/shell/BuiltWith";
-import { STATS } from "@/content/stats";
+import { STATS, pct } from "@/content/stats";
 import { SAMPLE_ZIPS } from "@/lib/district";
 
 export const metadata: Metadata = {
@@ -13,6 +13,10 @@ export const metadata: Metadata = {
 
 export default function ForDistrictsPage() {
   const P = STATS.pilot;
+  const T = STATS.schoolBacktest;
+  const cancelled = T.reduce((n, t) => n + t.cancelled, 0);
+  const found = T.reduce((n, t) => n + t.found, 0);
+  const usual = T.reduce((n, t) => n + t.usual, 0);
   return (
     <>
       <header className="wrap read-head no-print">
@@ -61,6 +65,12 @@ export default function ForDistrictsPage() {
             <p>
               School parent groups and boosters change treasurers every year or two, and the IRS letter goes to whoever was on file. A district
               office, a council or a state body stays put, so it is well placed to pass the date on.
+            </p>
+            <p>
+              We ran the rules on two past years of Georgia files, for school groups alone. The IRS cancelled {cancelled} of them, and{" "}
+              <strong>{found} were on our list first ({pct(found, cancelled)}%)</strong>. The usual three-year count finds {usual} (
+              {pct(usual, cancelled)}%). By year: {T.map((t) => `${t.found} of ${t.cancelled} from the ${t.file} file`).join(", and ")}.{" "}
+              <Link href="/proof/method">How the test works</Link>
             </p>
             <p>
               Some dates are close. In Georgia, {P.jan.n + P.feb.n} groups with two years missing have their third form due on

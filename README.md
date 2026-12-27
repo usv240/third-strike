@@ -30,6 +30,7 @@ Every figure has the command or page that prints it. `<data>` is a folder of the
 |---|---|---|
 | Georgia groups the IRS later cancelled that Third Strike had flagged in advance (November 2024 files) | 1,926 of 2,570 (75%) | `python -I pipeline/analysis/backtest_ab.py <data>` |
 | The same cancellations flagged by the usual rule, "three years with no filing" | 1,080 of 2,570 (42%) | `python -I pipeline/analysis/baseline_naive.py <data>` |
+| The same test for school parent groups and booster clubs alone, both years together | 92 of 128 (72%), against 58 (45%) for the usual rule | `python -I pipeline/analysis/backtest_school.py <data>` |
 | Flagged groups that were later cancelled | 1,928 of 3,042 (63%) | `backtest_ab.py` |
 | Flagged groups that had filed before, and then filed in time | 612 of 2,000 (31%) | `backtest_ab.py` |
 | Wrong answers stored with the database guard on, and with it switched off on a test copy | 0 of 600, and 400 of 600 | `node scripts/roles-check.mjs --local`, output in [`docs/roles-check.md`](docs/roles-check.md) |

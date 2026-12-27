@@ -602,7 +602,8 @@ test("the status page says how the next data release stands against the live sit
   expect(sum(s.by_label)).toBe(s.groups);
   expect(sum(s.by_state)).toBe(s.groups);
   await page.goto("/status");
-  const row = page.locator(".health-row", { hasText: "Next release" });
+  // While it streams, the page also holds the finished row in a hidden part, so only the row on screen is read.
+  const row = page.locator(".health-row", { hasText: "Next release" }).filter({ visible: true });
   // The row streams in after the page, since it asks the preview site; on a first visit that takes a few seconds.
   await expect(row).toContainText("loaded into the preview site first", { timeout: 30_000 });
   await expect(row).toContainText(/Preview and live agree|A build is waiting for review|A build is held for a closer look|Loaded into preview first/);
