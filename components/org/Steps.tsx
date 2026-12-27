@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { InfoButton, InfoInline } from "@/components/info/InfoButton";
+import { InfoButton } from "@/components/info/InfoButton";
 import { REAPPLY_FEE } from "@/content/fees";
+import { isMadeUp } from "@/content/sample";
 import { businessDayOnOrAfter } from "@/lib/date-rule";
-import { SAMPLE_EIN, longDate, todayET } from "@/lib/format";
+import { longDate, todayET } from "@/lib/format";
 import {
   cancelledGroup, checkFirstStep, extensionAhead, lastDayPassed, missedFormNow, opensAhead, opensSentence, passedForm, reapply, recordKind, taxYearOfDue, type OrgLike,
 } from "@/lib/explain";
@@ -16,9 +17,9 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   if (org.status === "not_required") return null;
   const cancelled = cancelledGroup(org);
   const r = reapply(org);
-  // The group's own record on the IRS search; the made-up sample has none, so its link opens the search itself.
+  // The group's own record on the IRS search; a made-up sample has none, so its link opens the search itself.
   const search = (
-    <a href={org.ein === SAMPLE_EIN ? TEOS : `${TEOS}details/?ein=${String(org.ein).padStart(9, "0")}`} rel="noopener">Tax Exempt Organization Search</a>
+    <a href={isMadeUp(org.ein) ? TEOS : `${TEOS}details/?ein=${String(org.ein).padStart(9, "0")}`} rel="noopener">Tax Exempt Organization Search</a>
   );
   const yearlyForm = org.filing_req === 2 ? <a href={EPOSTCARD}>the free e-Postcard</a> : <a href={FORM990}>the form the IRS guide names for a group this size</a>;
   // Past the last day in the IRS file: first check whether a form went in by then, and only then apply again.
@@ -58,11 +59,7 @@ export function Steps({ org }: { org: OrgLike & { ein: number } }) {
   const kind = org.status === "unclear" ? recordKind(org) : null;
   return (
     <section aria-labelledby="todo-h" className="mt-16">
-      <h2 id="todo-h" className="text-2xl font-black tracking-tight">
-        What to do now
-        <InfoButton id="todo.overview" />
-      </h2>
-      <InfoInline id="todo.overview" />
+      <h2 id="todo-h" className="text-2xl font-black tracking-tight">What to do now</h2>
       {cancelled ? (
         <ol className="steps mt-4 measure">
           <li>

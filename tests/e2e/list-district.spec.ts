@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// Outside audit, December 24: "Check a whole list" and "For school districts".
+// Review by an AI agent set up as a strict contest judge, December 24: "Check a whole list" and "For districts and councils".
 // Run against a live server, like site.spec.ts: npx playwright test tests/e2e/list-district.spec.ts
 
 async function useList(page: Page, text: string) {

@@ -1,6 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { query, queryLong } from "./db";
+import { CANCELLED_SCHOOL, ORG_SCHOOL } from "./district-sql";
 import { SAMPLE_EIN } from "./format";
 import { clearlySchool, countyCandidate, mergeDistrict, schoolKind } from "./school-group";
 import { shownName, tidyName } from "./shown-name";
@@ -15,8 +16,9 @@ export const MAX_GROUPS = 3000;
 /** A set of DeKalb County, Georgia ZIP codes, for trying the page without a list of one's own. */
 export const SAMPLE_ZIPS = ["30002", "30030", "30032", "30033", "30034", "30035", "30058", "30083", "30084", "30087", "30088"];
 
-// NTEE B94 is "Parent/Teacher Group". The name test catches the many school groups filed without that code.
-const SCHOOL_NAME = String.raw`\mPTA\M|\mPTO\M|\mPTSA\M|parent.teacher|booster|band parents|athletic (association|club)|school foundation|education foundation|project graduation|grad night`;
+// Which groups count as school groups is written once, in ./district-sql: NTEE B94 ("Parent/Teacher Group") or the
+// name test. It is part of the query text, not a value sent with it, so Postgres can answer from the two indexes that
+// hold only those groups (org_school_zip, cancelled_group_school_zip).
 
 export type DistrictRow = { name: string; city: string; zip: string; ein: string; kind: string; sure: boolean };
 /** `total` and `perZip` count every group in the ZIP codes, before the cap; `groups` holds at most MAX_GROUPS of them. */
@@ -71,8 +73,8 @@ function countyNames(state: string): Promise<string[]> {
 // The school groups of the IRS file. Both queries share one WHERE, so the counts and the rows always agree.
 // zip5 is char(5): the list is cast to the same type so Postgres reads the ZIP index for it. Cast to text[], the
 // column is what gets cast, the index goes unused and some ZIP sets scan every group.
-const ORG_WHERE = `ein <> $3 and zip5 = any($1::bpchar[])
-            and (ntee like 'B94%' or display_name ~* $2 or name ~* $2)`;
+const ORG_WHERE = `ein <> $2 and zip5 = any($1::bpchar[])
+            and ${ORG_SCHOOL}`;
 const fromOrg: Source = {
   counts: (zips) =>
     query<{ zip: string; n: number }>(
@@ -80,7 +82,7 @@ const fromOrg: Source = {
            from public.org
           where ${ORG_WHERE}
           group by zip5`,
-      [zips, SCHOOL_NAME, SAMPLE_EIN],
+      [zips, SAMPLE_EIN],
     ),
   rows: (zips) =>
     query<SourceRow>(
@@ -89,13 +91,13 @@ const fromOrg: Source = {
           where ${ORG_WHERE}
           order by zip5, display_name
           limit ${MAX_GROUPS}`,
-      [zips, SCHOOL_NAME, SAMPLE_EIN],
+      [zips, SAMPLE_EIN],
     ),
 };
 // School groups the IRS cancelled in the last three years. They have left the master file, so they sit in their own
 // table, and a district wants them most: these are the groups to help back. The table's guard keeps every EIN out of
 // public.org, so no group is counted twice. The revocation list carries no NTEE code, so the name test finds them.
-const CANCELLED_WHERE = `zip5 = any($1::bpchar[]) and (display_name ~* $2 or name ~* $2)`;
+const CANCELLED_WHERE = `zip5 = any($1::bpchar[]) and ${CANCELLED_SCHOOL}`;
 const fromCancelled: Source = {
   counts: (zips) =>
     query<{ zip: string; n: number }>(
@@ -103,7 +105,7 @@ const fromCancelled: Source = {
            from public.cancelled_group
           where ${CANCELLED_WHERE}
           group by zip5`,
-      [zips, SCHOOL_NAME],
+      [zips],
     ),
   rows: (zips) =>
     query<SourceRow>(
@@ -112,7 +114,7 @@ const fromCancelled: Source = {
           where ${CANCELLED_WHERE}
           order by zip5, display_name
           limit ${MAX_GROUPS}`,
-      [zips, SCHOOL_NAME],
+      [zips],
     ),
 };
 const SOURCES: Source[] = [fromOrg, fromCancelled];

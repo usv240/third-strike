@@ -93,6 +93,32 @@ def test_display_name_for_umbrella_units():
     assert rules.display_name("MAPLE RIDGE BAND BOOSTERS INC", "", False) == "Maple Ridge Band Boosters Inc"
 
 
+def test_a_unit_named_only_for_a_place_leads_with_the_parent():
+    # Judge audit 17, D12: a record headed "California" for SKILLS USA INC tells a reader nothing.
+    assert rules.display_name("SKILLS USA INC", "CALIFORNIA", True) == "Skills USA Inc, California"
+    assert rules.display_name("SOCIETY OF GASTROENTEROLOGY NURSES AND ASSOCIATES INC", "MICHIGAN CHAPTER", True) == (
+        "Society of Gastroenterology Nurses and Associates Inc, Michigan Chapter")
+    assert rules.display_name("SKILLS USA INC", "0123 NEW YORK STATE ASSOCIATION", True) == "Skills USA Inc, New York State Association"
+    # A unit with a name of its own is left alone, even when it starts with a state.
+    assert rules.display_name("PTA GEORGIA CONGRESS", "GEORGIA AVENUE ELEMENTARY PTA", True) == "Georgia Avenue Elementary PTA"
+    assert rules.display_name("PTA TEXAS CONGRESS", "WASHINGTON ELEMENTARY PTA", True) == "Washington Elementary PTA"
+    assert rules.place_only("CALIFORNIA") and rules.place_only("District of Columbia") and not rules.place_only("OAK GROVE")
+    # Not an umbrella group: the legal name is used as before.
+    assert rules.display_name("CALIFORNIA", "CALIFORNIA", False) == "California"
+
+
+def test_nice_case_keeps_spelled_out_letters_and_acronyms():
+    # Judge audit 18, item 19: "S a M E Guam Post", "Mlk", "Pta-Ga".
+    assert rules.nice_case("S A M E GUAM POST") == "S A M E Guam Post"
+    assert rules.nice_case("MLK DAY OF SERVICE COMMITTEE") == "MLK Day of Service Committee"
+    assert rules.nice_case("PTA-GA OAK GROVE") == "PTA-GA Oak Grove"
+    assert rules.nice_case("A & A YOUTH SPORTS") == "A & A Youth Sports"
+    # The small word "a" between two whole words stays small; hyphenated words keep their title case.
+    assert rules.nice_case("ONCE UPON A TIME READING CLUB") == "Once Upon a Time Reading Club"
+    assert rules.nice_case("WINSTON-SALEM BAND BOOSTERS") == "Winston-Salem Band Boosters"
+    assert rules.nice_case("4-H CLUB OF COBB COUNTY") == "4-H Club of Cobb County"
+
+
 # ---- Rule R and the "unclear" status (judge audit 15)
 
 

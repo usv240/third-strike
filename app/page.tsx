@@ -3,24 +3,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { InfoButton } from "@/components/info/InfoButton";
-import { FactSheet } from "@/components/landing/FactSheet";
 import { ProofBars } from "@/components/proof/ProofBars";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
-import { STATS, fmt, pct } from "@/content/stats";
+import { GUARD_CODE, guardSays } from "@/content/guard-words";
+import { STATS, fmt, headline, pct } from "@/content/stats";
 import { REAPPLY_FEE } from "@/content/fees";
-import { verdictWords } from "@/lib/explain";
-import { factSheet, ruleVerdict } from "@/lib/facts";
-import { SAMPLE_EIN } from "@/lib/format";
-import { getOrg } from "@/lib/org";
+import { SAMPLE_EIN, longDate } from "@/lib/format";
+import { VISIBLE, getOrg } from "@/lib/org";
 import { twoMissingEverywhere } from "@/lib/release";
 import { SAMPLE_ORG } from "@/content/sample";
-import ROLES from "@/content/roles-check.json";
+import { videoLink } from "@/content/video";
 
 export const revalidate = 3600;
 
 // The home page has a Spanish twin at /es; search engines read this as hreflang.
 export const metadata: Metadata = { alternates: { languages: { en: "/", es: "/es" } } };
+
+// Three made-up groups a visitor can open without typing, one for each answer the site gives. No real group is named
+// on this page: a real group's record shows only where a visitor searches for it.
+const SAMPLES = [
+  { href: "/org/sample-good", label: "On track" },
+  { href: "/org/sample", label: "Two years behind" },
+  { href: "/org/sample-cancelled", label: "Already cancelled" },
+];
 
 const RULE_FIELDS = [
   { cls: "f-white", head: "Every year, one short form.", body: <>Groups that take in $50,000 or less a year send the IRS an <span className="whitespace-nowrap">e-Postcard</span>. A few questions, free to file.</>, info: "rule.epostcard" as const },
@@ -33,13 +39,34 @@ export default async function Home() {
   const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
   // Read from the loaded data, so the sentence and /api/v1/stats always give one number.
   const twoMissing = (await twoMissingEverywhere().catch(() => 0)) || STATS.national.twoMissing;
-  const facts = sample ? factSheet(sample) : [];
-  const rv = ruleVerdict(facts);
   const [b24, b25] = STATS.backtest;
   const recallLo = Math.min(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
   const recallHi = Math.max(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
-  const precision = pct(b24.revokedA + b24.revokedB + b25.revokedA + b25.revokedB, b24.flaggedA + b24.flaggedB + b25.flaggedA + b25.flaggedB);
-  const exact = STATS.baselines[0].site;
+  // One set of headline figures for every page, each with its own count (content/stats.ts).
+  const h = headline();
+  const video = videoLink();
+  // What the two-minute check promises, read from the same data the linked pages show. Every step uses the made-up
+  // sample group, already filled in, and the last one is the step a visitor can try to break.
+  const sampleName = sample.display_name.replace(/ Inc$/, "");
+  const CHECKS: { href: string; label: string; see: string; says?: string }[] = [
+    {
+      href: `/check/results?q=${encodeURIComponent(sampleName)}`, label: "Search for the sample group",
+      see: `${sample.display_name} in ${sample.city}, ${sample.state} at the top of the list, tagged "${VISIBLE[sample.status]}". It is made up. Any names under it are real groups whose names come close.`,
+    },
+    {
+      href: "/org/sample", label: "Open its card",
+      see: `A card that reads "File by ${longDate(sample.file_by)}", the steps to file, and a calendar file with that day in it.`,
+    },
+    {
+      href: "/proof", label: "Open the test behind the date",
+      see: `${h.found.pct}% (${fmt(h.found.n)} of ${fmt(h.found.of)}) of one year's Georgia cancellations were on the list first, against ${h.usual.pct}% for the usual three-year count.`,
+    },
+    {
+      href: "/change-the-answer?try=invent#try-invent", label: "Try to store a made-up answer",
+      see: `The try that writes "all clear" for the sample group, open with its last result: a "Held" stamp, "Held by: The database rule", and the database's reply, code ${GUARD_CODE}. Press the button to run it live and the database answers in its own words.`,
+      says: guardSays("file_now", SAMPLE_EIN, "all_clear"),
+    },
+  ];
   const neverLo = pct(STATS.neverFiled[0].never, STATS.neverFiled[0].n);
   const neverHi = pct(STATS.neverFiled[1].never, STATS.neverFiled[1].n);
 
@@ -56,18 +83,27 @@ export default async function Home() {
           <div className="mt-10 rise d2 hero-search">
             <SearchBox label="Check your group" id="check-search" />
           </div>
-          <p className="mt-2 t-small hero-links">
+          <div className="hero-try rise d2">
+            <p className="hero-try-label">Nothing to type? Open a made-up sample group:</p>
+            <ul>
+              {SAMPLES.map((x) => (
+                <li key={x.href}><Link href={x.href}>{x.label}</Link></li>
+              ))}
+            </ul>
+          </div>
+          <p className="mt-4 t-small hero-links">
             <Link href="/tour">Take the two-minute tour</Link>
             <span className="muted"> or </span>
             <Link href="/bring-your-list">check a whole list</Link>
             <span className="muted">. </span>
             <Link href="/es" lang="es" hrefLang="es">También en español</Link>
+            {video ? <>{" "}<a href={video.href}>{video.label}</a></> : null}
           </p>
-          <Link href="/proof#figures" className="hero-proof rise d3">
-            <span className="hero-proof-num tnum">{fmt(b24.caught)}</span>
+          <Link href="/proof" className="hero-proof rise d3">
+            <span className="hero-proof-num tnum">{h.found.pct}%</span>
             <span className="hero-proof-text">
-              of the {fmt(b24.revoked)} Georgia groups the IRS cancelled in the year after November 2024 were on Third Strike&apos;s list
-              first, {fmt(exact.exact)} of them with the exact day. <span className="hero-proof-cta">See the test</span>
+              of the {fmt(h.found.of)} Georgia groups the IRS cancelled in the year after November 2024 were on Third Strike&apos;s list
+              first. The usual three-year count finds {h.usual.pct}%. <span className="hero-proof-cta">See the test</span>
             </span>
           </Link>
         </div>
@@ -76,6 +112,34 @@ export default async function Home() {
           <p className="t-small muted mt-4">
             Maple Ridge Band Boosters, a made-up sample.
           </p>
+        </div>
+      </section>
+
+      {/* 1b. What a visitor in a hurry can check, and what each link should show. */}
+      <section className="band-2 check-band" aria-labelledby="check-h">
+        <div className="wrap check-grid">
+          <div>
+            <h2 id="check-h" className="text-3xl font-black tracking-tight">Check it in two minutes</h2>
+            <p className="mt-4 measure">
+              Four steps with the sample group already filled in, and what each one should show. None needs an account
+              or anything typed. The last one is yours to break.
+            </p>
+            <p className="mt-4 measure t-small muted">
+              Third Strike was made for the AWS Amplify Your Ideas competition, so that a treasurer who never got the IRS
+              letter can still learn the date. <Link href="/about">Why we built it</Link>
+            </p>
+          </div>
+          <ol className="check-list">
+            {CHECKS.map((c) => (
+              <li key={c.href}>
+                <Link href={c.href}>{c.label}</Link>
+                <span className="check-see">
+                  <span className="check-see-label">You should see: </span>{c.see}
+                  {c.says ? <code className="check-says">{c.says}</code> : null}
+                </span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 
@@ -94,7 +158,11 @@ export default async function Home() {
               In November 2024 two real Georgia groups had the same record with the IRS: two yearly forms missing. Run on that
               file, Third Strike gives both this day, more than five months ahead.
             </p>
-            <p className="mt-6"><Link href="/proof#cases">See both records</Link></p>
+            <p className="mt-6 measure">
+              The day is the form&apos;s legal due date, and the IRS records that due date as the day a status ends. The IRS says
+              of its own list: &quot;System limitations cause some inaccurate revocation dates.&quot;
+            </p>
+            <p className="mt-6"><Link href="/proof/method#cases">See both records</Link></p>
           </div>
           <div className="pair-cards">
             <div className="card">
@@ -105,7 +173,7 @@ export default async function Home() {
             </div>
             <div className="card s-two">
               <h3 className="name">A small group in Suwanee</h3>
-              <p className="status-line">The IRS cancelled it on that exact day.</p>
+              <p className="status-line">The IRS list dates its cancellation that day.</p>
               <p className="stamp">Cancelled</p>
               <p className="pair-end">Its status ended.</p>
             </div>
@@ -158,9 +226,11 @@ export default async function Home() {
                 <InfoButton id="stat.never-filed-share" />
               </p>
               <p className="mt-6">
-                Across the country today, {fmt(twoMissing)} groups that must file have two years missing. Of the parent groups among them,{" "}
-                {STATS.schools.ptaShare}% are at schools that serve free meals to every student, against {STATS.schools.ptaAll}% of
-                parent groups overall.
+                In the IRS files loaded here, {fmt(twoMissing)} groups across the country that must file have two years missing.
+                That counts groups that have never filed as well as groups that filed before. Of the parent groups among them
+                that we could match to a school by name, {STATS.schools.ptaShare}% are at schools that serve free meals to every
+                student, against {STATS.schools.ptaAll}% of parent groups overall. Free meals for all is a stand-in for need,
+                not a measured poverty rate.
                 <InfoButton id="proof.school" />
               </p>
               <p className="t-small muted mt-6">
@@ -221,8 +291,8 @@ export default async function Home() {
             <p className="t-lead measure">
               We ran Third Strike on the IRS files exactly as they stood in November 2024 and November 2025, then checked
               what really happened. It flagged {recallLo}% to {recallHi}% of the Georgia groups later cancelled.
-              <InfoButton id="proof.recall" /> Counting both years and both rules, {precision}% of the groups it flagged were
-              later cancelled; most of the rest filed in time.
+              <InfoButton id="proof.recall" /> On both tests together, {h.rightBoth.pct}% of the groups it flagged were later
+              cancelled ({fmt(h.rightBoth.n)} of {fmt(h.rightBoth.of)}), and more than half of the rest filed in time.
             </p>
             <p className="mt-6 measure">
               Our pilot list was sealed with a public fingerprint before any note went out, so the results can be checked
@@ -235,40 +305,23 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 6. A second opinion */}
-      <section className="section" aria-labelledby="debate-h">
+      {/* 6. The limits, said plainly. The second opinion and the "try to change the answer" page stay live, off this page. */}
+      <section className="section" aria-labelledby="limits-h">
         <div className="wrap">
-          <h2 id="debate-h" className="t-head">
-            Could this be wrong?
-            <InfoButton id="debate.overview" />
-          </h2>
+          <h2 id="limits-h" className="t-head" data-reveal>Could this be wrong?</h2>
         </div>
         <div className="wrap debate-grid mt-12" data-reveal>
+          <p className="t-lead measure">
+            Yes, in two ways. IRS files run a few weeks behind, so a form filed last month may not show yet. And the IRS
+            says of its own list of cancelled groups: &quot;System limitations cause some inaccurate revocation dates.&quot;
+          </p>
           <div>
-            <p className="t-lead measure">
-              IRS files run a few weeks behind, and names can mix up. Ask for a second opinion: one AI makes the case to
-              file now, another looks for signs the record is out of date. Every point cites a numbered IRS fact, and code
-              crosses out any point it cannot match. A referee answers File now or Check this first.
+            <p className="measure">
+              So every group page shows the date of the IRS file it was read from, links to the group&apos;s own IRS record, and
+              takes a correction. The date comes from a rule in code. AI explains it and never sets it: the database works
+              the rule out again on every write and refuses a row that differs.
             </p>
-            <p className="mt-6 measure">
-              The answer itself comes from a measured rule that the database enforces. In a test on {ROLES.local.groups} groups, {ROLES.local.server.guard_on.wrong_stored} of{" "}
-              {ROLES.local.server.guard_on.wrong_tried} wrong answers were stored with that guard on, and {ROLES.local.server.guard_off.wrong_stored} with it switched off.
-            </p>
-            <p className="mt-6"><Link href="/org/sample#second-opinion">Open the second opinion for the sample group</Link></p>
-            <p className="mt-2"><Link href="/change-the-answer">Try to change the answer yourself</Link></p>
-          </div>
-          <div className="fact-panel" data-ui="">
-            <h3 className="font-black text-xl">
-              Fact sheet for Maple Ridge Band Boosters
-              <InfoButton id="debate.facts" />
-            </h3>
-            <div className="mt-4"><FactSheet facts={facts} /></div>
-            <p className="mt-6">
-              <span className="font-medium">The rule check, with no AI, which gives the answer: </span>
-              <span className={`verdict ${rv.verdict}`}>{verdictWords(rv.verdict, sample)}</span>
-              <InfoButton id="debate.guard" />
-            </p>
-            <p className="t-small muted mt-2">{rv.reason}</p>
+            <p className="mt-6"><Link href="/proof/method">Method and limits</Link></p>
           </div>
         </div>
       </section>
@@ -288,9 +341,9 @@ export default async function Home() {
             </p>
             <ul className="mt-8 grid gap-3">
               <li><Link href="/bring-your-list">Check a whole list</Link></li>
-              <li><Link href="/for-districts">For school districts</Link></li>
-              <li><Link href="/developers">Build with the API</Link></li>
+              <li><Link href="/for-districts">For districts and councils</Link></li>
               <li><Link href="/learn">Learn the rules</Link></li>
+              <li><Link href="/stack">How it is built</Link></li>
             </ul>
           </div>
         </div>

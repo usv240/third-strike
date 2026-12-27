@@ -63,7 +63,7 @@ test("a Spanish page has a Spanish header and footer", async ({ page, isMobile }
     await expect(footer, path).toHaveAttribute("lang", "es");
     await expect(footer.getByRole("heading", { name: "En español" }), path).toBeVisible();
     await expect(footer.getByRole("heading", { name: "Acerca de (en inglés)" }), path).toBeVisible();
-    await expect(footer, path).toContainText("Hecho para el hackathon Amplify Your Ideas");
+    await expect(footer, path).toContainText("Hecho para la competencia Amplify Your Ideas");
     await expect(footer.getByRole("link", { name: "Volver arriba" }), path).toHaveAttribute("href", "#main");
     // The English words of the English shell are gone, and a link to an English page says so.
     for (const words of ["Use it", "Understand it", "Back to top", "Check a group"]) await expect(footer, `${path}: ${words}`).not.toContainText(words);
@@ -145,7 +145,7 @@ test("the Spanish group page shows the years, with the English page's dates", as
   await expect(rows.last()).toContainText("Año fiscal 2026");
   await expect(rows.last()).toContainText("Último día");
   await expect(rows.last()).toContainText("Vence el 15 de mayo de 2027, que cae en sábado, así que el último día para presentar es el lunes 17 de mayo de 2027.");
-  // The strip sits between the meaning and the steps, as on the English page.
+  // On the Spanish page the strip sits between the meaning and the steps.
   const ids = await page.locator(".org-sheet h2[id]").evaluateAll((hs) => hs.map((h) => h.id));
   expect(ids.filter((id) => ["mean-h", "tl-h", "todo-h", "src-h"].includes(id))).toEqual(["mean-h", "tl-h", "todo-h", "src-h"]);
 });
@@ -250,6 +250,13 @@ test("the Spanish home page shows a card, the rule and a search that stays in Sp
   await expect(page.locator(".hero-card")).toContainText("Faltan 2 años");
   await expect(page.locator(".hero-card")).toContainText("17 de mayo de 2027");
   await expect(page.getByRole("heading", { name: "Tres años. Una fecha." })).toBeVisible();
+  // The three made-up groups under the search open their Spanish pages.
+  const tries = page.locator(".hero-try");
+  await expect(tries).toContainText("grupo de ejemplo inventado");
+  for (const [name, href] of [["Al día", "/es/org/sample-good"], ["Dos años de atraso", "/es/org/sample"], ["Exención ya cancelada", "/es/org/sample-cancelled"]]) {
+    await expect(tries.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
+    expect((await page.request.get(href)).status(), href).toBe(200);
+  }
   await expect(page.locator(".rule-field")).toHaveCount(4);
   await page.locator("#buscar").fill("mapel ridge band");
   const hit = page.getByRole("listbox", { name: "Grupos que se parecen" }).getByRole("option").filter({ hasText: "Maple Ridge Band Boosters" });

@@ -65,7 +65,7 @@ describe("a quote mark that never closes", () => {
   });
 });
 
-// ---- Outside audit, December 24: the first pasted row, the box's own example, and a row the firewall sets aside.
+// ---- AI judge review, December 24: the first pasted row, the box's own example, and a row the firewall sets aside.
 
 const AUDIT_PASTE = "Lassiter High School Band Boosters, Marietta\nOak Grove PTA, Atlanta\nDecatur Hs PTSA, Decatur";
 const PLACEHOLDER = "Lakeside High Band Boosters, Lakeside\nOak Grove Elementary PTA\n00-1234567";

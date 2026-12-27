@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { factNo } from "@/components/landing/FactSheet";
 import type { Fact } from "@/lib/facts";
 import { longDateTime } from "@/lib/format";
 import type { Claim, DebateResult } from "@/lib/ai/debate";
@@ -25,9 +26,9 @@ function Cites({ ids, onHover }: { ids: string[]; onHover: (id: string | null) =
           onMouseLeave={() => onHover(null)}
           onFocus={() => onHover(id)}
           onBlur={() => onHover(null)}
-          aria-label={`Cites fact ${id}`}
+          aria-label={`Cites fact ${factNo(id)}`}
         >
-          {id}
+          Fact {factNo(id)}
         </button>
       ))}
     </span>
@@ -105,14 +106,11 @@ export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now
 
       <div className="so-grid mt-8">
         <div className="fact-panel">
-          <h3 className="font-black text-lg">
-            Fact sheet
-            <InfoButton id="debate.facts" />
-          </h3>
+          <h3 className="font-black text-lg">Fact sheet</h3>
           <ol className="facts mt-3">
             {shownFacts.map((f) => (
               <li key={f.id} className={hover === f.id ? "lit" : undefined}>
-                <span className="fid tnum">{f.id}</span>
+                <span className="fid tnum">{factNo(f.id)}</span>
                 <span>{f.text}</span>
               </li>
             ))}
@@ -135,10 +133,7 @@ export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now
               </div>
 
               <div className="referee mt-6">
-                <h3 className="font-black text-lg">
-                  Referee
-                  <InfoButton id="debate.referee" />
-                </h3>
+                <h3 className="font-black text-lg">Referee</h3>
                 <p className="mt-2">
                   <span className={`verdict ${d.verdict}`}>{words(d.verdict)}</span>
                 </p>
@@ -195,7 +190,7 @@ export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now
                     </li>
                   ) : null}
                   <li className="tnum">
-                    Cost about ${d.cost_usd.toFixed(4)} on Amazon Bedrock, prompt {d.prompt_version}
+                    Cost about ${d.cost_usd.toFixed(4)} on Amazon Bedrock
                   </li>
                 </ul>
               </details>
@@ -203,8 +198,7 @@ export function SecondOpinion({ ein, facts, initial, name, fileWords = "File now
               <p className="t-small mt-4">
                 {d.created_at ? (
                   <>
-                    Debated {dayOf(d.created_at)}.
-                    <InfoButton id="debate.precomputed" />{" "}
+                    Debated {dayOf(d.created_at)}.{" "}
                   </>
                 ) : null}
                 <button type="button" className="link-btn" onClick={() => run(true)} disabled={busy}>

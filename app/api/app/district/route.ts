@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { districtGroups, MAX_ZIPS, notZips, parseZips } from "@/lib/district";
+import { RESTING_HEADERS } from "@/lib/resting";
 import { toCsv } from "@/lib/sheet";
 import { observed } from "@/lib/telemetry";
 
@@ -32,8 +33,8 @@ async function handleGET(req: Request) {
       { headers: { "cache-control": "public, max-age=3600" } },
     );
   } catch (e) {
-    console.error("district", (e as Error).message);
-    return NextResponse.json({ error: "The district list is resting for a moment. Please try again." }, { status: 503 });
+    console.error("district", (e as { code?: string })?.code ?? "", (e as Error)?.message);
+    return NextResponse.json({ error: "The district list is resting for a moment. Please try again." }, { status: 503, headers: RESTING_HEADERS });
   }
 }
 

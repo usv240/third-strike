@@ -538,6 +538,9 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .figure-lead-num span { font-size: 0.36em; letter-spacing: -0.035em; white-space: nowrap; }
 @media (max-width: 479px) { .figure-lead-num.split span { display: block; margin-top: 0.35em; } }
 .figure-lead-label { font-size: var(--step-lead); font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; max-width: 46ch; margin: 0; }
+.versus { display: grid; gap: 6px; }
+.versus p { margin: 0; font-weight: 500; }
+.versus p + .lead-bar { margin-bottom: 10px; }
 .lead-bar { display: flex; height: 20px; gap: 3px; }
 .lead-bar span { min-width: 3px; background: rgb(17 21 43 / 0.2); }
 .lead-bar span:first-child { background: var(--card-ink); }
@@ -776,7 +779,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 @media (min-width: 720px) { .bench-lead { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 40px; } }
 .bench-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .tries, .read-text .tries { display: grid; gap: 12px; list-style: none; padding: 0; margin-inline: 0; max-width: none; }
-.try { background: var(--paper-2); padding: 20px; transition: background-color 200ms ease; }
+.try { background: var(--paper-2); padding: 20px; transition: background-color 200ms ease; scroll-margin-top: 24px; }
 .try[aria-busy="true"] { background: var(--paper-3); }
 .try-head { display: grid; gap: 12px 24px; }
 @media (min-width: 640px) { .try-head { grid-template-columns: minmax(0, 1fr) auto; align-items: start; } }
@@ -863,6 +866,20 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .remind [role="status"] { background: var(--carbon); color: var(--on-carbon); padding: 16px 20px; }
 .remind-dates { margin: 8px 0 0; padding-left: 1.2em; list-style: disc; display: grid; gap: 4px; }
 .report-line { flex-basis: 100%; display: inline-flex; align-items: center; gap: 2px; margin: 4px 0 0; font-weight: 500; }
+/* A group page is four things. Everything else waits behind this one control; the parts stay in the page, so a link
+   to one of them shows it (:target) before any script runs, and the year strip still prints. */
+.more { margin-top: 64px; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.more-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 14px 0; font: inherit; font-size: 22px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.2; text-align: left; color: var(--carbon); background: none; border: 0; cursor: pointer; }
+.more-hint { display: block; margin-top: 4px; font-size: 16px; font-weight: 400; letter-spacing: 0; line-height: 1.4; color: var(--ink-2); }
+.more-sign { flex: none; position: relative; width: 16px; height: 16px; }
+.more-sign::before, .more-sign::after { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: currentColor; transition: transform 200ms var(--ease-out); }
+.more-sign::after { transform: rotate(90deg); }
+.more-toggle[aria-expanded="true"] .more-sign::after { transform: rotate(0deg); }
+.more-toggle:active .more-sign { transform: scale(0.9); }
+.more-body { padding-bottom: 40px; }
+.more-body[data-open="false"]:not(:has(:target)) { display: none; }
+@media (prefers-reduced-motion: reduce) { .more-sign::before, .more-sign::after { transition: none; } }
+@media print { .more { margin-top: 0; border: 0; } .more-body { display: block !important; padding: 0; } }
 .hero-proof { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; margin-top: 28px; max-width: 640px; padding: 16px 24px; background: var(--paper-2); color: var(--ink); text-decoration: none; transition: background-color 160ms ease, transform 160ms var(--ease-out, ease-out); }
 .hero-proof-num { font-size: clamp(44px, 1.6rem + 3vw, 72px); font-weight: 900; line-height: 0.9; letter-spacing: -0.04em; color: var(--stamp-on-ground); }
 .hero-proof-text { font-weight: 500; line-height: 1.4; }
@@ -871,6 +888,47 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 @media (hover: hover) and (pointer: fine) { .hero-proof:hover { background: var(--paper-3); } }
 @media (max-width: 479px) { .hero-proof { grid-template-columns: 1fr; gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .hero-proof { transition: background-color 160ms ease; } .hero-proof:active { transform: none; } }
+/* Home: three made-up sample groups under the search box, opened with one tap and no typing. */
+.hero-try { margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.hero-try-label { margin: 0; font-size: var(--step-small); font-weight: 500; color: var(--ink-2); }
+.hero-try ul { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.hero-try a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; background: var(--paper-2); color: var(--ink); font-weight: 500; text-decoration: none; white-space: nowrap; transition: background-color 160ms ease, transform 160ms var(--ease-out, ease-out); }
+.hero-try a:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .hero-try a:hover { background: var(--paper-3); } }
+@media (prefers-reduced-motion: reduce) { .hero-try a { transition: background-color 160ms ease; } .hero-try a:active { transform: none; } }
+/* Home: the two-minute check, a ruled list of three links with what each one should show. */
+.check-band { padding-block: clamp(48px, 6vw, 88px); }
+.check-grid { display: grid; gap: 32px; }
+.check-grid > * { min-width: 0; }
+@media (min-width: 1024px) { .check-grid { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 80px; align-items: start; } }
+.check-list { list-style: none; margin: 0; padding: 0; counter-reset: check; border-bottom: 1px solid var(--rule); }
+.check-list li { counter-increment: check; display: grid; grid-template-columns: 2ch minmax(0, 1fr); column-gap: 16px; row-gap: 6px; padding-block: 18px; border-top: 1px solid var(--rule); }
+.check-list li::before { content: counter(check); grid-row: 1 / span 2; font-weight: 900; font-size: var(--step-lead); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.check-list a { grid-column: 2; justify-self: start; font-weight: 900; font-size: var(--step-lead); line-height: 1.2; letter-spacing: -0.01em; }
+.check-see { grid-column: 2; max-width: 62ch; }
+.check-see-label { font-weight: 500; color: var(--ink-2); }
+/* The database's own words, under the step that asks a visitor to break it. Real output, so monospace is right. */
+.check-says { display: block; margin-top: 8px; padding: 10px 12px; background: var(--paper); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; }
+
+/* /proof: every measured figure with its sample, its date and its command. A figure under its target sits in the
+   same list on the pink copy. */
+.measured { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.measured > li { background: var(--paper-2); padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
+.measured > li > * { min-width: 0; }
+@media (min-width: 900px) { .measured > li { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); column-gap: 40px; align-items: start; } }
+.measured-fig { font-weight: 900; font-size: var(--step-lead); line-height: 1.15; letter-spacing: -0.015em; }
+.measured-what { margin-top: 6px; line-height: 1.4; }
+.measured-flag { margin-top: 10px; font-weight: 900; font-size: var(--step-small); }
+.measured dl { margin: 0; display: grid; gap: 8px; font-size: 16px; line-height: 1.45; }
+/* On a phone the label sits over its value, so a command gets the full width and breaks at its spaces. */
+.measured dl > div { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+@media (min-width: 520px) { .measured dl > div { grid-template-columns: 9ch minmax(0, 1fr); column-gap: 12px; } }
+.measured dt { font-weight: 500; color: var(--ink-2); }
+.measured dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.measured code { font-size: 14px; }
+.measured > li.miss { background: var(--pink); color: var(--card-ink); }
+.measured > li.miss dt { color: var(--card-ink); }
+.measured > li.miss a { color: var(--card-ink); }
 .run-mode { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .run-badge { display: inline-block; padding: 2px 8px; font-weight: 900; color: var(--card-ink); }
 .run-badge.live { background: var(--canary); }

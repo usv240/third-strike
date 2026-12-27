@@ -36,7 +36,7 @@ export default function BringYourListPage() {
           <h2 id="gtk-h" className="list-h">Good to know</h2>
           <ul className="list-notes">
             <li>Every Georgia group is loaded. In other states the school groups, booster clubs, youth leagues and every group close to its date are loaded, so a PTA or league list from any state works.</li>
-            <li>A school district can start from its ZIP codes instead: <Link href="/for-districts">For school districts</Link> gathers every PTA and booster there.</li>
+            <li>A school district can start from its ZIP codes instead: <Link href="/for-districts">For districts and councils</Link> gathers every PTA and booster there.</li>
             <li>An EIN always gives an exact match. A name alone may need a quick pick between groups with similar names; a City and a State column settle most of those, since many states have a Lincoln Elementary PTA.</li>
             <li>The IRS files run a few weeks behind, so a group that filed recently may still show a missing year.</li>
             <li>Bigger lists, or a nightly check from your own system, fit the <Link href="/developers">API</Link>: up to 500 groups a call.</li>

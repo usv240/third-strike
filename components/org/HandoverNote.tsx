@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { CopyText } from "@/components/org/CopyText";
+import { factNo } from "@/components/landing/FactSheet";
 import type { Handover } from "@/lib/ai/handover";
 
 /** "A note for the next treasurer": the AI writes it from the fact sheet, and code checks every sentence. */
-export function HandoverNote({ ein, page }: { ein: number; page: string }) {
+/** `sub`: shown as a part of "Hand it over", under that heading, in place of a section of its own. */
+export function HandoverNote({ ein, page, sub = false }: { ein: number; page: string; sub?: boolean }) {
+  const H = sub ? "h3" : "h2";
   const [note, setNote] = useState<Handover | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,18 +36,19 @@ export function HandoverNote({ ein, page }: { ein: number; page: string }) {
   const cited = new Set(standing.flatMap((l) => l.cites));
 
   return (
-    <section aria-labelledby="ho-h" className="mt-16 no-print">
-      <h2 id="ho-h" className="text-2xl font-black tracking-tight">
+    <section aria-labelledby="ho-h" className={`no-print ${sub ? "mt-8" : "mt-16"}`}>
+      <H id="ho-h" className={sub ? "font-black text-lg" : "text-2xl font-black tracking-tight"}>
         A note for the next treasurer
         <InfoButton id="handover.note" />
-      </h2>
-      <p className="mt-4 measure">
-        The IRS writes to the address on file, often a past treasurer&apos;s. A short note in plain words carries the date to whoever
-        takes over. AI writes it from the IRS facts, and code checks every sentence before you see it.
+      </H>
+      <p className={`measure ${sub ? "mt-2" : "mt-4"}`}>
+        {sub ? null : <>The IRS writes to the address on file, often a past treasurer&apos;s. </>}
+        A short note in plain words carries the date to whoever takes over. AI writes it from the IRS facts, and code checks
+        every sentence before you see it.
       </p>
       {!note ? (
         <>
-          <button type="button" className="btn btn-secondary mt-6" onClick={write} disabled={busy}>
+          <button type="button" className={`btn btn-secondary ${sub ? "mt-4" : "mt-6"}`} onClick={write} disabled={busy}>
             {busy ? "Writing and checking" : "Write the handover note"}
           </button>
           {error ? <p className="list-error mt-3" role="alert">{error}</p> : null}
@@ -65,9 +69,9 @@ export function HandoverNote({ ein, page }: { ein: number; page: string }) {
                       onMouseLeave={() => setLit(null)}
                       onFocus={() => setLit(c)}
                       onBlur={() => setLit(null)}
-                      aria-label={`Cites fact ${c}`}
+                      aria-label={`Cites fact ${factNo(c)}`}
                     >
-                      {c}
+                      Fact {factNo(c)}
                     </button>
                   ))}
                 </span>
@@ -97,7 +101,7 @@ export function HandoverNote({ ein, page }: { ein: number; page: string }) {
             <ol className="facts mt-3">
               {note.facts.map((f) => (
                 <li key={f.id} className={lit === f.id ? "lit" : cited.has(f.id) ? undefined : "unused"}>
-                  <span className="fid tnum">{f.id}</span>
+                  <span className="fid tnum">{factNo(f.id)}</span>
                   <span>{f.text}</span>
                 </li>
               ))}

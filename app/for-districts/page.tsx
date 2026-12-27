@@ -7,19 +7,21 @@ import { STATS } from "@/content/stats";
 import { SAMPLE_ZIPS } from "@/lib/district";
 
 export const metadata: Metadata = {
-  title: "For school districts",
-  description: "Every PTA, PTO, booster club and school foundation in your district's ZIP codes, checked against the IRS file, with each group's date and a CSV to keep.",
+  title: "For districts and councils",
+  description: "For a school district office, a PTA council or a state body: every PTA, PTO, booster club and school foundation in your ZIP codes, checked against the IRS file, with each group's date and a CSV to keep.",
 };
 
 export default function ForDistrictsPage() {
+  const P = STATS.pilot;
   return (
     <>
       <header className="wrap read-head no-print">
-        <h1 className="t-head read-title">For school districts</h1>
+        <h1 className="t-head read-title">For districts and councils</h1>
         <div className="t-lead measure mt-6">
           <p>
-            Type the ZIP codes your schools serve. Third Strike gathers every PTA, PTO, booster club and school foundation there from the
-            IRS file and shows each one&apos;s date to file by, ready for a family engagement or finance office to share.
+            For a school district office, a PTA council or a state body that looks after many groups. Type the ZIP codes your
+            schools serve. Third Strike gathers every PTA, PTO, booster club and school foundation there from the IRS file and
+            shows each one&apos;s date to file by, most urgent first, with a CSV to keep.
             <InfoButton id="district.overview" />
           </p>
         </div>
@@ -54,17 +56,48 @@ export default function ForDistrictsPage() {
         <DistrictBuilder sampleZips={SAMPLE_ZIPS} />
 
         <section aria-labelledby="why-d-h" className="list-step no-print">
-          <h2 id="why-d-h" className="list-h">Why districts</h2>
+          <h2 id="why-d-h" className="list-h">Why a district or council</h2>
           <div className="measure grid gap-4">
             <p>
               School parent groups and boosters change treasurers every year or two, and the IRS letter goes to whoever was on file. A district
-              office stays put, so it is well placed to pass the date on.
+              office, a council or a state body stays put, so it is well placed to pass the date on.
             </p>
             <p>
-              Across the country, {STATS.schools.ptaShare}% of the parent groups with two years missing are at schools that serve free meals
-              to every student, against {STATS.schools.ptaAll}% of parent groups overall. The groups closest to the line are often at the
-              schools with the least to spare.
+              Some dates are close. In Georgia, {P.jan.n + P.feb.n} groups with two years missing have their third form due on
+              January 15 or February 16, 2027. They are on the pilot list sealed on {P.sealed}.
+            </p>
+            <p>
+              Across the country, {STATS.schools.ptaShare}% of the parent groups with two years missing that we could match to a
+              school by name are at schools that serve free meals to every student, against {STATS.schools.ptaAll}% of parent
+              groups overall. Free meals for all is a stand-in for need, not a measured poverty rate.
               <InfoButton id="proof.school" />
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="parent-h" className="list-step no-print">
+          <h2 id="parent-h" className="list-h">If your body holds a group exemption</h2>
+          <div className="measure grid gap-4">
+            <p>
+              The IRS set new terms for group exemptions in Revenue Procedure 2026-8, which &quot;modifies and supersedes Rev. Proc.
+              80-27&quot;. Its transition period &quot;ends on January 22, 2027&quot;.
+            </p>
+            <p>
+              Under it, a central organization &quot;Annually obtains, reviews, and retains information on the subordinate
+              organization&apos;s finances, activities, and compliance with annual filing requirements&quot;. A unit comes off
+              the group ruling when &quot;The subordinate organization&apos;s exemption is automatically revoked&quot;.
+            </p>
+            <p>
+              <strong>What this page does for that, and what it does not.</strong> It helps with the filing check only: which of
+              your units the IRS files show with a year missing, and each one&apos;s last day. It does not meet the rule for you.
+              The same document says: &quot;A copy of the subordinate organization&apos;s Form 990-N is not sufficient to satisfy
+              the requirement to obtain the information&quot;.
+            </p>
+            <p>
+              Have your units&apos; EINs already? Paste the roster into <Link href="/bring-your-list">Check a whole list</Link>.
+            </p>
+            <p className="t-small muted">
+              Source: <a href="https://www.irs.gov/pub/irs-drop/rp-26-08.pdf">IRS Revenue Procedure 2026-8 (PDF)</a>. This is not legal advice.
             </p>
           </div>
         </section>

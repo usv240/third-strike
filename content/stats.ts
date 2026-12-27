@@ -59,8 +59,9 @@ export const STATS = {
   // live counts and fall back to these. rowsAgree counts the made-up sample group too: every stored row whose years
   // missing and dates equal what the SQL copy of the rule gives (public.org_date_fault).
   loaded: { groups: 290921, states: 59, elsewhere: 227606, cancelled: 158380, rowsAgree: 290922, agreedOn: "2026-12-24" },
-  // reach_title1.py (Community Eligibility Provision as the high-poverty measure; NCES has no Title I field).
-  schools: { twoMissingShare: 40.8, twoMissingN: 1310, allShare: 28.8, allN: 26904, ptaShare: 50.6, ptaAll: 32.9 },
+  // reach_title1.py: parent groups matched to a school by name. The measure is a stand-in: whether the school serves
+  // free meals to every student under the Community Eligibility Provision (NCES has no Title I field).
+  schools: { ptaShare: 50.6, ptaAll: 32.9 },
   // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, counted again on December 24 after approval
   // months before 1990 were read and cancelled groups got their own table). `unclear` is the groups whose card reads "Check the IRS record". School parent groups and booster
   // clubs by name (PTA, PTO, PTSA, Parent Teacher, Booster), against every Georgia group that must file.
@@ -82,4 +83,25 @@ export const STATS = {
 };
 
 export const pct = (a: number, b: number) => Math.round((100 * a) / b);
+
+/**
+ * The headline figures, each with its own count, so every page gives the same number with the same scope.
+ * `found` counts Georgia cancellation records in the year after the November 2024 file whose group was flagged first.
+ * `right` counts flagged groups that were later cancelled, whatever state the cancellation record lists, so its top
+ * number (1,928) differs from `found` (1,926) by two groups. `rightBoth` is the same count over both tests.
+ */
+export function headline() {
+  const [a, b] = STATS.backtest;
+  const usual = STATS.baselines[0].usual.caught;
+  const later = a.revokedA + a.revokedB;
+  const listed = a.flaggedA + a.flaggedB;
+  const laterBoth = later + b.revokedA + b.revokedB;
+  const listedBoth = listed + b.flaggedA + b.flaggedB;
+  return {
+    found: { n: a.caught, of: a.revoked, pct: pct(a.caught, a.revoked) },
+    usual: { n: usual, of: a.revoked, pct: pct(usual, a.revoked) },
+    right: { n: later, of: listed, pct: pct(later, listed) },
+    rightBoth: { n: laterBoth, of: listedBoth, pct: pct(laterBoth, listedBoth) },
+  };
+}
 export const fmt = (n: number) => n.toLocaleString("en-US");

@@ -50,10 +50,8 @@ export const SHELL: Record<Lang, Words> = {
     navLabel: "Main",
     nav: [
       { href: "/check", label: "Check a group" },
-      { href: "/learn", label: "Learn" },
+      { href: "/for-districts", label: "For districts and councils" },
       { href: "/proof", label: "Proof" },
-      { href: "/change-the-answer", label: "Try to change the answer" },
-      { href: "/developers", label: "Developers" },
       { href: "/stack", label: "How it is built" },
     ],
     englishMark: "",
@@ -69,7 +67,7 @@ export const SHELL: Record<Lang, Words> = {
           links: [
             { href: "/check", label: "Check a group" },
             { href: "/bring-your-list", label: "Check a list" },
-            { href: "/for-districts", label: "For school districts" },
+            { href: "/for-districts", label: "For districts and councils" },
             { href: "/org/sample", label: "Sample group" },
             { href: "/tour", label: "Two-minute tour" },
           ],
@@ -80,6 +78,7 @@ export const SHELL: Record<Lang, Words> = {
             { href: "/learn", label: "Learn" },
             { href: "/learn#sign-in", label: "Sign-in guide" },
             { href: "/proof", label: "Proof" },
+            { href: "/proof/method", label: "Method and limits" },
             { href: "/change-the-answer", label: "Try to change the answer" },
             { href: "/learn#glossary", label: "Glossary" },
             { href: "/learn#sources", label: "Sources" },
@@ -107,7 +106,7 @@ export const SHELL: Record<Lang, Words> = {
         },
       ],
       notes: [
-        "Made for the Amplify Your Ideas hackathon. Runs on the free AWS Amplify plan.",
+        "Made for the Amplify Your Ideas competition. Runs on the free AWS Amplify plan.",
         "Data: IRS Exempt Organizations files and U.S. Census, public domain.",
         "Third Strike explains public IRS rules. For advice about your own group, ask a tax professional or the IRS.",
       ],
@@ -148,7 +147,7 @@ export const SHELL: Record<Lang, Words> = {
           links: [
             { href: "/check", label: "Calcular una fecha" },
             { href: "/bring-your-list", label: "Revisar una lista" },
-            { href: "/for-districts", label: "Para distritos escolares" },
+            { href: "/for-districts", label: "Para distritos y consejos" },
             { href: "/tour", label: "Recorrido de dos minutos" },
           ],
         },
@@ -159,6 +158,7 @@ export const SHELL: Record<Lang, Words> = {
             { href: "/learn", label: "Aprender" },
             { href: "/learn#sign-in", label: "Guía para entrar al IRS" },
             { href: "/proof", label: "Pruebas" },
+            { href: "/proof/method", label: "Método y límites" },
             { href: "/change-the-answer", label: "Intente cambiar la respuesta" },
             { href: "/learn#glossary", label: "Glosario" },
             { href: "/learn#sources", label: "Fuentes" },
@@ -189,7 +189,7 @@ export const SHELL: Record<Lang, Words> = {
         },
       ],
       notes: [
-        "Hecho para el hackathon Amplify Your Ideas. Funciona con el plan gratuito de AWS Amplify.",
+        "Hecho para la competencia Amplify Your Ideas. Funciona con el plan gratuito de AWS Amplify.",
         "Datos: archivos de organizaciones exentas del IRS y datos del Censo de los Estados Unidos, de dominio público.",
         "Third Strike explica reglas públicas del IRS. Para recibir consejo sobre su propio grupo, consulte a un profesional de impuestos o al IRS.",
       ],

@@ -7,6 +7,7 @@ import { getStoredDebate } from "./debate-store";
 import { pool, query } from "./db";
 import { factSheet } from "./facts";
 import { getOrg } from "./org";
+import { kept } from "./release-fact";
 import { cleanNote, PRESET_NOTE, SAMPLE_EIN, type AttackId, type Attempt, type HeldBy, type Tally } from "./tamper-attacks";
 
 // "Try to change the answer": each try runs for real against the live database, on the made-up
@@ -251,10 +252,17 @@ let lastGuard: { at: number; value: GuardNow } | null = null;
 
 /**
  * Live: how many stored second opinions differ from the rule's answer on the day each was written, and a fresh random
- * sample of cards put through the SQL date rule. One reading is shared for a minute, so reloading the page costs one query.
+ * sample of cards put through the SQL date rule. One reading is shared for a minute by every copy of the server code
+ * (it is kept in the database with the time it was read), so reloading the page costs one small query.
  */
 export async function guardNow(sample = 150): Promise<GuardNow> {
   if (lastGuard && Date.now() - lastGuard.at < 60_000) return lastGuard.value;
+  const value = await kept(`guard-now:${sample}`, () => readGuard(sample), { maxAgeSeconds: 60 });
+  lastGuard = { at: Date.now(), value };
+  return value;
+}
+
+async function readGuard(sample: number): Promise<GuardNow> {
   const [v] = await query<{ n: number; off: number }>(
     `select count(*)::int as n, count(*) filter (where d.verdict is distinct from public.rule_verdict_on(d.ein, (d.created_at at time zone 'America/New_York')::date))::int as off from public.debate d`,
   );
@@ -264,9 +272,7 @@ export async function guardNow(sample = 150): Promise<GuardNow> {
        join public.data_release r on r.id = o.release_id`,
     [sample],
   );
-  const value = { verdicts: v?.n ?? 0, verdicts_off: v?.off ?? 0, cards: c?.n ?? 0, cards_off: c?.off ?? 0, read_at: new Date().toISOString() };
-  lastGuard = { at: Date.now(), value };
-  return value;
+  return { verdicts: v?.n ?? 0, verdicts_off: v?.off ?? 0, cards: c?.n ?? 0, cards_off: c?.off ?? 0, read_at: new Date().toISOString() };
 }
 
 export async function tally(): Promise<Tally> {

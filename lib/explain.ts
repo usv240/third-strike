@@ -3,6 +3,7 @@ import { businessDayOnOrAfter, holidayName } from "./date-rule";
 import { addMonthsDay, longDate, parseDay, todayET } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
+import { whereNote } from "./which-year";
 
 export type OrgLike = {
   display_name: string; name: string; status: string; missing: number; rule: "A" | "B" | "R" | null;
@@ -455,10 +456,31 @@ export function timeline(o: OrgLike, now: Date = new Date()): Cell[] {
   return cells;
 }
 
+/**
+ * For an e-Postcard filer with a year to catch up on: where each form goes. The IRS filing system takes only the latest
+ * tax year that has ended, and an earlier year goes through an approved e-file provider (lib/which-year.ts, SOURCES).
+ */
+export function whereSentence(o: OrgLike, now: Date = new Date()): string | null {
+  const n = whereNote(o, todayET(now));
+  if (!n) return null;
+  const provider = "through an IRS-approved e-file provider";
+  if (n.kind === "late_on_site") {
+    return `Until the tax year ${n.next} form can be filed, the IRS filing system takes the tax year ${n.year} e-Postcard, which is late. The IRS asks groups to send in a late form, and it charges nothing for a late e-Postcard.`;
+  }
+  if (n.kind === "provider") {
+    return `The IRS filing system takes only the latest tax year that has ended, so the tax year ${n.year} e-Postcard goes ${provider}.`;
+  }
+  if (n.kind === "latest_only") {
+    return `The IRS filing system takes only the latest tax year that has ended, tax year ${n.year}. ${n.missing ? `The missing tax year ${n.missing} form goes` : "A form for an earlier year goes"} ${provider}.`;
+  }
+  return `The IRS filing system takes the tax year ${n.year} e-Postcard until ${longDate(n.until)}. After that day it takes only the next tax year, and an earlier year goes ${provider}.`;
+}
+
 /** A plain-words summary, written by code, never by the AI. No sentence is written around a date the record lacks. */
 export function meaning(o: OrgLike, now: Date = new Date()): string[] {
   const out: string[] = [];
   const passed = passedNote(o, now);
+  const where = whereSentence(o, now);
   const form = formName(o);
   const parent = o.group_exemption
     ? `The group belongs to group exemption ${o.group_exemption}. A parent organization's yearly form can cover its chapters, and a covered chapter files nothing of its own.`
@@ -476,6 +498,7 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
       const opens = opensSentence(o, now);
       if (opens) out.push(opens);
       out.push("Older missing years do not need to be filed to keep the status, though catching up is good practice.");
+      if (where) out.push(where);
       if (o.filing_req === 2) out.push(`The e-Postcard is free. Filing it in time saves the $${REAPPLY_FEE.ez} or more the IRS charges to apply again.`);
     }
   } else if (o.status === "one") {
@@ -487,6 +510,7 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
           : "Filing it now keeps everything on track.",
     );
     if (passed) out.push(passed);
+    if (where) out.push(where);
   } else if (o.status === "three_pending") {
     out.push("The third due date has passed in the IRS file. The IRS usually posts the cancellation a few months later.");
     out.push("If the group filed recently, the next monthly update will show it. Otherwise the reinstatement steps apply.");
@@ -545,6 +569,7 @@ export function meaning(o: OrgLike, now: Date = new Date()): string[] {
       out.push(o.file_by ? `All good. The group files ${form}, and the next one is due by ${longDate(o.file_by)}.` : `All good. The group files ${form}.`);
     }
     if (passed) out.push(passed);
+    if (where) out.push(where);
   }
   return out;
 }

@@ -1,9 +1,10 @@
 // The Spanish words for the card, the summary, the steps and the letter. Written by code from the same IRS fields and
 // the same rule as lib/explain.ts: only the words change, never the dates or the answer. Formal "usted" throughout.
 import { businessDayOnOrAfter } from "./date-rule";
-import { addMonthsDay, formatEin, parseDay } from "./format";
+import { addMonthsDay, formatEin, parseDay, todayET } from "./format";
 import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
+import { whereNote } from "./which-year";
 import {
   beforeTheRule, cardCopy, cancelledGroup, extensionAhead, lastDayPassed, nextFormIsTheStep, onTrack, opensAhead, passedForm, reapply, recordKind, restart, taxYear,
   type CardCopy, type OrgLike,
@@ -194,10 +195,28 @@ export function cardCopyEs(o: OrgLike & { next_due: string | null }, now: Date =
   }
 }
 
+/** Where each e-Postcard goes, in Spanish. One sentence for each one whereSentence in lib/explain.ts writes. */
+export function whereSentenceEs(o: OrgLike, now: Date = new Date()): string | null {
+  const n = whereNote(o, todayET(now));
+  if (!n) return null;
+  const provider = "por medio de un proveedor de presentación electrónica aprobado por el IRS";
+  if (n.kind === "late_on_site") {
+    return `Hasta que se pueda presentar el formulario del año fiscal ${n.next}, el sistema de presentación del IRS acepta la e-Postcard del año fiscal ${n.year}, que está atrasada. El IRS pide presentar el formulario aunque esté atrasado, y no cobra nada por una e-Postcard atrasada.`;
+  }
+  if (n.kind === "provider") {
+    return `El sistema de presentación del IRS acepta solo el último año fiscal que terminó, así que la e-Postcard del año fiscal ${n.year} se presenta ${provider}.`;
+  }
+  if (n.kind === "latest_only") {
+    return `El sistema de presentación del IRS acepta solo el último año fiscal que terminó, el año fiscal ${n.year}. ${n.missing ? `El formulario que falta, del año fiscal ${n.missing}, se presenta` : "Un formulario de un año anterior se presenta"} ${provider}.`;
+  }
+  return `El sistema de presentación del IRS acepta la e-Postcard del año fiscal ${n.year} hasta el ${longDateEs(n.until)}. Después de ese día acepta solo el año fiscal siguiente, y un año anterior se presenta ${provider}.`;
+}
+
 /** The plain-words summary in Spanish, written by code, never by the AI. One paragraph for each English one. */
 export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
   const out: string[] = [];
   const passed = passedNoteEs(o, now);
+  const where = whereSentenceEs(o, now);
   const form = formNameEs(o);
   const parent = o.group_exemption ? `El grupo pertenece a la exención de grupo ${o.group_exemption}. ${PARENT_ES}` : null;
   if (o.status === "two" || o.status === "two_recent") {
@@ -213,12 +232,14 @@ export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
       const opens = opensSentenceEs(o, now);
       if (opens) out.push(opens);
       out.push("No hace falta presentar los años anteriores que faltan para conservar la exención, aunque ponerse al día es una buena práctica.");
+      if (where) out.push(where);
       if (o.filing_req === 2) out.push(`El Formulario 990-N es gratis. Presentarlo a tiempo ahorra los $${REAPPLY_FEE.ez} o más que cobra el IRS para volver a solicitar.`);
     }
   } else if (o.status === "one") {
     out.push(`Falta un formulario anual. El grupo presenta ${form}.`);
     out.push(o.file_by ? `Presentarlo ahora, o el próximo a más tardar el ${longDateEs(o.file_by)}, mantiene todo al día.` : "Presentarlo ahora mantiene todo al día.");
     if (passed) out.push(passed);
+    if (where) out.push(where);
   } else if (o.status === "three_pending") {
     out.push("La tercera fecha límite ya pasó según el archivo del IRS. El IRS suele publicar la cancelación unos meses después.");
     out.push("Si el grupo presentó hace poco, la próxima actualización mensual lo mostrará. Si no, se siguen los pasos para restablecer la exención.");
@@ -277,6 +298,7 @@ export function meaningEs(o: OrgLike, now: Date = new Date()): string[] {
       out.push(o.file_by ? `Todo en orden. El grupo presenta ${form}, y el próximo vence el ${longDateEs(o.file_by)}.` : `Todo en orden. El grupo presenta ${form}.`);
     }
     if (passed) out.push(passed);
+    if (where) out.push(where);
   }
   return out;
 }

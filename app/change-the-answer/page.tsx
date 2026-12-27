@@ -9,8 +9,8 @@ import { STATS } from "@/content/stats";
 import { query } from "@/lib/db";
 import { longDate } from "@/lib/format";
 import { verdictWords } from "@/lib/explain";
-import { guardNow, tally } from "@/lib/tamper";
-import { SAMPLE_EIN } from "@/lib/tamper-attacks";
+import { guardNow, lastRecorded, tally } from "@/lib/tamper";
+import { SAMPLE_EIN, type AttackId } from "@/lib/tamper-attacks";
 
 export const metadata: Metadata = {
   title: "Try to change the answer",
@@ -31,6 +31,9 @@ const TOC = [
 ];
 
 const fmt = (n: number) => n.toLocaleString("en-US");
+// The tries a link may open with their last logged result showing. Only the ones that go straight to the database: a
+// link never opens a try that calls the AI.
+const OPENS: AttackId[] = ["overwrite", "invent", "move_date", "public_key", "erase_log"];
 
 function Bar({ n, of, tone, children }: { n: number; of: number; tone: "wrong" | "right"; children: React.ReactNode }) {
   return (
@@ -45,7 +48,12 @@ function Bar({ n, of, tone, children }: { n: number; of: number; tone: "wrong" |
   );
 }
 
-export default async function ChangeTheAnswerPage() {
+export default async function ChangeTheAnswerPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
+  // ?try=invent shows the most recent logged result of that try as the page loads. Reading the log runs nothing.
+  const asked = (await searchParams).try;
+  const open = OPENS.find((id) => id === (Array.isArray(asked) ? asked[0] : asked)) ?? null;
+  const last = open ? await lastRecorded(open).catch(() => null) : null;
+  const opened = open && last?.recorded_at ? { id: open, attempt: last, on: longDate(last.recorded_at.slice(0, 10)) } : null;
   const [t, rule, g, fileBy] = await Promise.all([
     tally().catch(() => null),
     query<{ v: string | null }>(`select public.rule_verdict($1) as v`, [SAMPLE_EIN]).then((r) => r[0]?.v ?? "file_now").catch(() => "file_now"),
@@ -80,7 +88,7 @@ export default async function ChangeTheAnswerPage() {
       extra="live writes to Amplify managed Postgres, the Data API with the publishable key, and Claude Haiku 5.5 on Amazon Bedrock"
     >
       <ReadSection id="bench" title="Six ways in, live" wide>
-        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} fileBy={fileBy} fileWords={verdictWords("file_now", SAMPLE_ORG)} />
+        <TamperBench initialTally={t} ruleVerdict={rule} groupName={SAMPLE_ORG.display_name} fileBy={fileBy} fileWords={verdictWords("file_now", SAMPLE_ORG)} opened={opened} />
         {g ? (
           <p className="guard-now tnum" data-ui>
             <strong>Read from the database as this page loaded.</strong> {fmt(g.verdicts - g.verdicts_off)} of {fmt(g.verdicts)} stored second
@@ -271,7 +279,7 @@ export default async function ChangeTheAnswerPage() {
           record of the rule itself.
         </p>
         <p>
-          The rule is short on purpose. In the <Link href="/proof#debate-eval">second-opinion test</Link>, 12 of its 23
+          The rule is short on purpose. In the <Link href="/proof/method#debate-eval">second-opinion test</Link>, 12 of its 23
           &ldquo;check this first&rdquo; picks had filed in time, against 1 in 5 of the rest. The AI referee&apos;s own picks were
           right less often (10 of 32), and a note can talk it round, so the rule gives the answer and the AI explains it.
         </p>

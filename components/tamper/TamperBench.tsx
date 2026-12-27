@@ -12,12 +12,15 @@ const day = (iso: string) => {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 };
 
-function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
+/** `opened` is the day of a logged result that a link asked the page to show as it loads, before anything is pressed. */
+function Result({ a, words, opened }: { a: Attempt; words: (v: string) => string; opened?: string | null }) {
   return (
     <div className="try-result" data-ui>
       <p className="run-mode t-small">
         <span className={`run-badge ${a.recorded_at ? "logged" : "live"}`}>{a.recorded_at ? "From the log" : "Live"}</span>
-        {a.recorded_at ? " Today's live tries are used up." : " Run just now against this site's database."}
+        {opened
+          ? " The last time this try ran. Press Try again to run it live."
+          : a.recorded_at ? " Today's live tries are used up." : " Run just now against this site's database."}
       </p>
       <div className="held-row">
         <span className={`stamp ${a.changed ? "" : "held"}`}>{a.changed ? "Changed" : "Held"}</span>
@@ -68,7 +71,9 @@ function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
           <dd><pre className="console-pre" tabIndex={0}>{a.came_back}</pre></dd>
         </div>
       </dl>
-      {a.recorded_at ? (
+      {opened ? (
+        <p className="t-small font-medium">Recorded on {opened}. This is the most recent logged result of this try.</p>
+      ) : a.recorded_at ? (
         <p className="t-small font-medium">
           Recorded {new Date(a.recorded_at).toLocaleString("en-US", { dateStyle: "long", timeStyle: "short" })}. This is the most recent logged
           result, shown while today&rsquo;s live tries rest.
@@ -92,10 +97,19 @@ function Result({ a, words }: { a: Attempt; words: (v: string) => string }) {
   );
 }
 
-export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, fileWords }: { initialTally: Tally | null; ruleVerdict: string; groupName: string; fileBy?: string | null; fileWords?: string }) {
+/**
+ * `opened` comes from a link such as /change-the-answer?try=invent#try-invent: the most recent logged result of one
+ * try, read by the server, so the database's reply is on screen as the page loads. Nothing runs until a button is pressed.
+ */
+export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, fileWords, opened }: {
+  initialTally: Tally | null; ruleVerdict: string; groupName: string; fileBy?: string | null; fileWords?: string;
+  opened?: { id: AttackId; attempt: Attempt; on: string } | null;
+}) {
   const words = wordsWith(fileWords);
   const [tally, setTally] = useState<Tally | null>(initialTally);
-  const [results, setResults] = useState<Partial<Record<AttackId, Attempt>>>({});
+  const [results, setResults] = useState<Partial<Record<AttackId, Attempt>>>(opened ? { [opened.id]: opened.attempt } : {});
+  // The try a link opened keeps its "last time this ran" wording until a live result takes its place.
+  const [fromLink, setFromLink] = useState<AttackId | null>(opened?.id ?? null);
   const [busy, setBusy] = useState<AttackId | "all" | null>(null);
   const [running, setRunning] = useState<AttackId | null>(null);
   const [msg, setMsg] = useState<Partial<Record<AttackId | "all", string>>>({});
@@ -119,6 +133,7 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
         return false;
       }
       if (j.attempt) {
+        setFromLink((f) => (f === attack ? null : f));
         setResults((p) => ({ ...p, [attack]: j.attempt }));
         if (j.tally) setTally(j.tally);
         if (j.note) setMsg((m) => ({ ...m, [attack]: j.note }));
@@ -223,7 +238,7 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
 
         <ul className="tries mt-4">
           {ATTACKS.map((a) => (
-            <li key={a.id} className="try" aria-busy={running === a.id}>
+            <li key={a.id} id={`try-${a.id}`} className="try" aria-busy={running === a.id}>
               <div className="try-head">
                 <div className="min-w-0">
                   <h3>{a.title}</h3>
@@ -235,7 +250,7 @@ export function TamperBench({ initialTally, ruleVerdict, groupName, fileBy, file
                 </button>
               </div>
               <div aria-live="polite">
-                {results[a.id] ? <Result words={words} key={results[a.id]!.log_id ?? results[a.id]!.ms} a={results[a.id]!} /> : null}
+                {results[a.id] ? <Result words={words} key={results[a.id]!.log_id ?? results[a.id]!.ms} a={results[a.id]!} opened={fromLink === a.id ? opened?.on : null} /> : null}
                 {msg[a.id] ? <p className="mt-3 t-small" role="status">{msg[a.id]}</p> : null}
               </div>
             </li>

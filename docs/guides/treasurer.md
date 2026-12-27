@@ -35,20 +35,28 @@ Setting up the Login.gov or ID.me account takes the longest, so start there.
 
 ## 4. Copy the answers
 
-"Your e-Postcard answers" has each answer the IRS form asks for, filled in from the IRS record and ready to copy.
+Press **More about this record**, below "Hand it over". "Your e-Postcard answers" has each answer the IRS form asks for, filled in from the IRS record and ready to copy. The link in the steps opens it for you.
 
 ![The e-Postcard answers, each with a Copy button](img/04-answers.jpg)
 
 ## 5. Make sure the date reaches the next person
 
-The IRS writes to the address on file, which is often a past treasurer's. Four buttons under the card carry the date forward:
+The IRS writes to the address on file, which is often a past treasurer's. Two parts of the page, right after the steps, carry the date forward.
+
+**Take it with you**
 
 - **Add to calendar** puts the day in any calendar app.
 - **Print the carbon copy** prints one page with a QR code that opens the card.
-- **Send to the treasurer** opens an email with the date and the steps filled in.
 - **Email me before the date** sends reminders on the day the form opens and 30, 7 and 1 days before the last day. The address goes to Amazon SNS, which asks you to confirm; the site's database stores no address.
 
-![The reminder form under the card](img/05-reminder.jpg)
+**Hand it over**
+
+- **Send to the treasurer** opens an email with the date and the steps filled in.
+- **Write the handover note** asks the AI for a short note for next year's treasurer. Code checks each sentence against the group's facts before the note is shown.
+
+![The reminder form on the group page](img/05-reminder.jpg)
+
+The pictures in this guide were taken before the page was rearranged on December 25, 2026, so a picture can show a part in a different place. The names of the parts are the same.
 
 ## Good to know
 

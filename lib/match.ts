@@ -1,8 +1,8 @@
 import "server-only";
-import { query, queryLong } from "./db";
+import { query, queryWith } from "./db";
 import { SAMPLE_EIN, looksLikeEin } from "./format";
 import { asShown, GROUPS, ORG_COLS, type Org } from "./org";
-import { confidenceFor, noApostrophe, normName, wordQuery, type Confidence } from "./match-confidence";
+import { CLOSE_FIRST, CLOSE_THEN, confidenceFor, noApostrophe, normName, wordQuery, type Confidence } from "./match-confidence";
 
 // Matches a list of groups, given by EIN or by name (with an optional city), to the IRS files.
 // Used by POST /api/v1/batch and by the "Check a whole list" page.
@@ -63,24 +63,30 @@ const nameSql = (where: string) =>
 /** Every typed word in any of its IRS spellings (wordQuery), through the word index: under a millisecond. */
 const BY_WORDS = nameSql(`o.search @@ q.ts`);
 /** Every word, or a close spelling through the trigram index. A name of common words ("high school softball booster")
- *  is close to about 15,000 groups across the country, which costs about half a second each. */
+ *  is close to about 20,000 groups across the country at the Postgres default closeness of 0.3, and each of them is
+ *  read to score it. So the search runs at CLOSE_FIRST, and again at CLOSE_THEN only when that found nothing. */
 const SPELLING = `o.fold operator(extensions.%)`;
 const BY_WORDS_OR_SPELLING = nameSql(`o.search @@ q.ts or ${SPELLING} q.t`);
 /** The same, for a name with a school level spelled out: close to the folded form or to the form as typed. */
 const BY_WORDS_OR_EITHER_SPELLING = nameSql(`o.search @@ q.ts or ${SPELLING} q.t or ${SPELLING} q.typed`);
 /** A group that carries every typed word and reads almost the same is the answer the slower search would find too. */
 export const NEAR_EXACT = 0.8;
+/** Each name search's own time limit: a list can queue behind another on the free plan's single compute unit. */
+const NAME_MS = 8000;
 
 async function byNameOnce(n: string, typed: string, city: string | null, state: string | null): Promise<Scored[]> {
   const strip = (rows: (Scored & { nameSim: number })[]): Scored[] => rows.map(({ nameSim: _n, ...r }) => r);
   const args = [n, city?.trim() || null, state?.trim() || null, wordQuery(n), typed];
-  const fast = args[3] ? await queryLong<Scored & { nameSim: number }>(BY_WORDS, args) : [];
+  const fast = args[3] ? await queryWith<Scored & { nameSim: number }>(BY_WORDS, args, { ms: NAME_MS }) : [];
   // A spelling the word index cannot see could still hide the right group behind a namesake elsewhere, so when a city
   // was typed the fast answer stands only if it is in that city.
   const inCity = !args[1] || (fast[0]?.cityBonus ?? 0) > 0;
   if (fast.length && fast[0].nameSim >= NEAR_EXACT && inCity) return strip(fast);
   const spelledOut = /\b(high|middle|elementary|elem)\b/.test(typed);
-  return strip(await queryLong<Scored & { nameSim: number }>(spelledOut ? BY_WORDS_OR_EITHER_SPELLING : BY_WORDS_OR_SPELLING, args));
+  const sql = spelledOut ? BY_WORDS_OR_EITHER_SPELLING : BY_WORDS_OR_SPELLING;
+  const close = await queryWith<Scored & { nameSim: number }>(sql, args, { ms: NAME_MS, similarity: CLOSE_FIRST });
+  if (close.length) return strip(close);
+  return strip(await queryWith<Scored & { nameSim: number }>(sql, args, { ms: NAME_MS, similarity: CLOSE_THEN }));
 }
 
 /** Matches every item. EINs are looked up together; names run a few at a time against the trigram index. */

@@ -17,6 +17,7 @@ const PHOTOS = ["/photos/pta-meeting.webp", "/photos/pta-meeting-standing.webp",
 
 const TOC = [
   { id: "why", label: "Why it exists" },
+  { id: "new", label: "What is new here" },
   { id: "privacy", label: "Privacy" },
   { id: "ethics", label: "Using public data kindly" },
   { id: "feedback", label: "Corrections" },
@@ -54,6 +55,32 @@ export default async function AboutPage() {
         <p>
           Third Strike shows that date, explains the steps in plain words, and puts a reminder on the group&apos;s calendar. The IRS makes
           every decision; Third Strike reads the public files and counts the days.
+        </p>
+      </ReadSection>
+
+      <ReadSection id="new" title="What is new here">
+        <p>
+          The IRS once published a list of groups close to losing their status, and stopped. Its own questions and answers
+          say:
+        </p>
+        <blockquote className="note-panel">
+          <p>
+            &quot;Will the IRS continue to publish a list of organizations &quot;at risk&quot; of losing tax-exempt status? No. The
+            IRS published the &quot;at-risk&quot; list in June 2010 in conjunction with a one-time voluntary compliance program
+            that ended on October 15, 2010.&quot;
+          </p>
+        </blockquote>
+        <p>
+          Others already count missed years. 990.tax tells you by EIN which of the last three years are missing. File 990
+          Enterprise sells an at-risk filter to national bodies.
+        </p>
+        <p>
+          Third Strike builds the list from the IRS&apos;s public files and checks every week for newer ones. It is free, by name or ZIP code, with the
+          computed last day and the things a volunteer hands to the next volunteer. We found no free tool that gives a group the
+          last day to file before its status ends.
+        </p>
+        <p className="t-small muted">
+          Source for the quote: <a href="https://www.irs.gov/pub/irs-tege/auto_rev_faqs.pdf">IRS, automatic revocation questions and answers (PDF)</a>.
         </p>
       </ReadSection>
 
@@ -119,7 +146,7 @@ export default async function AboutPage() {
       <ReadSection id="source" title="Source code">
         <p>
           The code is open on <a href={REPO}>GitHub</a> under the MIT licence, with the sealed pilot list, the test scripts and the build
-          log. Made for the AWS Amplify Your Ideas hackathon.
+          log. Made for the AWS Amplify Your Ideas competition.
         </p>
       </ReadSection>
     </ReadLayout>

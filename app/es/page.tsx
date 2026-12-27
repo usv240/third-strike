@@ -16,6 +16,13 @@ export const metadata: Metadata = {
   alternates: { languages: { en: "/", es: "/es" } },
 };
 
+// The same three made-up groups as the English home page, each opening its Spanish page. No real group is named here.
+const SAMPLES = [
+  { href: "/es/org/sample-good", label: "Al día" },
+  { href: "/es/org/sample", label: "Dos años de atraso" },
+  { href: "/es/org/sample-cancelled", label: "Exención ya cancelada" },
+];
+
 const RULE_FIELDS = [
   { cls: "f-white", head: "Cada año, un formulario corto.", body: <>Los grupos que reciben $50,000 o menos al año envían al IRS la <span className="whitespace-nowrap">e-Postcard</span>. Son pocas preguntas y es gratis.</>, info: "es.rule.epostcard" as const },
   { cls: "f-canary", head: "Un año sin presentar, y sale una carta.", body: "Va a la dirección que tiene el IRS, muchas veces la de un tesorero anterior. Presentar tarde no tiene multa, así que es fácil dejarlo para después." },
@@ -36,6 +43,14 @@ export default async function EsHome() {
             la exención de impuestos. Third Strike muestra el último día para presentarlo, gratis y en diez segundos.
           </p>
           <div className="mt-10 hero-search"><SearchBox lang="es" id="buscar" /></div>
+          <div className="hero-try">
+            <p className="hero-try-label">¿Nada que escribir? Abra un grupo de ejemplo inventado:</p>
+            <ul>
+              {SAMPLES.map((x) => (
+                <li key={x.href}><Link href={x.href}>{x.label}</Link></li>
+              ))}
+            </ul>
+          </div>
           <p className="mt-6 measure">
             Cada grupo tiene su página en español, con la misma tarjeta, las mismas fechas y los mismos pasos que la página en
             inglés. <Link href="/es/org/sample">Ver una respuesta completa con el grupo de ejemplo</Link>.

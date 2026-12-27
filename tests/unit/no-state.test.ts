@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({ query: vi.fn(async (_text: string, _values?: unknown[]): Promise<unknown[]> => []) }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
-vi.mock("@/lib/db", () => ({ query: db.query, queryLong: db.query, pool: async () => ({}), shouldRetry: () => false, RETRY_WAITS_MS: [] }));
+vi.mock("@/lib/db", () => ({ query: db.query, queryLong: db.query, queryWith: db.query, isTimeout: () => false, pool: async () => ({}), shouldRetry: () => false, RETRY_WAITS_MS: [] }));
 
 import { GET as coverageGET } from "@/app/api/v1/coverage/route";
 import { GET as statsGET } from "@/app/api/v1/stats/route";

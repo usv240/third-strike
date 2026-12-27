@@ -22,7 +22,7 @@ export const GLOSSARY: [string, string][] = [
   ["Recall, precision", "Recall: of the groups later cancelled, the share we flagged. Precision: of the groups we flagged, the share later cancelled."],
   ["Prediction ledger", "Every prediction, sealed with a fingerprint before the outcome is known and revealed as it resolves."],
   ["SHA-256 fingerprint", "A short code computed from a file. Change one letter of the file and the code changes, so it proves the file was not edited later."],
-  ["Community Eligibility school", "A public school that serves free meals to every student because many of its families have low incomes. We use it as the measure of a high-poverty school."],
+  ["Community Eligibility school", "A public school that serves free meals to every student because many of its families have low incomes. We use it as a stand-in for need, not a measured poverty rate."],
   ["API, API key", "A way for apps to ask questions; a key identifies the app asking."],
   ["MCP", "Model Context Protocol, a standard way for AI assistants to use tools."],
 ];

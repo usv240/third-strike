@@ -7,8 +7,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const PAGES = ["/", "/check", "/org/sample", "/tour", "/learn", "/proof", "/change-the-answer", "/bring-your-list", "/for-districts", "/developers", "/stack", "/about", "/status"];
-const SERVER_ONLY = ["VISITOR_SALT", "REMINDER_ROLE_ARN", "REMINDER_ENV", "GUARDRAIL_ID", "GUARDRAIL_VERSION", "AI_MODEL_REFEREE", "AI_MODEL_DEBATE", "BEDROCK_REGION"];
+const PAGES = ["/", "/check", "/org/sample", "/tour", "/learn", "/proof", "/proof/method", "/change-the-answer", "/bring-your-list", "/for-districts", "/developers", "/stack", "/about", "/status"];
+const SERVER_ONLY = ["VISITOR_SALT", "REMINDER_ROLE_ARN", "REMINDER_ENV", "GUARDRAIL_ID", "GUARDRAIL_VERSION", "AI_MODEL_REFEREE", "AI_MODEL_DEBATE", "BEDROCK_REGION", "AI_NAME_READER"];
 const PATTERNS = [
   ["AWS access key id", /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/],
   ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/],

@@ -47,6 +47,19 @@ export async function saveDebate(ein: number, factsSha: string, d: DebateResult,
   return rows[0]?.created_at ?? new Date().toISOString();
 }
 
+const COUNT_ONE = `insert into public.visitor_usage (visitor_hash, day, feature, count) values ($1, current_date, $2, $3::int)
+     on conflict (visitor_hash, day, feature) do update set count = public.visitor_usage.count + $3::int
+     returning count`;
+
+/**
+ * Counts a use for this visitor today and returns the visitor's new count, in one query. For the features with no
+ * site-wide allowance (search, list rows), which have no need of the second query countUse makes.
+ */
+export async function countMine(visitorHash: Buffer, feature: string, by = 1): Promise<number> {
+  const [m] = await query<{ count: number }>(COUNT_ONE, [visitorHash, feature, by]);
+  return m?.count ?? by;
+}
+
 /** Counts one use for this visitor today and returns the new count. Also returns today's site-wide debate count. */
 export async function countUse(visitorHash: Buffer, feature: string, by = 1): Promise<{ mine: number; site: number }> {
   const [m] = await query<{ count: number }>(

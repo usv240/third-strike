@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
-import { query } from "./db";
-import { noApostrophe, normName, wordQuery } from "./match-confidence";
+import { isTimeout, query, queryWith } from "./db";
+import { CLOSE_FIRST, CLOSE_THEN, noApostrophe, normName, wordQuery } from "./match-confidence";
 import { withShownName } from "./shown-name";
 import { trailingState } from "./states";
 import { asOfToday } from "./today";
@@ -151,10 +151,16 @@ async function orKeep(have: SearchHit[], more: Promise<SearchHit[]>, enough = ha
   try {
     return await more;
   } catch (e) {
-    if (enough && (e as { code?: string })?.code === "57014") return have;
+    if (enough && isTimeout(e)) return have;
     throw e;
   }
 }
+
+/** A word hit this close to what was typed needs no close spellings under it. */
+export const CLEAR_WORD_HIT = 0.6;
+// The two close-spelling passes' own time limits. Together with the word search they stay inside what a visitor waits.
+const CLOSE_FIRST_MS = 1500;
+const CLOSE_THEN_MS = 2500;
 
 const HIT = `o.ein, o.display_name, o.name, o.city, o.state, o.status, o.missing, o.next_due::text, o.file_by::text, o.cancel_on::text, o.ruling_ym`;
 
@@ -194,7 +200,11 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
     [norm, limit, st, words, typed],
   );
   if (byWords.length >= limit) return byWords;
-  return orKeep(byWords, query<SearchHit>(
+  // A group that holds every word typed and reads much the same is what the visitor asked for ("oak grove es pta
+  // atlanta"). Close spellings would only pad the page under it, at the cost of reading thousands of rows, so the
+  // search stops here. This is the search the December 23 load test sent most, and the one that queued.
+  if (byWords.length && (byWords[0].sim ?? 0) >= CLEAR_WORD_HIT) return byWords;
+  const close = (similarity: number, ms: number) => queryWith<SearchHit>(
     `with q as (select public.ts_unaccent(lower($1)) as t,
                        public.ts_unaccent(lower($5)) as typed,
                        case when $4::text is null then plainto_tsquery('simple', public.ts_unaccent($1)) else to_tsquery('simple', $4) end as ts)
@@ -210,7 +220,13 @@ async function findOrgs(raw: string, limit: number, state: string | null): Promi
               o.missing desc
      limit $2`,
     [norm, limit, st, words, typed],
-  ));
+    { ms, similarity },
+  );
+  // First the closer spellings, which reads about a third of the rows. Only a search that found nothing at all, by
+  // word or by close spelling, asks again at the wider setting: that is the misspelled name ("Linocln Elementary PTA").
+  const first = await orKeep(byWords, close(CLOSE_FIRST, CLOSE_FIRST_MS));
+  if (first.length) return first;
+  return close(CLOSE_THEN, CLOSE_THEN_MS);
 }
 
 export async function releaseInfo(): Promise<{ as_of: string; counts: Record<string, number> } | null> {

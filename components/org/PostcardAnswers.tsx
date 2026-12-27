@@ -1,6 +1,7 @@
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import { CopyText } from "@/components/org/CopyText";
-import { longDate, SAMPLE_EIN } from "@/lib/format";
+import { isMadeUp } from "@/content/sample";
+import { longDate } from "@/lib/format";
 import { postcardAnswers, type OrgLike } from "@/lib/explain";
 
 const EPOSTCARD_FILE = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
@@ -34,7 +35,7 @@ export function PostcardAnswers({ org }: { org: OrgLike & { ein: number; city: s
           <> This is the missing form, due <strong className="tnum">{longDate(a.missedDue)}</strong>. It can be filed today.</>
         ) : null}
         {a.opensLater ? <> The form opens on <strong className="tnum">{longDate(a.opensLater)}</strong>, so keep these for that day.</> : null}
-        {org.ein === SAMPLE_EIN ? " This sample group is made up, so these answers are an example." : null}
+        {isMadeUp(org.ein) ? " This sample group is made up, so these answers are an example." : null}
       </p>
       <div className="answers mt-6" data-ui>
         <dl>

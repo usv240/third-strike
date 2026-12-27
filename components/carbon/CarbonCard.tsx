@@ -32,12 +32,10 @@ export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" 
           {org.name.toLowerCase().replace(/[^a-z0-9]/g, "") !== org.display_name.toLowerCase().replace(/[^a-z0-9]/g, "") ? (
             <p className="meta">
               {w.onFile}: {org.name}
-              <InfoButton id={info("card.legal-name")} />
             </p>
           ) : null}
           <p className="meta tnum">
             {[org.city, org.state, `EIN ${formatEin(org.ein)}`].filter(Boolean).join(", ")}
-            <InfoButton id={info("card.ein")} />
           </p>
 
           <div className="status-row">

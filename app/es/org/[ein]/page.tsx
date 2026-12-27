@@ -10,8 +10,9 @@ import { SendToTreasurer } from "@/components/org/SendToTreasurer";
 import { StepsEs } from "@/components/org/StepsEs";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { letterEs, longDateEs, meaningEs } from "@/lib/explain-es";
-import { SAMPLE_EIN, slugFor } from "@/lib/format";
-import { getOrg } from "@/lib/org";
+import { isMadeUp, madeUp, madeUpSlug } from "@/content/sample";
+import { SAMPLE_EIN, slugFor, todayET } from "@/lib/format";
+import { asShown, getOrg, type Org } from "@/lib/org";
 import { masterFileUrl } from "@/lib/coverage";
 import { PRINT_ES, SEND_ES, SOURCES_ES, TIMELINE_ES, onEnglishPageEs, shareMessageEs, timelineEs } from "@/lib/es-labels";
 import { cancelledGroup, postcardAnswers, timeline } from "@/lib/explain";
@@ -24,6 +25,15 @@ function parseEin(raw: string): number | null {
   return Number(d);
 }
 
+/** The same lookup as the English page: the two made-up groups kept in a file are read from it, the rest from the database. */
+async function find(raw: string): Promise<Org | null> {
+  const sample = madeUp(raw, todayET());
+  if (sample) return asShown(sample);
+  const ein = parseEin(raw);
+  return ein ? getOrg(ein) : null;
+}
+const pageSlug = (ein: number) => madeUpSlug(ein) ?? slugFor(ein);
+
 // The same for every visitor and from monthly IRS data, so the Amplify edge keeps each page for an hour.
 export const revalidate = 3600;
 // No page is built ahead: each is rendered on its first visit, then served from the cache.
@@ -32,30 +42,29 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: PageProps<"/es/org/[ein]">): Promise<Metadata> {
-  const ein = parseEin((await params).ein);
-  const org = ein ? await getOrg(ein) : null;
+  const org = await find((await params).ein);
   if (!org) return { title: "Grupo no encontrado" };
-  const slug = slugFor(org.ein);
+  const slug = pageSlug(org.ein);
   return {
     title: `${org.display_name}, en español`,
     description: `La situación de ${org.display_name} ante el IRS: los años sin presentar, la fecha límite y los pasos, en español.`,
     alternates: { languages: { en: `/org/${slug}`, es: `/es/org/${slug}` } },
     // The same rule as the English page: groups with missing years stay out of search engines; the sample is indexed.
-    robots: ein === SAMPLE_EIN || ["clear", "new", "reinstated", "not_required"].includes(org.status) ? undefined : { index: false, follow: true },
+    robots: org.ein === SAMPLE_EIN || (!madeUpSlug(org.ein) && ["clear", "new", "reinstated", "not_required"].includes(org.status)) ? undefined : { index: false, follow: true },
   };
 }
 
 /** The group page in Spanish: the same card, the same dates and the same rule, in words written by code. */
 export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) {
-  const ein = parseEin((await params).ein);
-  if (!ein) notFound();
-  const org = await getOrg(ein);
+  const org = await find((await params).ein);
   if (!org) notFound();
 
-  const slug = slugFor(org.ein);
+  const slug = pageSlug(org.ein);
+  // A made-up group read from a file has no database row, so its page has no calendar file.
+  const fileOnly = madeUpSlug(org.ein) !== null;
   const site = (process.env.SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
   const english = `/org/${slug}`;
-  const icsHref = org.file_by ? `/feeds/org/${slug}.ics` : null;
+  const icsHref = org.file_by && !fileOnly ? `/feeds/org/${slug}.ics` : null;
   const letter = letterEs(org, `${site}/es/org/${slug}`);
   // Added parts of the page: the code on the printed sheet, which opens this Spanish page, the year strip, the
   // message for whoever files, and what the English page has that this page leaves to it.
@@ -64,16 +73,16 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
   const years = timelineEs(timeline(org), org);
   const cancelled = cancelledGroup(org);
   const onEnglish = onEnglishPageEs({
-    reminders: remindable(org),
+    reminders: remindable(org) && !fileOnly,
     answers: Boolean(postcardAnswers(org)),
-    secondOpinion: ["one", "two", "two_recent"].includes(org.status),
+    secondOpinion: ["one", "two", "two_recent"].includes(org.status) && !fileOnly,
   });
 
   return (
     <div lang="es">
-      <p className={`no-print ${ein === SAMPLE_EIN ? "band-canary" : "band-2"}`}>
+      <p className={`no-print ${isMadeUp(org.ein) ? "band-canary" : "band-2"}`}>
         <span className="wrap block py-3 t-small">
-          {ein === SAMPLE_EIN ? "Este es un grupo de ejemplo inventado, para ver una respuesta completa antes de buscar. " : null}
+          {isMadeUp(org.ein) ? "Este es un grupo de ejemplo inventado, para ver una respuesta completa antes de buscar. " : null}
           Versión en español: las mismas fechas y la misma respuesta que la página en inglés.
           <InfoButton id="es.page" />{" "}
           <Link href={english} hrefLang="en" lang="en">English version</Link>
@@ -157,7 +166,7 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
             </p>
             <h3 className="mt-8 font-black text-lg">{SOURCES_ES.checkHeading}</h3>
             <ul className="steps mt-3 measure">
-              {org.ein !== SAMPLE_EIN ? (
+              {!isMadeUp(org.ein) ? (
                 <li>
                   Busque el grupo en la{" "}
                   <a href={`https://apps.irs.gov/app/eos/details/?ein=${String(org.ein).padStart(9, "0")}`} rel="noopener" hrefLang="en">
@@ -168,11 +177,11 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
               ) : (
                 <li>Este grupo de ejemplo es inventado, así que la búsqueda del IRS no lo tiene. Cada página de un grupo real enlaza aquí a su registro del IRS.</li>
               )}
-              {org.ein !== SAMPLE_EIN && (org.filing_req === 1 || org.pf_filing_req === 1) ? (
+              {!isMadeUp(org.ein) && (org.filing_req === 1 || org.pf_filing_req === 1) ? (
                 <li>
                   <a href={`https://projects.propublica.org/nonprofits/organizations/${org.ein}`} rel="noopener" hrefLang="en">Nonprofit Explorer de ProPublica</a>{" "}
                   (en inglés) muestra las declaraciones del Formulario 990 que el IRS ha publicado de este grupo, un segundo lugar
-                  donde mirar. <Link href="/proof#second-source" hrefLang="en">Con qué frecuencia coincide con esta página</Link> (en inglés)
+                  donde mirar. <Link href="/proof/method#second-source" hrefLang="en">Con qué frecuencia coincide con esta página</Link> (en inglés)
                 </li>
               ) : null}
               {cancelled ? null : (

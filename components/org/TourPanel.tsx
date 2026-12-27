@@ -22,9 +22,9 @@ export function TourPanel() {
       </dl>
       <p className="font-black mt-6">Then try</p>
       <ul className="tour-next">
-        <li><a href="#second-opinion">The second opinion, where two AI models argue and code checks them</a></li>
+        <li><a href="#second-opinion">The second opinion, where AI argues both sides and code checks every point</a></li>
         <li><Link href="/bring-your-list">Checking a whole list at once</Link></li>
-        <li><Link href="/developers">A free API key and the live console</Link></li>
+        <li><a href="#tl-h">The year strip, which shows the form on record for each year</a></li>
       </ul>
     </section>
   );

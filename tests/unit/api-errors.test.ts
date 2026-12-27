@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({ query: vi.fn(async (_text: string, _values?: unknown[]): Promise<unknown[]> => []) }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ unstable_cache: (fn: unknown) => fn }));
-vi.mock("@/lib/db", () => ({ query: db.query, queryLong: db.query, pool: async () => ({}), shouldRetry: () => false, RETRY_WAITS_MS: [] }));
+vi.mock("@/lib/db", () => ({ query: db.query, queryLong: db.query, queryWith: db.query, isTimeout: () => false, pool: async () => ({}), shouldRetry: () => false, RETRY_WAITS_MS: [] }));
 
 import { apiError, apiJson, apiNotFound, authenticate, methodNotAllowed, rateLimitHeaders, WWW_AUTHENTICATE, type ApiCaller } from "@/lib/api";
 import { openapi } from "@/lib/openapi";

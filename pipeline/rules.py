@@ -153,9 +153,18 @@ def extension_possible(filing_req: str, pf_filing_req: str) -> bool:
 _ACRONYMS = {
     "PTA", "PTO", "PTSA", "PTC", "LL", "FFA", "USBC", "NAACP", "YMCA", "YWCA", "VFW", "AMVETS", "II", "III", "IV",
     "USA", "US", "GA", "NCNW", "FBLA", "HOSA", "DECA", "JROTC", "ROTC", "AARP", "4H", "4-H", "BPOE", "IBEW",
-    "LLC", "CPI", "AME", "CME", "HBCU", "STEM", "NFL", "NBA", "AAU", "YFL",
+    "LLC", "CPI", "AME", "CME", "HBCU", "STEM", "NFL", "NBA", "AAU", "YFL", "MLK",
 }
 _SMALL = {"of", "and", "the", "for", "in", "on", "at", "to", "a", "an", "by"}
+
+
+def _letter(w: str) -> bool:
+    """One letter standing alone ("S", "A.") or an ampersand: part of a spelled-out name such as "S A M E" or "A & A"."""
+    return bool(re.fullmatch(r"[A-Za-z]\.?|&", w))
+
+
+def _hyphen_part(p: str) -> str:
+    return p.upper() if re.sub(r"[^A-Za-z0-9&']", "", p).upper() in _ACRONYMS else p[:1].upper() + p[1:].lower()
 
 
 def nice_case(s: str) -> str:
@@ -164,14 +173,17 @@ def nice_case(s: str) -> str:
     out = []
     for i, w in enumerate(words):
         core = re.sub(r"[^A-Za-z0-9&\-']", "", w).upper()
+        beside_a_letter = (i > 0 and _letter(words[i - 1])) or (i + 1 < len(words) and _letter(words[i + 1]))
         if core in _ACRONYMS:
             out.append(w.upper())
+        elif re.fullmatch(r"[A-Za-z]\.?", w) and beside_a_letter:
+            out.append(w.upper())   # "S A M E GUAM POST" stays "S A M E", not "S a M E"
         elif i > 0 and core.lower() in _SMALL:
             out.append(w.lower())
         elif core in ("INC", "CORP", "CO", "LTD"):
             out.append(w.capitalize())
         else:
-            out.append("-".join(p[:1].upper() + p[1:].lower() for p in w.split("-")))
+            out.append("-".join(_hyphen_part(p) for p in w.split("-")))   # "PTA-GA" keeps both parts
     return " ".join(out)
 
 
@@ -181,10 +193,31 @@ def unit_name(sort_name: str) -> str:
     return s.strip()
 
 
+_STATE_NAMES = {
+    "ALABAMA", "ALASKA", "ARIZONA", "ARKANSAS", "CALIFORNIA", "COLORADO", "CONNECTICUT", "DELAWARE", "DISTRICT OF COLUMBIA",
+    "FLORIDA", "GEORGIA", "HAWAII", "IDAHO", "ILLINOIS", "INDIANA", "IOWA", "KANSAS", "KENTUCKY", "LOUISIANA", "MAINE",
+    "MARYLAND", "MASSACHUSETTS", "MICHIGAN", "MINNESOTA", "MISSISSIPPI", "MISSOURI", "MONTANA", "NEBRASKA", "NEVADA",
+    "NEW HAMPSHIRE", "NEW JERSEY", "NEW MEXICO", "NEW YORK", "NORTH CAROLINA", "NORTH DAKOTA", "OHIO", "OKLAHOMA", "OREGON",
+    "PENNSYLVANIA", "PUERTO RICO", "RHODE ISLAND", "SOUTH CAROLINA", "SOUTH DAKOTA", "TENNESSEE", "TEXAS", "UTAH", "VERMONT",
+    "VIRGINIA", "WASHINGTON", "WEST VIRGINIA", "WISCONSIN", "WYOMING",
+}
+_PLACE_WORDS = r"(?: (?:STATE|CHAPTER|SECTION|DIVISION|DISTRICT|REGION|AFFILIATE|ASSOCIATION|ASSN))*"
+
+
+def place_only(unit: str) -> bool:
+    """A unit name that is only a state, with or without words such as "Chapter": "CALIFORNIA", "MICHIGAN CHAPTER".
+    On its own it tells a reader nothing, so the parent's name has to lead."""
+    u = re.sub(r"\s+", " ", re.sub(r"[^A-Z ]", " ", unit.upper())).strip()
+    return any(re.fullmatch(re.escape(st) + _PLACE_WORDS, u) for st in _STATE_NAMES)
+
+
 def display_name(name: str, sort_name: str, umbrella: bool) -> str:
-    """Local units of a state or national group are listed under the parent's name; show the unit's own name."""
+    """Local units of a state or national group are listed under the parent's name; show the unit's own name.
+    When the unit's name is only a place ("CALIFORNIA" under SKILLS USA INC), lead with the parent's name."""
     if umbrella and sort_name.strip():
         u = unit_name(sort_name)
+        if u and place_only(u):
+            return f"{nice_case(name)}, {nice_case(u)}"
         if u and not re.fullmatch(r"[A-Z]+ [A-Z]\.? ?[A-Z]+( JR| SR)?( SOLE MBR)?", u):
             return nice_case(u)
     return nice_case(name)

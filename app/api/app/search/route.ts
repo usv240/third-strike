@@ -1,6 +1,8 @@
 import { after, NextResponse } from "next/server";
-import { countUse } from "@/lib/debate-store";
+import { countMine } from "@/lib/debate-store";
+import { isTimeout } from "@/lib/db";
 import { searchOrgs } from "@/lib/org";
+import { RESTING_HEADERS } from "@/lib/resting";
 import { visitorHash } from "@/lib/visitor";
 import { observed } from "@/lib/telemetry";
 
@@ -12,7 +14,7 @@ async function handleGET(req: Request) {
   try {
     const results = await searchOrgs(q, 10);
     // An anonymous count for the Status page, written after the answer is sent (answers served by the edge are not counted).
-    after(() => countUse(visitorHash(req), "search").catch(() => {}));
+    after(() => countMine(visitorHash(req), "search").catch(() => {}));
     return NextResponse.json(
       { results, ms: Math.round(performance.now() - t0) },
       // The same words give every visitor the same answer, and the IRS data changes monthly, so the Amplify edge keeps
@@ -21,10 +23,12 @@ async function handleGET(req: Request) {
     );
   } catch (e) {
     // A search so broad that Postgres stopped it at the time limit is the visitor's cue to add a word, not a fault of the site.
-    if ((e as { code?: string })?.code === "57014") {
+    if (isTimeout(e)) {
       return NextResponse.json({ results: [], error: "That search covers too many groups. Add a word, such as the school or the city." });
     }
-    return NextResponse.json({ results: [], error: "Search is resting for a moment. Please try again." }, { status: 503 });
+    // The cause goes to the log. Six searches were answered this way on December 23, 2026 and nothing said why.
+    console.error("search", (e as { code?: string })?.code ?? "", (e as Error)?.message);
+    return NextResponse.json({ results: [], error: "Search is resting for a moment. Please try again." }, { status: 503, headers: RESTING_HEADERS });
   }
 }
 

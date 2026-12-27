@@ -21,6 +21,7 @@ const REPO = "https://github.com/usv240/third-strike";
 
 const TOC = [
   { id: "one-sentence", label: "In one sentence" },
+  { id: "jobs", label: "Each service, one job" },
   { id: "picture", label: "The picture" },
   { id: "screens", label: "What it looks like" },
   { id: "services", label: "Each piece" },
@@ -52,7 +53,7 @@ const services = (n: Loaded) => [
     name: "Amazon Bedrock",
     does: `Runs "Could this be wrong?": two Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee, through the Converse API with a forced tool call so every answer arrives as checked JSON. Each model is the other's backup: if one is unavailable, the other answers the same request and faces the same checks. Each run costs ${PER_RUN} and is stored, so a repeat visit costs nothing. Claude Haiku also writes "A note for the next treasurer", four to six sentences from the same facts, each checked by the same code before it is shown.`,
     why: `Code checks every claim against the numbered IRS facts and has the last word. On ${EVAL.groups} past cases, ${(EVAL.claims - EVAL.claims_struck).toLocaleString()} of ${EVAL.claims.toLocaleString()} points passed the code checks.`,
-    see: [{ href: "/org/sample#second-opinion", label: "The second opinion" }, { href: "/org/sample#ho-h", label: "The handover note" }, { href: "/proof#debate-eval", label: "The test" }],
+    see: [{ href: "/org/sample#second-opinion", label: "The second opinion" }, { href: "/org/sample#ho-h", label: "The handover note" }, { href: "/proof/method#debate-eval", label: "The test" }],
   },
   {
     name: "Amazon Bedrock Guardrails",
@@ -98,6 +99,20 @@ const services = (n: Loaded) => [
   },
 ];
 
+// The short version: each service that is deployed today, next to the one job it does here. The longer "Each piece"
+// section below says why. A row goes in only when the piece is live.
+const jobs = (n: Loaded) => [
+  { name: "AWS Amplify Hosting", job: "Serves the Next.js site, as a preview copy for testing and a production copy for visitors." },
+  { name: "Amplify managed Postgres", job: `Holds ${n.groups} groups and the date rule. Row level security is on for every table, and the key a browser holds has no grant on any of them.` },
+  { name: "Amazon Bedrock", job: "Writes the second opinion and the note for the next treasurer. Code checks every sentence, and the AI never sets a date." },
+  { name: "Amazon Bedrock Guardrails", job: "Reads a visitor's note for a prompt attack before the AI referee sees it." },
+  { name: "Amplify secrets, variables and roles", job: "Give each copy its own secret, settings and IAM role, so no AWS key sits in the code or the browser." },
+  { name: "AWS Lambda with Amazon EventBridge Scheduler", job: "Checks the IRS for a newer file every Monday. This is the pattern the Amplify documentation gives for scheduled jobs." },
+  { name: "Amazon SNS", job: "Sends the reminder emails a treasurer asks for, once the owner of the address confirms." },
+  { name: "AWS KMS", job: "Signs a copy of a group's card and every IRS watch report, so either can be checked later." },
+  { name: "Amazon CloudWatch", job: "Supplies the speed, error and alarm figures shown on the Status page." },
+];
+
 export default async function StackPage() {
   const cov = await coverage().catch(() => null);
   const gone = await cancelledCounts().catch(() => null);
@@ -116,7 +131,29 @@ export default async function StackPage() {
       extra="the stack itself"
     >
       <ReadSection id="one-sentence" title="In one sentence">
-        <p className="t-lead">Third Strike reads each group&apos;s tax year and latest filed year from the IRS files, counts the yearly forms missing since, and dates the third by the IRS rule (the 15th day of the fifth month after the tax year ends, moved to the next business day); a Postgres trigger works that date out again on every write, so neither the AI nor a normal write from the site can change it.</p>
+        <p className="t-lead">Third Strike reads each group&apos;s tax year and latest filed year from the IRS files, counts the yearly forms missing since, and dates the third by the IRS rule (the 15th day of the fifth month after the tax year ends, moved to the next business day); a Postgres trigger works that date out again on every write and refuses a row that differs, and the key a browser holds has no grant on any table. The site connects as the database owner, so a new migration can change the rule, in public.</p>
+      </ReadSection>
+
+      <ReadSection id="jobs" title="Each service, one job" wide>
+        <div className="table-scroll" data-ui="">
+          <table className="table stack-table">
+            <thead>
+              <tr><th scope="col">Service</th><th scope="col">Its one job here</th></tr>
+            </thead>
+            <tbody>
+              {jobs(n).map((j) => (
+                <tr key={j.name}>
+                  <td data-label="Service"><strong>{j.name}</strong></td>
+                  <td data-label="Its job">{j.job}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="measure t-small muted">
+          The count of groups is read from Postgres when this page is built, at most an hour ago. <Link href="/status">Status</Link> shows
+          the same services measured live.
+        </p>
       </ReadSection>
 
       <ReadSection id="picture" title="The picture" wide>
@@ -126,7 +163,7 @@ export default async function StackPage() {
       <ReadSection id="screens" title="What it looks like" wide>
         <div className="shots">
           <figure className="shot shot-wide" data-ui data-reveal>
-            <Image src="/shots/search.jpg" alt="The search page with results for a misspelled group name" width={2976} height={1582} sizes="(min-width: 1100px) 900px, 100vw" />
+            <Image src="/shots/search.jpg" alt="The search box with the made-up sample group found from a misspelled name" width={2560} height={1180} sizes="(min-width: 1100px) 900px, 100vw" />
             <figcaption>Search forgives spelling: Postgres full-text and trigram search over {n.groups} groups {n.places}.</figcaption>
           </figure>
           <figure className="shot" data-ui data-reveal>
@@ -166,6 +203,7 @@ export default async function StackPage() {
           <li>Row level security is on for every table, with no grants to the browser roles.</li>
           <li>
             A Postgres trigger holds every stored second-opinion verdict to the measured rule, for every caller including the site itself.
+            The site connects as the database owner, so the limit is that a new migration can change the rule, in public.
             In a test on {ROLES.local.groups} groups, {ROLES.local.server.guard_on.wrong_stored} of {ROLES.local.server.guard_on.wrong_tried} wrong answers were
             stored with the guard on and {ROLES.local.server.guard_off.wrong_stored} with it off. <Link href="/change-the-answer">Try to change an answer yourself</Link>.
           </li>

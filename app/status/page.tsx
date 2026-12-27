@@ -8,10 +8,12 @@ import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
 import { longDate, longDateTime } from "@/lib/format";
 import { latestLiveRun } from "@/lib/ci";
+import { agreement, runBacktest } from "@/lib/backtest";
+import { lastGate, type GateResult } from "@/lib/gate-result";
 import { latestWatch, type NationalRebuild, type Watch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
 import { diffLine, releaseDiff, reviewGates, type ReleaseSummary } from "@/lib/release-diff";
-import { LIVE_SITE, PREVIEW_SITE, ownSummary, summaryOf } from "@/lib/release-summary";
+import { LIVE_SITE, PREVIEW_SITE, ownSummary, summaryOrLast } from "@/lib/release-summary";
 import { coverage, coverageLine } from "@/lib/coverage";
 import { latestAwsWatch } from "@/lib/irs-watch-aws";
 import { guardNow, type GuardNow } from "@/lib/tamper";
@@ -107,6 +109,32 @@ function Row({ label, info, value, note }: { label: string; info?: InfoId; value
 
 type Follow = { as_of: string; finished_at: string | null; groups: number; kept: number; removed: number; added: number; notes: number; failed: number };
 
+/**
+ * The promotion gate. The counts are this build's own date rule run over the test sample as the page loads, so they
+ * are true of the build being read. The last gate run comes from the file the gate writes; until a release has been
+ * through the gate there is no file, and the row says so.
+ */
+function GateRow({ last }: { last: GateResult | null }) {
+  const b = runBacktest();
+  const rule = `This build's date rule flags ${b.flagged} of the ${b.sample} groups in a sample of the November 16, 2025 test, and the IRS cancelled ${b.cancelled} of them (${agreement(b)}%).`;
+  const held = last?.checks.filter((c) => c.ok).length ?? 0;
+  return (
+    <Row
+      label="Promotion gate"
+      value={last ? (last.promoted ? "Passed and promoted" : last.passed ? "Passed" : "Held back") : "Built, first run to come"}
+      note={last ? (
+        <>
+          Last run {longDateTime(last.at)}: {held} of {last.checks.length} checks held at the new build&rsquo;s own address{last.promoted ? ", and it was promoted" : last.passed ? "" : ", so visitors kept the build they had"}. {rule}
+        </>
+      ) : (
+        <>
+          A new build is asked five things at its own address and is promoted only when all five hold. No release has been through the gate yet. {rule}
+        </>
+      )}
+    />
+  );
+}
+
 async function lastFollow(): Promise<Follow | null> {
   try {
     const rows = await query<Follow>(
@@ -143,8 +171,11 @@ function nationalLine(files: NonNullable<Watch["national_files"]>, loadedAsOf: s
  * A new build is loaded into the preview site first. This row compares what preview holds with what the live site
  * holds: one checksum over every row when they agree, the difference in plain counts when a build is waiting.
  */
-function NextRelease({ next, live, onPreview }: { next: ReleaseSummary | null; live: ReleaseSummary | null; onPreview: boolean }) {
-  const how = "Each new build is loaded into the preview site first and compared here before it goes live. ";
+function NextRelease({ next, live, onPreview, readAt }: { next: ReleaseSummary | null; live: ReleaseSummary | null; onPreview: boolean; readAt?: string | null }) {
+  // When the other site is still waking up, the comparison uses what it held at this site's last reading, and says so.
+  const how =
+    "Each new build is loaded into the preview site first and compared here before it goes live. " +
+    (readAt ? `${onPreview ? "The live site" : "The preview site"} did not answer just now, so its side is the last reading, from ${longDateTime(readAt)}. ` : "");
   const link = onPreview ? <a href={`${LIVE_SITE}/status`}>The live site&apos;s status</a> : <a href={`${PREVIEW_SITE}/status`}>The preview site</a>;
   if (!next || !live) {
     return <Row label="Next release" info="status.next-release" value="Loaded into preview first" note={<>{how}The comparison shows here once both sites have answered. {link}</>} />;
@@ -193,17 +224,18 @@ function NextRelease({ next, live, onPreview }: { next: ReleaseSummary | null; l
  * row arrives in the page when it is ready and the rest of the page does not wait for it.
  */
 async function NextReleaseRow({ onPreview }: { onPreview: boolean }) {
-  const [mine, theirs] = await Promise.all([ownSummary().catch(() => null), summaryOf(onPreview ? LIVE_SITE : PREVIEW_SITE)]);
+  const [mine, other] = await Promise.all([ownSummary().catch(() => null), summaryOrLast(onPreview ? LIVE_SITE : PREVIEW_SITE).catch(() => null)]);
+  const theirs = other?.summary ?? null;
   // The build that is waiting is always preview's; the one visitors see is always the live site's.
-  return <NextRelease next={onPreview ? mine : theirs} live={onPreview ? theirs : mine} onPreview={onPreview} />;
+  return <NextRelease next={onPreview ? mine : theirs} live={onPreview ? theirs : mine} onPreview={onPreview} readAt={other?.readAt} />;
 }
 
 export default async function StatusPage() {
   const host = (await headers()).get("host") ?? "";
   const onPreview = host.startsWith("preview-");
-  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms] = await Promise.all([
+  const [rel, counts, l, g, gh, ci, follow, cov, aws, hl, amp, alarms, gate] = await Promise.all([
     latestRelease().catch(() => null), statusCounts().catch(() => null), live(), guardNow().catch((): GuardNow | null => null), latestWatch(), latestLiveRun(), lastFollow(), coverage().catch(() => null), latestAwsWatch(),
-    health(), amplifyDay(), alarmStates(),
+    health(), amplifyDay(), alarmStates(), lastGate(),
   ]);
   // The weekly watch runs on AWS (EventBridge Scheduler and Lambda) and signs its report; the GitHub workflow is the
   // second runner, and the only one that also loads the rebuild into a clean Postgres for the SQL check.
@@ -380,11 +412,15 @@ export default async function StatusPage() {
                 value={ci.logs ? (ci.logs.ok ? ci.logs.text.replace(/ tries.*$/, " agreed") : "Flagged on the latest run") : "Matched from the next run"}
                 note={ci.logs?.text ?? "Two tries on Try to change the answer, each read three ways: the reply, its CloudWatch line, and the database's own row."}
               />
+              <GateRow last={gate} />
             </dl>
           ) : (
-            <p className="measure">
-              The latest run is on <a href="https://github.com/usv240/third-strike/actions/workflows/live.yml">GitHub Actions</a>.
-            </p>
+            <>
+              <p className="measure">
+                The latest run is on <a href="https://github.com/usv240/third-strike/actions/workflows/live.yml">GitHub Actions</a>.
+              </p>
+              <dl data-ui><GateRow last={gate} /></dl>
+            </>
           )}
         </section>
 
@@ -434,13 +470,33 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
               value={pctOf(h.fast30, h.total30)}
               note={`Target ${Math.round(SLO.fastShare * 100)}%. Timed on the server, from the request arriving to the reply leaving.`}
             />
+            <Row
+              label="The last 7 days"
+              value={pctOf(h.total7 - h.errors7, h.total7) || "No requests yet"}
+              note={
+                h.total7
+                  ? `${h.errors7.toLocaleString()} server ${h.errors7 === 1 ? "error" : "errors"} in ${h.total7.toLocaleString()} API requests, and ${pctOf(h.fast7, h.total7)} answered in under ${ms(SLO.fastMs)}. ` +
+                    (h.lastErrorOn
+                      ? `The last server error was on ${longDate(h.lastErrorOn)}; ${h.sinceLastError.toLocaleString()} ${h.sinceLastError === 1 ? "request has" : "requests have"} been answered since. `
+                      : "No server error in the 30 days. ") +
+                    "The targets above stay on the full 30 days."
+                  : undefined
+              }
+            />
             <Row label="Requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included. The load test below and the small speed reports browsers send are left out.` : undefined} />
           </dl>
           <p className="t-small mt-4 measure">
             On December 23, 2026 our AI reviewer, set up as a strict contest judge, found three inputs that returned a server error, 23 requests in all: a district
             lookup for five Georgia ZIP codes, a search with no letters in it and a key request with a malformed header. Each
             now gets a plain answer and has a test. Two more came on December 24: a district lookup that ran past its time limit
-            beside our tests, and the first reading of the release summary. Both causes are fixed, and all 25 stay in the count.
+            beside our tests, and the first reading of the release summary.
+          </p>
+          <p className="t-small mt-3 measure">
+            The runtime log gives one cause for all 17 district errors: counting the school groups in a set of ZIP codes ran
+            past the 2.5 second limit. That count now reads an index built for it; on a laptop copy of the production tables
+            it went from 512 ms to 2 ms. The release summary and the other slow counts are now worked out once for each IRS
+            file and shared by every copy of the server code, and a request that finds both database connections busy waits
+            once more before it gives up. All 25 errors stay in the count until they are 30 days old.
           </p>
           <div className="table-scroll mt-6">
             <table className="table tnum">
@@ -539,6 +595,13 @@ function AmplifyBlock({ d }: { d: AmplifyDay }) {
         <Row label="Turned away by the firewall" value={d.firewallBlocked.toLocaleString()} note="AWS managed rules: known attacks, bad bots and requests with no User-Agent." />
         <Row label="Slowest hour" value={d.slowestHourP99 === null ? "No data yet" : ms(d.slowestHourP99)} note="The 99th percentile time to first byte in the slowest hour." />
         <Row label="Most database connections" value={d.maxConnections === null ? "No data yet" : `${d.maxConnections} of 150`} note="The highest count in any five minutes. An alarm goes off at 120." />
+        {d.backendRequests !== null && d.backend4xx !== null ? (
+          <Row
+            label="Turned away by the Data API"
+            value={`${d.backend4xx.toLocaleString()} of ${d.backendRequests.toLocaleString()} requests`}
+            note={<>Amplify&apos;s own count (Backend4xxErrors) of requests the database&apos;s public Data API answered with a refusal. The site&apos;s pages never use that door; the public key try on <Link href="/change-the-answer">Try to change the answer</Link> does, and is refused there.</>}
+          />
+        ) : null}
       </dl>
     </>
   );

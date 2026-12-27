@@ -9,6 +9,16 @@ import { STATE_NAME } from "./states";
 
 export type Confidence = "exact" | "high" | "medium" | "low" | "none";
 
+/**
+ * How close a spelling the trigram search accepts (pg_trgm.similarity_threshold). The search runs at CLOSE_FIRST, and
+ * only when that finds nothing runs again at CLOSE_THEN, the Postgres default. Measured on December 25, 2026 with
+ * scripts/other-names-eval.ts on 600 Georgia parent group and booster names, each with two letters swapped: the right
+ * group came first for 594 at 0.3 alone, 549 at 0.45 alone, and 588 with the two passes, where 41 names needed the
+ * second pass. The first pass reads about a third of the rows the second does, so most searches finish sooner.
+ */
+export const CLOSE_FIRST = 0.45;
+export const CLOSE_THEN = 0.3;
+
 // No name in the IRS files carries an apostrophe: St. Mary's is ST MARYS and O'Brien is OBRIEN. A typed one is dropped,
 // so the word stays whole instead of breaking into "mary" and "s".
 export const noApostrophe = (s: string) => s.replace(/['`\u2018\u2019\u201b\u02bc\u00b4]/g, "");

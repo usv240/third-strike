@@ -8,7 +8,9 @@ const WHEN: Record<string, string> = { opens: "the day the form opens", d30: "30
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric", year: "numeric" });
 
 /** "Email me before the date": Amazon SNS holds the address, EventBridge Scheduler sends each reminder. */
-export function EmailReminder({ ein }: { ein: string }) {
+/** `sub`: shown as a part of "Take it with you", under that heading, in place of a section of its own. */
+export function EmailReminder({ ein, sub = false }: { ein: string; sub?: boolean }) {
+  const H = sub ? "h3" : "h2";
   const [email, setEmail] = useState("");
   useEarlyText("remind-email", setEmail);
   const [busy, setBusy] = useState(false);
@@ -32,11 +34,11 @@ export function EmailReminder({ ein }: { ein: string }) {
   }
 
   return (
-    <section aria-labelledby="remind-h" className="remind mt-16 no-print">
-      <h2 id="remind-h" className="text-2xl font-black tracking-tight">
+    <section aria-labelledby="remind-h" className={`remind no-print ${sub ? "mt-8" : "mt-16"}`}>
+      <H id="remind-h" className={sub ? "font-black text-lg" : "text-2xl font-black tracking-tight"}>
         Email me before the date
         <InfoButton id="remind.email" />
-      </h2>
+      </H>
       {done ? (
         <div role="status" className="mt-3">
           <p className="font-medium">Almost there: open the email from Third Strike and choose Confirm subscription.</p>

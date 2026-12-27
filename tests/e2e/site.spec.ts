@@ -1,4 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+/** A group page keeps four things in view and the rest behind one control. This opens the rest. */
+async function openMore(page: Page) {
+  const more = page.getByRole("button", { name: /^More about this record/ });
+  await page.waitForLoadState("networkidle");
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+}
 
 test("search finds a group from a misspelled name and opens its card", async ({ page }) => {
   await page.goto("/check");
@@ -169,8 +177,8 @@ test("the developer console calls the live API", async ({ page }) => {
 });
 
 test("every main page loads with one h1 and no page-level sideways scroll", async ({ page }) => {
-  test.setTimeout(120_000); // thirteen pages, some read live data
-  for (const path of ["/", "/learn", "/proof", "/stack", "/developers", "/bring-your-list", "/for-districts", "/about", "/status", "/change-the-answer", "/tour", "/check", "/es"]) {
+  test.setTimeout(120_000); // seventeen pages, some read live data
+  for (const path of ["/", "/learn", "/proof", "/proof/method", "/org/sample", "/org/sample-good", "/org/sample-cancelled", "/stack", "/developers", "/bring-your-list", "/for-districts", "/about", "/status", "/change-the-answer", "/tour", "/check", "/es"]) {
     await page.goto(path);
     await expect(page.locator("h1"), path).toHaveCount(1);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -187,8 +195,8 @@ test("the phone menu opens, changes the theme, and closes on a new page", async 
   await expect(sheet).toBeVisible();
   await sheet.getByRole("button", { name: /Change theme/ }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await sheet.getByRole("link", { name: "Learn" }).click();
-  await expect(page).toHaveURL(/\/learn$/);
+  await sheet.getByRole("link", { name: "Proof", exact: true }).click();
+  await expect(page).toHaveURL(/\/proof$/);
   await expect(sheet).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
@@ -287,7 +295,12 @@ test("a group with a date to file by offers email reminders, and the API checks 
 
 test("a district gathers its school groups from ZIP codes and checks each one", async ({ page }) => {
   await page.goto("/for-districts");
-  await expect(page.getByRole("heading", { level: 1, name: "For school districts" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "For districts and councils" })).toBeVisible();
+  // A parent body is told what the page does for the new group exemption terms, and what it does not.
+  const parent = page.locator('section[aria-labelledby="parent-h"]');
+  await expect(parent).toContainText("It helps with the filing check only");
+  await expect(parent).toContainText("It does not meet the rule for you.");
+  await expect(parent.getByRole("link", { name: "IRS Revenue Procedure 2026-8 (PDF)" })).toHaveAttribute("href", "https://www.irs.gov/pub/irs-drop/rp-26-08.pdf");
   await page.getByRole("button", { name: "Try a set of DeKalb County ZIP codes" }).click();
   await expect(page.locator(".district-count")).toContainText("in 11 ZIP codes", { timeout: 15000 });
   await expect(page.getByText(/read clearly as school groups and start ticked/)).toBeVisible();
@@ -352,10 +365,80 @@ test("Report a wrong date opens the corrections form with that kind chosen", asy
 test("the home page leads with the result of the test", async ({ page }) => {
   await page.goto("/");
   const proof = page.locator(".hero-proof");
-  await expect(proof).toContainText("1,926");
+  await expect(proof).toContainText("75%");
   await expect(proof).toContainText("of the 2,570 Georgia groups");
-  await expect(proof).toContainText("1,919 of them with the exact day");
-  await expect(proof).toHaveAttribute("href", "/proof#figures");
+  await expect(proof).toContainText("The usual three-year count finds 42%.");
+  await expect(proof).not.toContainText("exact day");
+  await expect(proof).toHaveAttribute("href", "/proof");
+});
+
+test("the home page offers three made-up groups to open, and each opens with its answer", async ({ page }) => {
+  await page.goto("/");
+  const tries = page.locator(".hero-try");
+  await expect(tries).toContainText("made-up sample group");
+  for (const [name, href, words] of [
+    ["On track", "/org/sample-good", "0 of 3 missing"],
+    ["Two years behind", "/org/sample", "2 years missing"],
+    ["Already cancelled", "/org/sample-cancelled", "Status cancelled"],
+  ]) {
+    await expect(tries.getByRole("link", { name, exact: true }), name).toHaveAttribute("href", href);
+    // The answer is in the page the server sends, before any script runs.
+    const html = await (await page.request.get(href)).text();
+    expect(html, href).toContain(words);
+    expect(html, href).toMatch(/made-up/);
+  }
+});
+
+test("the home page says what to check in two minutes, and no video link shows until there is a video", async ({ page }) => {
+  await page.goto("/");
+  const band = page.locator('section[aria-labelledby="check-h"]');
+  await expect(band.getByRole("heading", { name: "Check it in two minutes" })).toBeVisible();
+  // Four numbered steps, each with the made-up sample group already filled in. No real group is named.
+  const steps = band.locator("ol.check-list > li");
+  await expect(steps).toHaveCount(4);
+  for (const href of ["/check/results?q=Maple%20Ridge%20Band%20Boosters", "/org/sample", "/proof", "/change-the-answer?try=invent#try-invent"]) {
+    await expect(band.locator(`a[href="${href}"]`), href).toHaveCount(1);
+  }
+  await expect(band).toContainText("75% (1,926 of 2,570)");
+  await expect(steps.first()).toContainText('Maple Ridge Band Boosters Inc in Maple Ridge, GA at the top of the list, tagged "2 years missing"');
+  // The last step is the one to try to break, with the database's own words under it.
+  await expect(steps.last()).toContainText("code 23514");
+  await expect(steps.last().locator("code")).toHaveText('verdict guard: the measured rule gives "file_now" for group 1234567, so "all_clear" was kept out');
+  await expect(page.getByRole("link", { name: /Watch the .*video/ })).toHaveCount(0);
+});
+
+test("each step of the two-minute check lands on its screen with the sample group filled in", async ({ page }) => {
+  // Step 1: the search, already run for the sample group.
+  await page.goto("/check/results?q=Maple%20Ridge%20Band%20Boosters");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Maple Ridge Band Boosters");
+  // The sample group is the first row, whatever real groups with close names follow it on a full database.
+  const row = page.locator("ul.result-links > li").first();
+  await expect(row.getByRole("link")).toHaveText("Maple Ridge Band Boosters Inc");
+  await expect(row.getByRole("link")).toHaveAttribute("href", "/org/sample");
+  await expect(row).toContainText("Maple Ridge, GA");
+  await expect(row).toContainText("2 years missing");
+  // Step 4: the try that stores a made-up answer, open with its last logged result. Nothing is sent to open it.
+  let sent = 0;
+  page.on("request", (r) => { if (r.method() === "POST" && r.url().includes("/api/app/tamper")) sent += 1; });
+  await page.goto("/change-the-answer?try=invent#try-invent");
+  const tried = page.locator("#try-invent");
+  await expect(tried.getByRole("heading", { name: "Invent a third answer: all clear" })).toBeVisible();
+  await expect(tried).toBeInViewport();
+  // A database that has never seen this try has nothing to open; the step then starts from the button.
+  if (await tried.locator(".try-result").count()) {
+    await expect(tried.locator(".stamp.held")).toHaveText("Held");
+    await expect(tried).toContainText("Held by: The database rule.");
+    await expect(tried).toContainText("code 23514, check_violation");
+    await expect(tried).toContainText("From the log");
+    await expect(tried).toContainText("Press Try again to run it live.");
+    await expect(tried).toContainText(/Recorded on [A-Z][a-z]+ \d{1,2}, \d{4}\./);
+    await expect(tried).not.toContainText("live tries are used up");
+  }
+  // The other tries stay closed, and a try that calls the AI never opens from a link.
+  await expect(page.locator(".try-result")).toHaveCount(await tried.locator(".try-result").count());
+  expect(sent, "opening the page runs nothing").toBe(0);
+  await page.goto("/change-the-answer?try=ask_ai");
+  await expect(page.locator(".try-result")).toHaveCount(0);
 });
 
 test("groups outside Georgia are loaded: school groups, youth leagues and groups close to their date", async ({ page }) => {
@@ -378,6 +461,7 @@ test("a signed copy of a card is checked in the browser against the KMS public k
   const key = await (await page.request.get("/api/v1/signing-key")).json();
   expect(key.curve).toBe("P-256");
   await page.goto("/org/sample");
+  await openMore(page);
   await page.getByRole("button", { name: "Get a signed copy" }).click();
   await page.getByRole("link", { name: "Open the signed copy" }).click();
   await expect(page).toHaveURL(/\/verify\/[0-9a-f]{64}$/);
@@ -577,12 +661,54 @@ test("a typed apostrophe finds the same groups as the IRS spelling", async ({ pa
 test("the proof page opens with its result", async ({ page, isMobile }) => {
   await page.goto("/proof");
   const lead = page.locator("#figures .figure-lead");
-  await expect(lead).toContainText("1,926");
-  await expect(lead).toContainText("of 2,570");
-  await expect(lead).toContainText("1,919 of them with the exact day");
+  await expect(lead).toContainText("75%");
+  await expect(lead).toContainText("1,926 of 2,570");
+  await expect(lead).toContainText("The usual three-year count finds 42% (1,080 of 2,570).");
   const box = await lead.boundingBox();
   expect(box!.y, "the result starts on the first screen").toBeLessThan(page.viewportSize()!.height);
   if (isMobile) await expect(page.locator(".read-jump nav")).toBeHidden();
+  // Each share has its count and its test beside it, and the exact-day count is not a headline.
+  const figures = page.locator("#figures");
+  await expect(figures).toContainText("November 2024 test");
+  await expect(figures).toContainText("1,928 of 3,042");
+  await expect(figures).toContainText("135 days");
+  await expect(figures).not.toContainText("exact day");
+  await expect(page.locator("#try")).toContainText("System limitations cause some inaccurate revocation dates.");
+  // Every measured figure has its sample, its date and its command, and the two readings under target are in the list.
+  const measured = page.locator("#measured");
+  await expect(measured.locator("ul.measured > li")).toHaveCount(12);
+  await expect(measured).toContainText("python -I pipeline/analysis/backtest_ab.py <data>");
+  await expect(measured).toContainText("0 of 600");
+  await expect(measured).toContainText("node scripts/roles-check.mjs --local");
+  await expect(measured.locator("li.miss")).toHaveCount(2);
+  await expect(measured.locator("li.miss").first()).toContainText("99.45% against a target of 99.5%");
+  await expect(measured.locator("li.miss").first()).toContainText("25 server errors in 4,519 requests");
+  await expect(measured.locator('li.miss a[href="/status"]')).toHaveCount(2);
+  await page.getByRole("link", { name: "Read the method and limits" }).click();
+  await expect(page).toHaveURL(/\/proof\/method$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method and limits");
+  await expect(page.locator("#limits")).toContainText("System limitations cause some inaccurate revocation dates.");
+  await expect(page.locator("#found-and-fixed a")).toHaveAttribute("href", /docs\/found-and-fixed\.md$/);
+});
+
+test("the top row has four links, and the rest are in the footer", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the row of links is for wide screens");
+  await page.goto("/about");
+  const row = page.locator(".site-header .nav-links.desk > a");
+  await expect(row).toHaveText(["Check a group", "For districts and councils", "Proof", "How it is built", "Español"]);
+  const footer = page.locator(".site-footer");
+  for (const name of ["Learn", "Developers", "Try to change the answer", "Method and limits"]) await expect(footer.getByRole("link", { name, exact: true }), name).toHaveCount(1);
+  await expect(footer).toContainText("Made for the Amplify Your Ideas competition.");
+  await expect(page.locator("#new")).toContainText("990.tax");
+});
+
+test("the stack page lists each service next to its one job", async ({ page }) => {
+  await page.goto("/stack");
+  const rows = page.locator("#jobs tbody tr");
+  await expect(rows).toHaveCount(9);
+  await expect(rows.first()).toContainText("AWS Amplify Hosting");
+  await expect(page.locator("#jobs")).toContainText(/Holds [\d,]+ groups and the date rule/);
+  await expect(page.locator("main")).not.toContainText(/canary|gradual rollout|automatic rollback|Amplify Storage/i);
 });
 
 test("an i button always sits on the line of the words it explains", async ({ page }) => {
@@ -622,6 +748,7 @@ test("the steps and the ready answers on a group page name the same tax year", a
     const steps = await page.locator('section[aria-labelledby="todo-h"]').innerText();
     const answers = page.locator('section[aria-labelledby="pc-h"]');
     if (!(await answers.count())) continue;
+    await openMore(page);
     const year = (await answers.innerText()).match(/Tax year\s+(\d{4})/)?.[1];
     expect(year, path).toBeTruthy();
     expect(steps, path).toContain(`tax year ${year}`);

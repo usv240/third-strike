@@ -1,0 +1,492 @@
+{
+  "ran_on": "2026-12-25",
+  "file": "irs-2026-12-17/data-download-epostcard.txt",
+  "pairs_in_file": 3706,
+  "pairs_in_database": 14,
+  "pairs_tested": 14,
+  "what": "Type a group's other name from the e-Postcard file; the EIN on the same line is the right answer.",
+  "runs": [
+    {
+      "method": "trigram similarity alone",
+      "given": "name",
+      "threshold": 0.3,
+      "seconds": 4,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 8,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 6,
+        "none": 0
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name",
+      "threshold": "0.3",
+      "seconds": 3,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 8,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 6,
+        "none": 0
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name",
+      "threshold": "0.4",
+      "seconds": 2,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 8,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 5,
+        "none": 1
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name",
+      "threshold": "0.45",
+      "seconds": 2,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 9,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 5,
+        "none": 1
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name",
+      "threshold": "0.5",
+      "seconds": 1,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 6,
+      "shownRight": 8,
+      "answered": 7,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 1,
+        "low": 6,
+        "none": 1
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name",
+      "threshold": "0.45>0.3",
+      "seconds": 3,
+      "spelling_searches": 9,
+      "second_passes": 1,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 9,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 6,
+        "none": 0
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name",
+      "threshold": "0.5>0.3",
+      "seconds": 4,
+      "spelling_searches": 9,
+      "second_passes": 1,
+      "pairs": 14,
+      "firstRight": 6,
+      "shownRight": 8,
+      "answered": 7,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 1,
+        "low": 7,
+        "none": 0
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name, city and state",
+      "threshold": "0.3",
+      "seconds": 3,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 8,
+      "shownRight": 9,
+      "answered": 9,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 3,
+        "low": 5,
+        "none": 0
+      },
+      "right_group_hidden": {
+        "called_a_match": 2,
+        "high": 0,
+        "held_back": 12
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name, city and state",
+      "threshold": "0.4",
+      "seconds": 3,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 8,
+      "shownRight": 8,
+      "answered": 9,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 3,
+        "low": 4,
+        "none": 1
+      },
+      "right_group_hidden": {
+        "called_a_match": 2,
+        "high": 0,
+        "held_back": 12
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name, city and state",
+      "threshold": "0.45",
+      "seconds": 2,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 8,
+      "shownRight": 8,
+      "answered": 9,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 7,
+      "byConfidence": {
+        "exact": 0,
+        "high": 7,
+        "medium": 2,
+        "low": 4,
+        "none": 1
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name, city and state",
+      "threshold": "0.5",
+      "seconds": 2,
+      "spelling_searches": 9,
+      "second_passes": 0,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 7,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 5,
+        "none": 1
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name, city and state",
+      "threshold": "0.45>0.3",
+      "seconds": 3,
+      "spelling_searches": 9,
+      "second_passes": 1,
+      "pairs": 14,
+      "firstRight": 8,
+      "shownRight": 9,
+      "answered": 9,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 7,
+      "byConfidence": {
+        "exact": 0,
+        "high": 7,
+        "medium": 2,
+        "low": 5,
+        "none": 0
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "site steps: every word, then words or close spelling, then the confidence rules",
+      "given": "name, city and state",
+      "threshold": "0.5>0.3",
+      "seconds": 2,
+      "spelling_searches": 9,
+      "second_passes": 1,
+      "pairs": 14,
+      "firstRight": 7,
+      "shownRight": 8,
+      "answered": 8,
+      "answeredWrong": 1,
+      "highWrong": 0,
+      "high": 6,
+      "byConfidence": {
+        "exact": 0,
+        "high": 6,
+        "medium": 2,
+        "low": 6,
+        "none": 0
+      },
+      "right_group_hidden": {
+        "called_a_match": 1,
+        "high": 0,
+        "held_back": 13
+      }
+    },
+    {
+      "method": "shown name with two letters swapped in its longest word",
+      "names_tested": 600,
+      "given": "name",
+      "threshold": "0.3",
+      "seconds": 6,
+      "spelling_searches": 600,
+      "second_passes": 0,
+      "pairs": 600,
+      "firstRight": 594,
+      "shownRight": 597,
+      "answered": 0,
+      "answeredWrong": 0,
+      "highWrong": 0,
+      "high": 0,
+      "byConfidence": {
+        "exact": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 600,
+        "none": 0
+      }
+    },
+    {
+      "method": "shown name with two letters swapped in its longest word",
+      "names_tested": 600,
+      "given": "name",
+      "threshold": "0.4",
+      "seconds": 5,
+      "spelling_searches": 600,
+      "second_passes": 0,
+      "pairs": 600,
+      "firstRight": 573,
+      "shownRight": 576,
+      "answered": 0,
+      "answeredWrong": 0,
+      "highWrong": 0,
+      "high": 0,
+      "byConfidence": {
+        "exact": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 591,
+        "none": 9
+      }
+    },
+    {
+      "method": "shown name with two letters swapped in its longest word",
+      "names_tested": 600,
+      "given": "name",
+      "threshold": "0.45",
+      "seconds": 3,
+      "spelling_searches": 600,
+      "second_passes": 0,
+      "pairs": 600,
+      "firstRight": 549,
+      "shownRight": 552,
+      "answered": 0,
+      "answeredWrong": 0,
+      "highWrong": 0,
+      "high": 0,
+      "byConfidence": {
+        "exact": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 559,
+        "none": 41
+      }
+    },
+    {
+      "method": "shown name with two letters swapped in its longest word",
+      "names_tested": 600,
+      "given": "name",
+      "threshold": "0.5",
+      "seconds": 5,
+      "spelling_searches": 600,
+      "second_passes": 0,
+      "pairs": 600,
+      "firstRight": 525,
+      "shownRight": 528,
+      "answered": 0,
+      "answeredWrong": 0,
+      "highWrong": 0,
+      "high": 0,
+      "byConfidence": {
+        "exact": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 536,
+        "none": 64
+      }
+    },
+    {
+      "method": "shown name with two letters swapped in its longest word",
+      "names_tested": 600,
+      "given": "name",
+      "threshold": "0.45>0.3",
+      "seconds": 5,
+      "spelling_searches": 600,
+      "second_passes": 41,
+      "pairs": 600,
+      "firstRight": 588,
+      "shownRight": 591,
+      "answered": 0,
+      "answeredWrong": 0,
+      "highWrong": 0,
+      "high": 0,
+      "byConfidence": {
+        "exact": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 600,
+        "none": 0
+      }
+    },
+    {
+      "method": "shown name with two letters swapped in its longest word",
+      "names_tested": 600,
+      "given": "name",
+      "threshold": "0.5>0.3",
+      "seconds": 6,
+      "spelling_searches": 600,
+      "second_passes": 64,
+      "pairs": 600,
+      "firstRight": 586,
+      "shownRight": 589,
+      "answered": 0,
+      "answeredWrong": 0,
+      "highWrong": 0,
+      "high": 0,
+      "byConfidence": {
+        "exact": 0,
+        "high": 0,
+        "medium": 0,
+        "low": 600,
+        "none": 0
+      }
+    }
+  ]
+}

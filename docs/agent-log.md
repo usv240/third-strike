@@ -366,6 +366,8 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - `scripts/roles-check.mjs` now lists the new table and two functions it had left out: 23 tables and 16 functions, 108
   of 108 visitor requests held on the local stack and on production. With the guards on, 0 of 600 wrong answers and 0 of
   600 wrong dates were stored; with each switched off in a rolled-back transaction, 400 of 600 and 600 of 600 were.
+  (Note added December 25, 2026: the count stays 23 on the live site. It becomes 24, with `public.release_fact`, once
+  migration `20261225103000_release_facts.sql` is applied, and it is applied nowhere yet.)
 - /stack now reads its group counts from the loaded data, as the home page and the API do, and /proof gained "Found and
   fixed". The README gained "Check it in two minutes", "What it covers, and what comes next" and four guides with
   screenshots taken from the live site ([`guides/`](guides/README.md)).

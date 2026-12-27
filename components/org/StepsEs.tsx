@@ -4,7 +4,8 @@ import { REAPPLY_FEE } from "@/content/fees";
 import { businessDayOnOrAfter } from "@/lib/date-rule";
 import { cancelledGroup, extensionAhead, lastDayPassed, missedFormNow, opensAhead, passedForm, reapply, recordKind, taxYearOfDue, type OrgLike } from "@/lib/explain";
 import { checkFirstStepEs, longDateEs, opensSentenceEs } from "@/lib/explain-es";
-import { SAMPLE_EIN, todayET } from "@/lib/format";
+import { isMadeUp } from "@/content/sample";
+import { todayET } from "@/lib/format";
 
 // The IRS page in Spanish where one exists (checked December 2026); the e-Postcard and Form 990 pages are in English.
 const EPOSTCARD = "https://www.irs.gov/charities-non-profits/annual-electronic-filing-requirement-for-small-exempt-organizations-form-990-n-e-postcard";
@@ -21,7 +22,7 @@ export function StepsEs({ org, english }: { org: OrgLike & { ein: number }; engl
   const r = reapply(org);
   const search = (
     <>
-      <a href={org.ein === SAMPLE_EIN ? TEOS : `${TEOS}details/?ein=${String(org.ein).padStart(9, "0")}`} rel="noopener" hrefLang="en">
+      <a href={isMadeUp(org.ein) ? TEOS : `${TEOS}details/?ein=${String(org.ein).padStart(9, "0")}`} rel="noopener" hrefLang="en">
         búsqueda de organizaciones exentas del IRS
       </a>{" "}
       (Tax Exempt Organization Search, en inglés)

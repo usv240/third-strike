@@ -4,6 +4,7 @@ import { NO_STATE } from "./coverage";
 import { query } from "./db";
 import { SAMPLE_EIN } from "./format";
 import { VISIBLE } from "./org";
+import { kept } from "./release-fact";
 
 export type Release = {
   id: number; bmf_date: string; epostcard_date: string; revocation_date: string; efile_date: string | null;
@@ -39,7 +40,7 @@ const COUNTED = "public.org";
 /** Counts for one loaded state (Georgia by default, the state loaded in full and the one /proof and the README use). */
 export function statusCounts(state = "GA"): Promise<StatusCounts> {
   return unstable_cache(
-    async () => {
+    () => kept(`status-counts:${state}`, async () => {
       // The made-up sample group (EIN 00-1234567) is left out, so public counts match /proof and the README.
       // NO_STATE ("XX") is the load table's code for groups whose IRS record gives no state: their rows hold no state.
       const rows = await query<{ status: string; n: string }>(
@@ -58,7 +59,7 @@ export function statusCounts(state = "GA"): Promise<StatusCounts> {
         total += n;
       }
       return { total, by_status, by_visible };
-    },
+    }),
     ["status-counts-no-sample", state],
     { tags: ["release"] },
   )();
@@ -70,13 +71,13 @@ export function statusCounts(state = "GA"): Promise<StatusCounts> {
  */
 export function twoMissingEverywhere(): Promise<number> {
   return unstable_cache(
-    async () => {
+    () => kept("two-missing-everywhere", async () => {
       const rows = await query<{ n: string }>(
         `select count(*)::text as n from public.org g where g.ein <> $1 and g.status in ('two', 'two_recent')`,
         [SAMPLE_EIN],
       );
       return Number(rows[0]?.n ?? 0);
-    },
+    }),
     ["two-missing-everywhere"],
     { tags: ["release"] },
   )();
@@ -88,7 +89,7 @@ export type CancelledCounts = { total: number; backdating_open: number; posted_s
 /** For one code from /api/v1/coverage, or for every state when no code is given. */
 export function cancelledCounts(state?: string): Promise<CancelledCounts> {
   return unstable_cache(
-    async () => {
+    () => kept(`cancelled-counts:${state ?? "all"}`, async () => {
       const rows = await query<{ total: number; open: number; since: string | null }>(
         `select count(c.ein)::int as total,
                 count(c.ein) filter (where c.window_end >= (now() at time zone 'America/New_York')::date)::int as open,
@@ -99,7 +100,7 @@ export function cancelledCounts(state?: string): Promise<CancelledCounts> {
       );
       const r = rows[0];
       return { total: Number(r?.total ?? 0), backdating_open: Number(r?.open ?? 0), posted_since: r?.since ?? null };
-    },
+    }, { maxAgeSeconds: 3600 }),
     ["cancelled-counts", state ?? "all"],
     // The open count moves by the day, so it is read again each hour.
     { tags: ["release"], revalidate: 3600 },

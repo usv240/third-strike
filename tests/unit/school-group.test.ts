@@ -84,7 +84,7 @@ describe("kind labels for groups the IRS codes as parent groups (judge audit 15)
   });
 });
 
-describe("kind labels for parent and teacher groups written out in full (outside audit, December 24)", () => {
+describe("kind labels for parent and teacher groups written out in full (AI judge review, December 24)", () => {
   it("reads a Parent Teacher Organization as a PTO", () => {
     expect(schoolKind("Museum School Parent Teacher Organization", null, "Decatur")).toBe("PTO");
     expect(schoolKind("Museum School Parent Teacher Organization", "B94", "Decatur")).toBe("PTO");
@@ -122,7 +122,7 @@ describe("kind labels for parent and teacher groups written out in full (outside
   });
 });
 
-describe("a district's rows from one or more sources, with a safety cap (outside audit, December 24)", () => {
+describe("a district's rows from one or more sources, with a safety cap (AI judge review, December 24)", () => {
   const row = (zip: string, name: string) => ({ zip, name, ein: "000000000" });
   const zipRows = (zip: string, n: number) => Array.from({ length: n }, (_, i) => row(zip, `Group ${String(i).padStart(4, "0")}`));
 

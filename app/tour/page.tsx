@@ -5,7 +5,7 @@ import { InfoButton } from "@/components/info/InfoButton";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { SearchBox } from "@/components/search/SearchBox";
 import { SAMPLE_ORG } from "@/content/sample";
-import { STATS, fmt, pct } from "@/content/stats";
+import { STATS, fmt, headline, pct } from "@/content/stats";
 import { factsHash } from "@/lib/ai/debate";
 import { getStoredDebate } from "@/lib/debate-store";
 import { timeline, verdictWords } from "@/lib/explain";
@@ -44,7 +44,8 @@ export default async function TourPage() {
     lastRecorded("move_date").catch(() => null),
   ]);
   const cells = timeline(org);
-  const [b24] = STATS.backtest;
+  const [, b25] = STATS.backtest;
+  const h = headline();
   const S = STATS.schoolGroups;
 
   return (
@@ -124,7 +125,7 @@ export default async function TourPage() {
             <p className="mt-3">{debate.referee.summary}</p>
             <p className="t-small muted mt-3 tnum">
               The stored second opinion for this group: {debate.claims.length} points, {debate.claims.filter((c) => c.struck).length} crossed out
-              by the checks, prompt {debate.prompt_version}.
+              by the checks.
             </p>
           </div>
         ) : (
@@ -138,7 +139,8 @@ export default async function TourPage() {
       <ReadSection id="held" title="The answer is held">
         <p>
           The verdict and the card&rsquo;s dates are each held by a rule inside Postgres. A write that differs from the rule is
-          turned away, for every caller, the site&rsquo;s own server included.
+          turned away, for every caller, the site&rsquo;s own server included. A new migration in the public repository is the
+          one way to change the rule itself.
         </p>
         <dl className="guard-list" data-ui>
           {overwrite ? (
@@ -179,9 +181,12 @@ export default async function TourPage() {
       <ReadSection id="proof" title="How we know it works">
         <p>
           We ran the rule on the Georgia IRS file of November 25, 2024 and checked what happened within the year. It had{" "}
-          <strong className="tnum">{fmt(b24.caught)} of {fmt(b24.revoked)}</strong> cancelled groups ({pct(b24.caught, b24.revoked)}%) on its
-          list first, <strong className="tnum">{fmt(STATS.baselines[0].site.exact)}</strong> of them with the exact day. A second year gave the
-          same picture.
+          <strong className="tnum">{h.found.pct}% ({fmt(h.found.n)} of {fmt(h.found.of)})</strong> of the groups later cancelled on its
+          list first. The usual three-year count finds <span className="tnum">{h.usual.pct}% ({fmt(h.usual.n)} of {fmt(h.usual.of)})</span>.
+          A second year gave {pct(b25.caught, b25.revoked)}%.
+        </p>
+        <p>
+          The IRS says of its own list of cancelled groups: &quot;System limitations cause some inaccurate revocation dates.&quot;
         </p>
         <p>
           Today {fmt(S.school.behind)} of Georgia&rsquo;s {fmt(S.school.mustFile)} school parent groups and booster clubs have a yearly

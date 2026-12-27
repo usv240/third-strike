@@ -12,6 +12,14 @@ export type Health = {
   total30: number;
   errors30: number;
   fast30: number;
+  /** The same three counts for the last 7 days, shown beside the 30 day figures the targets are held against. */
+  total7: number;
+  errors7: number;
+  fast7: number;
+  /** The day of the most recent server error in the 30 days, or null when there was none. */
+  lastErrorOn: string | null;
+  /** API requests answered since that error. */
+  sinceLastError: number;
   routes: RouteHealth[];
   vitals: Vital[];
   lastHour: number;
@@ -20,11 +28,17 @@ export type Health = {
 export async function health(): Promise<Health | null> {
   try {
     const [[t], routes, vitals] = await Promise.all([
-      query<{ since: string | null; total: number; errors: number; fast: number; hour: number }>(
+      query<{ since: string | null; total: number; errors: number; fast: number; hour: number; total7: number; errors7: number; fast7: number; last_error: string | null; since_error: number }>(
         `select min(created_at)::text as since, count(*)::int as total,
                 count(*) filter (where status >= 500)::int as errors,
                 count(*) filter (where ms < $1)::int as fast,
-                count(*) filter (where created_at > now() - interval '1 hour')::int as hour
+                count(*) filter (where created_at > now() - interval '1 hour')::int as hour,
+                count(*) filter (where created_at > now() - interval '7 days')::int as total7,
+                count(*) filter (where status >= 500 and created_at > now() - interval '7 days')::int as errors7,
+                count(*) filter (where ms < $1 and created_at > now() - interval '7 days')::int as fast7,
+                (max(created_at) filter (where status >= 500) at time zone 'America/New_York')::date::text as last_error,
+                count(*) filter (where created_at > (select max(e.created_at) from public.request_metric e
+                                                      where e.status >= 500 and e.created_at > now() - interval '30 days'))::int as since_error
            from public.request_metric where created_at > now() - interval '30 days' and route <> '/api/app/vitals'`,
         [SLO.fastMs],
       ),
@@ -46,7 +60,11 @@ export async function health(): Promise<Health | null> {
           group by name, device order by name, device`,
       ),
     ]);
-    return { since: t.since, total30: t.total, errors30: t.errors, fast30: t.fast, routes, vitals, lastHour: t.hour };
+    return {
+      since: t.since, total30: t.total, errors30: t.errors, fast30: t.fast,
+      total7: t.total7, errors7: t.errors7, fast7: t.fast7, lastErrorOn: t.last_error, sinceLastError: t.since_error,
+      routes, vitals, lastHour: t.hour,
+    };
   } catch {
     return null;
   }
