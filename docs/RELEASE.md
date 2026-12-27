@@ -10,6 +10,15 @@ The IRS posts new files about once a month. A release here is one rebuild of eve
 | 4. Compare | The live site reads preview's summary and shows the difference on /status under "Next release": groups added, cancelled groups, the change per label, the states whose counts change, and four checks. | `/api/app/release-summary` on both sites, and `npx tsx scripts/release-review.ts` on a laptop. | A plain sentence on /status that anyone can read while the build waits. |
 | 5. Promote | After the owner reads the difference, the same SQL parts are loaded into production and the cache is refreshed. | `aws amplifygen3 backend seed --env production`, then a deploy. | Preview and live show the same row checksum again. |
 
+## Groups already on the site
+
+Outside Georgia the site holds the groups close to their date, and every school group and youth league. Two things follow when a new file comes in, and the rebuild handles both. It reads the groups the site holds ([`scripts/loaded-groups.sql`](../scripts/loaded-groups.sql)) with `--loaded`.
+
+- **A group that filed keeps its page and gets its new answer.** Without this step it would no longer be close to its date, no SQL part would carry it, and its page would go on saying "2 years missing".
+- **A form that first shows up after the group's last day is not called "All good".** The IRS files carry the year a form is for and leave out the day it was sent, and a late form does not stop the cancellation. The group keeps the answer it had, which asks the treasurer when the form went in, until the IRS list settles it or a year has gone by.
+
+Both are held by tests in [`pipeline/tests/test_national.py`](../pipeline/tests/test_national.py).
+
 ## The summary and its checksum
 
 `GET /api/app/release-summary` answers with what one site has loaded:

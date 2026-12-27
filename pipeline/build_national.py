@@ -12,6 +12,10 @@ indexes) would not fit the Basic plan's 1 GB per branch, so for every other stat
   - every other group with two missing years, past its third due date, or with a record to check, and
   - every reinstated group on a new count of three years.
 
+A group already on the site stays on it (--loaded, from scripts/loaded-groups.sql). Without that, a group that files
+its form would drop out of the "two missing years" set, no part would carry its row, and its page would keep the old answer.
+A loaded group that has left every master file goes into left.sql, which takes its old row out before the cancelled parts run.
+
 It also writes, for every state and Georgia too, the groups the IRS has cancelled that have left the master file:
 each group on the IRS list of cancelled groups with no reinstatement date, posted in the three years before the IRS
 file date, whose EIN is in none of the four regional master files (cancelled-<n>.sql, for public.cancelled_group).
@@ -33,7 +37,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import rules  # noqa: E402
-from build_seed import CONFLICT, INSERT, pdate, q  # noqa: E402
+from build_seed import CONFLICT, INSERT, hold_period, pdate, q, read_loaded  # noqa: E402
 
 # The same test as SCHOOL_NAME in lib/district.ts, so the district page finds every school group loaded here.
 SCHOOL = re.compile(r"\bPTA\b|\bPTO\b|\bPTSA\b|PARENT.TEACHER|BOOSTER|BAND PARENTS|ATHLETIC (ASSOCIATION|CLUB)|SCHOOL FOUNDATION"
@@ -56,6 +60,8 @@ CANCELLED_CONFLICT = ("\non conflict (ein) do update set name = excluded.name, d
 KEEP = ("NAME", "SORT_NAME", "CITY", "STATE", "ZIP", "GROUP", "SUBSECTION", "RULING", "FILING_REQ_CD", "PF_FILING_REQ_CD",
         "ACCT_PD", "TAX_PERIOD", "NTEE_CD")
 SEP = "\x1f"
+# The made-up sample group, which no IRS file lists.
+SAMPLE_EINS = {1234567}
 
 
 def unpack(packed: str) -> dict:
@@ -85,10 +91,15 @@ def main() -> None:
     ap.add_argument("--out", required=True, help="folder for national-<n>.sql")
     ap.add_argument("--max-mb", type=float, default=12)
     ap.add_argument("--counts-json", default=None)
+    ap.add_argument("--loaded", default=None, help="the groups the site holds, from scripts/loaded-groups.sql, so each gets its new answer")
+    ap.add_argument("--epostcard-date", default=None, help="posting date of the e-Postcard file; defaults to --as-of (see hold_period)")
     ap.add_argument("--georgia", default=None, help="eo_ga.csv, to check that the regional files carry the same Georgia rows")
     a = ap.parse_args()
     as_of = dt.date.fromisoformat(a.as_of)
     today = dt.date.fromisoformat(a.today) if a.today else dt.date.today()
+
+    list_date = dt.date.fromisoformat(a.epostcard_date) if a.epostcard_date else as_of
+    loaded = read_loaded(a.loaded)
 
     bmf: dict[str, str] = {}
     ga_regional = set()
@@ -161,8 +172,14 @@ def main() -> None:
     reasons = collections.Counter()
     statuses = collections.Counter()
     all_states = collections.Counter()
+    held = 0
     for e, packed in bmf.items():
         r = unpack(packed)
+        was = loaded.get(int(e))
+        if hold_period(was, max(filter(None, [rules.valid_period(r["TAX_PERIOD"]), rules.valid_period(ep.get(e, ""))]), default=None),
+                       as_of, list_date):
+            r["TAX_PERIOD"], held = str(was[0] or ""), held + 1
+            ep.pop(e, None)
         st = r["STATE"].strip() or "XX"
         all_states[st] += 1
         s = rules.classify(
@@ -170,7 +187,7 @@ def main() -> None:
             ruling=r["RULING"], acct_pd=r["ACCT_PD"], revocations=rev.get(e, []), as_of=as_of, today=today,
             epostcard_period=ep.get(e, ""),
         )
-        why = reason(r, s.status, s.rule)
+        why = reason(r, s.status, s.rule) or ("kept" if int(e) in loaded else None)
         if not why:
             continue
         umbrella = r["GROUP"] not in ("", "0000") and name_count[r["NAME"] + SEP + r["GROUP"]] >= 20
@@ -243,6 +260,17 @@ def main() -> None:
     if out:
         out.close()
 
+    # Groups the site holds that no master file lists any more. The made-up sample group is the site's own.
+    left = sorted(set(loaded) - {int(e) for e in bmf} - {int(e) for e in ga_regional} - SAMPLE_EINS)
+    left_path = os.path.join(a.out, "left.sql")
+    if os.path.exists(left_path):
+        os.remove(left_path)
+    if left:
+        with open(left_path, "w", encoding="utf-8", newline="\n") as lf:
+            lf.write(f"-- Groups on the site that have left the IRS master files dated {as_of}. Run before the cancelled parts.\n")
+            for i in range(0, len(left), 1000):
+                lf.write("delete from public.org where ein in (" + ", ".join(map(str, left[i:i + 1000])) + ");\n")
+
     # The cancelled groups, Georgia's in a file of its own (the local stack loads that one), then the other states.
     for old in os.listdir(a.out):
         if old.startswith("cancelled-") and old.endswith(".sql"):
@@ -295,7 +323,7 @@ def main() -> None:
 
     summary = {
         "as_of": str(as_of), "groups": sum(reasons.values()), "states": len(by_state), "by_reason": dict(reasons),
-        "by_status": dict(statuses), "outside_georgia_in_irs_files": sum(all_states.values()), "georgia_check": check,
+        "by_status": dict(statuses), "outside_georgia_in_irs_files": sum(all_states.values()), "georgia_check": check, "left_the_files": len(left), "held_after_last_day": held,
         "parts": [{"file": os.path.basename(p), "bytes": os.path.getsize(p)} for p in files],
         "cancelled": {"groups": len(rows_c), "since": str(since), "georgia": c_states.get("GA", 0), "states": len(c_states),
                       "parts": [{"file": os.path.basename(p), "bytes": os.path.getsize(p)} for p in c_files]},

@@ -52,6 +52,33 @@ def q(v) -> str:
     return "'" + str(v).replace("'", "''") + "'"
 
 
+def read_loaded(path: str | None) -> dict[int, tuple[int | None, int, dt.date | None]]:
+    """The groups the site holds: ein|latest_period|missing|cancel_on, one per line (scripts/loaded-groups.sql writes it)."""
+    out = {}
+    if path:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                p = (line.strip() + "|||").split("|")
+                if p[0]:
+                    out[int(p[0])] = (int(p[1]) if p[1] else None, int(p[2] or 0), dt.date.fromisoformat(p[3]) if p[3] else None)
+    return out
+
+
+def hold_period(loaded, new_period: int | None, as_of: dt.date, list_date: dt.date) -> bool:
+    """True when a form first shows in the IRS files after the group's last day.
+
+    The files carry the year a form is for and leave out the day it was sent. A form that shows up only after the third
+    due date may have been late, and a late form does not stop the cancellation. The group keeps the answer it had, which
+    asks the treasurer when the form went in, until the IRS list settles it or a year has gone by.
+    """
+    if not loaded or new_period is None:
+        return False
+    period, missing, cancel_on = loaded
+    if missing < 2 or not cancel_on or new_period <= (period or 0):
+        return False
+    return rules.business_day_on_or_after(cancel_on) < list_date and (as_of - cancel_on).days <= rules.STALE_DAYS
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", required=True)
@@ -62,6 +89,7 @@ def main() -> None:
     ap.add_argument("--epostcard-date", default=None)
     ap.add_argument("--revocation-date", default=None)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--loaded", default=None, help="the groups the site holds, from scripts/loaded-groups.sql (see hold_period)")
     ap.add_argument("--full", action="store_true")
     ap.add_argument("--counts-json", default=None, help="also write row counts by status, the sample left out, for pipeline/irs_watch.py")
     a = ap.parse_args()
@@ -97,6 +125,15 @@ def main() -> None:
                     per = f"{int(end[2]):04d}{int(end[0]):02d}"
                     if per > ep.get(p[0].strip(), ""):
                         ep[p[0].strip()] = per
+
+    held = 0
+    for e, was in read_loaded(a.loaded).items():
+        k = f"{e:09d}"
+        r = bmf.get(k)
+        new = max(filter(None, [rules.valid_period(r["TAX_PERIOD"]), rules.valid_period(ep.get(k, ""))]), default=None) if r else None
+        if hold_period(was, new, as_of, file_dates["epostcard_date"]):
+            r["TAX_PERIOD"], held = str(was[0] or ""), held + 1
+            ep.pop(k, None)
 
     name_count = collections.Counter((r["NAME"], r["GROUP"]) for r in bmf.values())
     pta_group = collections.Counter(r["GROUP"] for r in bmf.values() if " PTA" in " " + r["NAME"] and r["GROUP"] not in ("", "0000")).most_common(1)[0][0]
@@ -172,7 +209,7 @@ def main() -> None:
             out.write("insert into public.state_load (state, scope, groups, in_irs_file, as_of) values "
                       f"('GA', 'full', {n}, {n}, {q(as_of)}) on conflict (state) do update set scope = excluded.scope, "
                       "groups = excluded.groups, in_irs_file = excluded.in_irs_file, as_of = excluded.as_of, loaded_at = now();\n")
-    print(f"wrote {a.out}: {len(rows)} groups; {dict(counts)}; PTA group {pta_group}")
+    print(f"wrote {a.out}: {len(rows)} groups; {dict(counts)}; PTA group {pta_group}; {held} held")
 
 
 INSERT = ("insert into public.org (ein, name, sort_name, display_name, city, state, zip5, group_exemption, subsection, ntee, "

@@ -410,3 +410,18 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - Two migrations ran on preview first: the school group indexes and `public.release_fact`.
 - Checks on preview: 592 unit tests, 41 pipeline tests, 18 API contract tests, types and lint clean.
   Browser tests: 171 passed, 12 skipped by design, and one search passed its 5 second limit; that test then passed 10 of 10 times.
+
+## December 27: the e-Postcard list of December 24
+
+- The IRS posted a new e-Postcard list on December 24. The five master files and the cancellation list were downloaded again and
+  are byte for byte the ones already loaded, so the only new input is the list (SHA-256 of the zip
+  `56eb8c153e19c0b7dc6f1d3e15b754ec080910f20823facfd05da808c42c1595`).
+- The comparison before the load found two gaps in the release steps; both are in [`found-and-fixed.md`](found-and-fixed.md) and in
+  [`RELEASE.md`](RELEASE.md). 385 groups outside Georgia that filed would have kept their old answer, and 27 groups whose form first
+  showed after their last day would have read "All good".
+- The load: 1,138 groups with a newer form on record, no group added or taken out, and 1,743 names rewritten by the current name
+  rules. "2 years missing" went from 67,407 groups to 67,037, and "All good" rose by 741.
+- Preview first. A second export of every preview row matched the build on all 290,922 rows, 172 browser tests passed there (12
+  skipped by design), 18 API contract tests, and the four release checks. Then production, after the owner's yes: 290,922 of
+  290,922 rows agree with the SQL rule, and both sites show the checksum `3ce3f569a22c93c1`.
+- Checks: 592 unit tests, 44 pipeline tests, types and lint clean.

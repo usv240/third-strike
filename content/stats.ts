@@ -52,13 +52,13 @@ export const STATS = {
     ePostcardN: 34, baseline: { filed: 7, n: 49 }, signal: 9, newBaseline: { filed: 35, n: 81 },
   },
   // twoMissing: every loaded group with two years missing, counted by pipeline/build_seed.py and
-  // pipeline/build_national.py from the IRS files of December 8, 2026 (2,972 in Georgia and 64,435 elsewhere). The home
+  // pipeline/build_national.py from the IRS files of December 8 and the e-Postcard list of December 24, 2026 (2,958 in Georgia and 64,079 elsewhere). The home
   // page reads the live count and falls back to this one.
-  national: { twoMissing: 67407 },
-  // What is loaded, read from the production database on December 24, 2026 (IRS files of December 8). Pages read the
+  national: { twoMissing: 67037 },
+  // What is loaded, read from the production database on December 27, 2026 (IRS files of December 8, e-Postcard list of December 24). Pages read the
   // live counts and fall back to these. rowsAgree counts the made-up sample group too: every stored row whose years
   // missing and dates equal what the SQL copy of the rule gives (public.org_date_fault).
-  loaded: { groups: 290921, states: 59, elsewhere: 227606, cancelled: 158380, rowsAgree: 290922, agreedOn: "2026-12-24" },
+  loaded: { groups: 290921, states: 59, elsewhere: 227606, cancelled: 158380, rowsAgree: 290922, agreedOn: "2026-12-27" },
   // reach_title1.py: parent groups matched to a school by name. The measure is a stand-in: whether the school serves
   // free meals to every student under the Community Eligibility Provision (NCES has no Title I field).
   schools: { ptaShare: 50.6, ptaAll: 32.9 },
@@ -68,7 +68,7 @@ export const STATS = {
     { file: "November 2024", cancelled: 83, found: 54, usual: 37 },
     { file: "November 2025", cancelled: 45, found: 38, usual: 21 },
   ],
-  // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, counted again on December 24 after approval
+  // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, e-Postcard list of December 24, counted again on December 27; approval
   // months before 1990 were read and cancelled groups got their own table). `unclear` is the groups whose card reads "Check the IRS record". School parent groups and booster
   // clubs by name (PTA, PTO, PTSA, Parent Teacher, Booster), against every Georgia group that must file.
   // Filled in by hand as each batch goes out: { notes, sheets, on: "YYYY-MM-DD" }. Null until the first batch.
@@ -78,11 +78,11 @@ export const STATS = {
   firstPerson: null as null | { who: string; said: string; on: string },
   schoolGroups: {
     asOf: "2026-12-08",
-    school: { mustFile: 2193, one: 443, two: 115, cancelled: 26, unclear: 29, behind: 613 },
-    all: { mustFile: 51744, one: 8596, two: 2972, cancelled: 206, unclear: 592, behind: 12366 },
+    school: { mustFile: 2193, one: 438, two: 115, cancelled: 26, unclear: 29, behind: 608 },
+    all: { mustFile: 51744, one: 8510, two: 2958, cancelled: 206, unclear: 589, behind: 12263 },
     // public.cancelled_group, Georgia, same name test: cancelled in the last three years and gone from the master
     // file; `open` is those still inside the 15 months for the simpler backdating request on `countedOn`.
-    gone: { school: 203, open: 83, countedOn: "2026-12-24" },
+    gone: { school: 203, open: 83, countedOn: "2026-12-27" },
   },
   // reach_income.py, Census ACS 2019-2023 median household income by ZIP.
   income: { lowestFifthShare: 21.9 },

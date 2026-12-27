@@ -25,7 +25,7 @@ describe("the headline figures", () => {
     expect(h.right.n).toBe(a.revokedA + a.revokedB);
   });
   it("keep the counts the pages quote beside them", () => {
-    expect(STATS.national.twoMissing).toBe(67407);
+    expect(STATS.national.twoMissing).toBe(67037);
     expect(STATS.baselines[0].usual.gapDays).toBe(135);
     expect(STATS.pilot.jan.n + STATS.pilot.feb.n).toBe(47);
   });
@@ -90,7 +90,7 @@ describe("the copy of the pages", () => {
     [/hackathon/i, "the word is competition"],
     [/outside audit/i, "an AI agent reviewed the site; no outside body did"],
     [/99\.8\s?%/, "the exact-day share is close to true by construction and is not a headline"],
-    [/48,736/, "the count of groups with two years missing is 67,407"],
+    [/48,736/, "the count of groups with two years missing is 67,037"],
     [/\b(40\.8|28\.8)\s?%/, "the school shares are 50.6% and 32.9%, a stand-in measure"],
     [/neither the (code|AI) nor/i, "a new migration can change the rule, in public"],
     [/high-poverty/i, "free meals for all is a stand-in for need, not a poverty rate"],

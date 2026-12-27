@@ -16,8 +16,8 @@ Third Strike is an independent project. It is not from the IRS, and the IRS make
 |---|---|---|
 | Groups that have filed before | A group with at least one yearly form on record | Counts the yearly forms missing since the last one filed, and dates the third |
 | Groups that have never filed | A group with no yearly form on record | Counts from the month the IRS approved the group |
-| Reinstated groups (joined December 23, 2026) | A group the IRS cancelled and then reinstated | The three years start again with the tax year of the reinstatement ([Rev. Proc. 2014-11](https://www.irs.gov/pub/irs-drop/rp-14-11.pdf), section 9.01). 17,459 cards count this way. A form on file for that year or later puts the group back on the usual rule. |
-| "Check the IRS record" (joined December 23 and 24, 2026) | A group still on the IRS list more than a year after its third date (26,478 cards), or one where the cancellation list and the master file disagree (1,254 cards) | The card gives four steps to confirm, in place of a date |
+| Reinstated groups (joined December 23, 2026) | A group the IRS cancelled and then reinstated | The three years start again with the tax year of the reinstatement ([Rev. Proc. 2014-11](https://www.irs.gov/pub/irs-drop/rp-14-11.pdf), section 9.01). 17,398 cards count this way. A form on file for that year or later puts the group back on the usual rule. |
+| "Check the IRS record" (joined December 23 and 24, 2026) | A group still on the IRS list more than a year after its third date (26,441 cards), or one where the cancellation list and the master file disagree (1,251 cards) | The card gives four steps to confirm, in place of a date |
 
 Each group gets one answer: file, or check one thing first. Before the next form opens (the day after the tax year ends), the card says the day it opens instead of "now". The rules live in Python ([`pipeline/rules.py`](../pipeline/rules.py)) and in SQL (the [migrations](../migrations/)).
 
@@ -66,9 +66,9 @@ These are small counts, so the two years differ. Of the 29 missed in the first t
 
 ## Who it reaches today
 
-- **Groups two years behind.** 67,407 groups that must file have two years missing, by the IRS files of December 8, 2026: 2,972 in Georgia and 64,435 in other states and territories. The home page reads the live count.
-- **Georgia school groups.** 2,193 Georgia school parent groups and booster clubs file a yearly form. 613 of them (28%) have a form missing or are past the third date: 443 with one year missing, 115 with two, 26 past the third date, and 29 whose IRS record needs a look. Printed by [`scripts/school-count.mjs`](../scripts/school-count.mjs), IRS file of December 8, 2026.
-- **Cancelled Georgia school groups.** A further 203 were cancelled in the last three years and have left the IRS list. Each has a page with the steps back. 83 of them were still inside the 15 months for the simpler backdating request on December 24, 2026.
+- **Groups two years behind.** 67,037 groups that must file have two years missing, by the IRS files of December 8, 2026 and the e-Postcard list of December 24: 2,958 in Georgia and 64,079 in other states and territories. The home page reads the live count.
+- **Georgia school groups.** 2,193 Georgia school parent groups and booster clubs file a yearly form. 608 of them (28%) have a form missing or are past the third date: 438 with one year missing, 115 with two, 26 past the third date, and 29 whose IRS record needs a look. Printed by [`scripts/school-count.mjs`](../scripts/school-count.mjs), IRS file of December 8, 2026 and e-Postcard list of December 24.
+- **Cancelled Georgia school groups.** A further 203 were cancelled in the last three years and have left the IRS list. Each has a page with the steps back. 83 of them were still inside the 15 months for the simpler backdating request on December 27, 2026.
 - **A stand-in for need.** Among parent groups two years behind, 50.6% serve schools that give free meals to every student, against 32.9% of all parent groups. This uses the Community Eligibility Provision as a stand-in for a poverty count. It is a rough signal, not a measure of income. Printed by [`reach_title1.py`](../pipeline/analysis/reach_title1.py).
 
 **No one has used it yet.** No treasurer has used Third Strike on a real group, and no outreach note has gone out. The figures above are back-tests and counts from public files. They are not results for people.
@@ -110,7 +110,7 @@ The browser's key has no grant on any of the 24 tables, and row level security i
 
 **The honest limit.** The site connects as the database owner. So the guard is a rule that connection is held to on every write. It is not a wall the owner cannot move. The rule can change in one way: a new migration file in this public repository, where anyone can read the change and its date.
 
-**The SQL copy agrees with the Python copy.** On all 63,316 rows of the Georgia test copy (63,315 Georgia groups and the made-up sample). On all 290,922 rows of the live database with every state loaded (December 24, 2026). On the 15th of every month from 2019 to 2033 for the business-day step ([test](../tests/unit/date-rule.test.ts)). A one-time run on all 5,479 days in that span also agreed (see the [agent log](agent-log.md)).
+**The SQL copy agrees with the Python copy.** On all 63,316 rows of the Georgia test copy (63,315 Georgia groups and the made-up sample). On all 290,922 rows of the live database with every state loaded (December 24, 2026, and again on December 27 after the newer e-Postcard list went in). On the 15th of every month from 2019 to 2033 for the business-day step ([test](../tests/unit/date-rule.test.ts)). A one-time run on all 5,479 days in that span also agreed (see the [agent log](agent-log.md)).
 
 **Each guard measured by switching it off.** Run on a test copy, inside transactions that are rolled back. Script: [`scripts/roles-check.mjs`](../scripts/roles-check.mjs). Full output: [`roles-check.md`](roles-check.md). To run it: `node scripts/roles-check.mjs --local` with the local stack up.
 

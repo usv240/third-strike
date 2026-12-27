@@ -4,6 +4,14 @@ What our reviews and our own tests found on the live site, what changed, and the
 
 An audit here means a strict review of the production site by an AI reviewer we set up as a contest judge. It opens real cards, compares them with the IRS files and writes down every defect.
 
+## December 27, 2026: loading a newer e-Postcard list
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| Outside Georgia the site holds groups that are close to their date. A group that filed its form would have dropped out of the rebuild, and its page would have gone on saying "2 years missing". 385 groups were in that place on the December 24 list. Caught before the load. | The rebuild reads the groups the site holds, and each one gets its new answer. | Two builds of the same small file, with and without the group already on the site, in [`pipeline/tests/test_national.py`](../pipeline/tests/test_national.py). |
+| 27 groups first showed a form after their last day had passed. The files leave out the day a form was sent, and a late form does not stop a cancellation, so "All good" would have been a guess. Caught before the load. | Those groups keep the card that asks the treasurer when the form went in, until the IRS list settles it or a year has gone by. | Eight cases and one full build in the same test file. |
+| 1,743 names were still written the old way: "A B a T E", "Olympic High School-Pto", a chapter listed only as "Nebraska". | Every loaded name now comes from the current name rules. | The comparison before a load covers names as well as dates. |
+
 ## December 24, 2026: audit 18, and what we found beside it
 
 | Found | Changed | Guarded by |
