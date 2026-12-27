@@ -16,7 +16,7 @@ describe("the measured block", () => {
   const by = (what: RegExp) => rows.find((m) => what.test(m.what))!;
 
   it("gives every figure a sample, a date and a command or a page", () => {
-    expect(rows.length).toBe(12);
+    expect(rows.length).toBe(13);
     for (const m of rows) {
       for (const field of [m.what, m.figure, m.sample, m.date, m.command]) {
         expect(field.trim().length, m.what).toBeGreaterThan(3);
@@ -36,7 +36,9 @@ describe("the measured block", () => {
     expect(by(/guard on/).figure).toBe("0 of 600");
     expect(by(/guard switched off/).figure).toBe("400 of 600");
     expect(by(/second source/).figure).toBe("267 of 300");
-    expect(by(/^Load/).what).toBe("Load, 100 visitors at once");
+    // The good load figure names the cache it came from, and the free plan's limit stands beside it.
+    expect(by(/^Load/).what).toBe("Load, 100 visitors at once, popular groups, answered from the edge cache");
+    expect(by(/asking for a different group/).figure).toBe('53 replies a second; 136 of 1,050 said "resting, try again"');
     expect(by(/^Load/).figure).toBe("262 replies a second, half within 120 ms, no errors");
     expect(by(/Database compute/).figure).toBe("21.75 of 100 free BCU-hours");
   });

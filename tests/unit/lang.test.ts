@@ -83,8 +83,8 @@ describe("the words of the header and the footer", () => {
   it("keeps every English page of the English footer within reach of the Spanish footer", () => {
     const esHrefs = new Set(SHELL.es.footer.columns.flatMap((c) => c.links.map((l) => l.href)));
     for (const l of SHELL.en.footer.columns.flatMap((c) => c.links)) {
-      // The sample group has a Spanish page, so the Spanish footer links to that one.
-      expect(esHrefs.has(l.href === "/org/sample" ? "/es/org/sample" : l.href), l.href).toBe(true);
+      // The sample group and the state map have Spanish pages, so the Spanish footer links to those.
+      expect(esHrefs.has(["/org/sample", "/map"].includes(l.href) ? `/es${l.href}` : l.href), l.href).toBe(true);
     }
   });
 });

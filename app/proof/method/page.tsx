@@ -10,7 +10,7 @@ import EVAL_V2 from "@/content/debate-eval-v2.json";
 import EVAL_V3 from "@/content/debate-eval-v3.json";
 import EVAL_V5 from "@/content/debate-eval-v5.json";
 import EVAL_V5_NOW from "@/content/debate-eval-v5-rescored.json";
-import { STATS, fmt, headline, pct } from "@/content/stats";
+import { STATS, fmt, headline, pct, lead, schoolBoth } from "@/content/stats";
 import { longDate } from "@/lib/format";
 import ROLES from "@/content/roles-check.json";
 
@@ -21,6 +21,7 @@ export const metadata: Metadata = {
 
 const TOC = [
   { id: "method", label: "How the test worked" },
+  { id: "schools", label: "School groups" },
   { id: "cases", label: "Two groups, one last day" },
   { id: "baseline", label: "Against the usual rule" },
   { id: "second-source", label: "A second source" },
@@ -44,6 +45,8 @@ export default function ProofMethodPage() {
   const [b24, b25] = STATS.backtest;
   const [n24] = STATS.baselines;
   const [m24, m25] = STATS.misses;
+  const L = lead();
+  const SB = schoolBoth();
   const h = headline();
   const P = STATS.pilot;
   const X = STATS.crosscheck;
@@ -100,6 +103,36 @@ export default function ProofMethodPage() {
         </div>
       </ReadSection>
 
+      <ReadSection id="schools" title="School groups on their own" wide>
+        <p className="measure">
+          The same two tests, counting only the school parent groups and booster clubs the{" "}
+          <Link href="/for-districts">district page</Link> lists. The counts are small, so the two years differ.
+        </p>
+        <div className="table-scroll mt-2" data-ui="">
+          <table className="table stack-table">
+            <thead>
+              <tr><th scope="col">Georgia school groups</th>{STATS.schoolBacktest.map((t) => <th key={t.file} scope="col">{t.file}</th>)}<th scope="col">Both</th></tr>
+            </thead>
+            <tbody>
+              {([
+                ["Cancelled within the year", null, "cancelled"], ["On our list first", "found", "cancelled"], ["On the usual rule's list first", "usual", "cancelled"],
+                ["Listed, then cancelled", "listedCancelled", "listed"], ["Listed, had filed before, and filed in time", "filedInTime", "filedBefore"],
+              ] as const).map(([label, a, b]) => (
+                <tr key={label}>
+                  <td data-label="Counted">{label}</td>
+                  {[...STATS.schoolBacktest, { file: "Both", ...SB }].map((t) => (
+                    <td key={t.file} data-label={t.file} className="tnum">{a ? `${t[a]} of ${t[b]} (${pct(t[a], t[b])}%)` : t[b]}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="measure">
+          So a listed school group is a group to call, and fewer than half of them went on to lose their status.
+        </p>
+      </ReadSection>
+
       <ReadSection id="cases" title="Two groups, one last day" wide>
         <p className="measure">
           On the November 2024 file both had last filed for 2021, so Third Strike gives both May 15, 2025. Their names are left
@@ -133,6 +166,11 @@ export default function ProofMethodPage() {
           The rule is usually told as &ldquo;three years without a filing and the status is gone&rdquo;. On the same files, that rule
           lists fewer groups and never lands on the day: its day comes a median of {n24.usual.gapDays} days early, so a treasurer going by it
           would think the group was cancelled while it could still file.
+        </p>
+        <p className="measure">
+          <strong>Where the lead comes from.</strong> In the November 2024 test, {fmt(L.neverFiled)} of the {fmt(L.all)} groups listed first had
+          never filed a form. The usual rule starts from the last form filed, so it has no date for them. Among groups that had filed
+          before, the two lists are close: {fmt(L.filedBefore)} against {fmt(L.usual)}. For those the gain is the right day.
         </p>
         <div className="table-scroll mt-2" data-ui="">
           <table className="table stack-table">

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
 import { looksLikeEin } from "@/lib/format";
 import { guessMapping, parseDelimited, parsePasted, parseXlsx, sendNarrowing, toCsv, type FirstRow, type Mapping, type Sent, type Sheet } from "@/lib/sheet";
+import { byUrgency } from "@/lib/urgency";
 import { useEarlyText } from "@/lib/use-early-text";
 
 type ApiOrg = {
@@ -82,9 +83,6 @@ const focusSoon = (id: string) => requestAnimationFrame(() => document.getElemen
 /** A list handed in ready-made (the school districts page): the add and column steps are skipped and the check starts at once. */
 // Each seeded row says whether it reads clearly as a school group ("sure"); the rest start unticked, for the office to decide.
 export type ListSeed = { title: string; rows: { name: string; city: string; state?: string; ein: string; kind?: string; sure?: boolean }[] };
-
-// Seeded lists are shown most urgent first, so the groups that need a call this month sit at the top.
-const URGENCY: Record<string, number> = { two_years_missing: 0, one_year_missing: 1, last_day_passed: 2, cancelled: 3, all_good: 4, no_form_needed: 5 };
 
 export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?: ListSeed }) {
   const seedSheet = useMemo<Sheet | null>(() => (seed ? { headers: ["name", "city", "state", "ein"], rows: seed.rows.map((x) => [x.name, x.city, x.state ?? "", x.ein]) } : null), [seed]);
@@ -242,17 +240,15 @@ export function ListChecker({ presets = [], seed }: { presets?: Preset[]; seed?:
   const blocked = counts.blocked ?? 0;
   const done = checked + blocked;
   const left = rows.length - done;
-  const rank = (r: Row) => {
-    const o = needsPick(r) ? null : chosen(r);
-    return o ? URGENCY[o.visible_status] ?? 6 : r.res ? 7 : 8;
-  };
+  // Seeded lists are shown most urgent first: by status, then by the nearest day (lib/urgency.ts).
+  const ranked = (r: Row) => ({ org: needsPick(r) ? null : chosen(r), looked: !!r.res });
   // A district list can run to 3,000 groups. The page draws the first 300 and offers the rest, so it stays quick; the
   // counts, the letters and the CSV are worked out from every row whatever is drawn.
   const pageSize = seed ? 300 : 500;
   const kept = rows.filter((r) => r.keep);
   const shown = rows
     .map((r, i) => ({ r, i }))
-    .sort((a, b) => (seed ? rank(a.r) - rank(b.r) || a.i - b.i : a.i - b.i))
+    .sort((a, b) => (seed ? byUrgency(ranked(a.r), ranked(b.r)) || a.i - b.i : a.i - b.i))
     .filter(({ r }) => {
       if (!r.res) return filter === "all" || (filter === "blocked" && !!r.blocked);
       if (filter === "all") return true;

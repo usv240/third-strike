@@ -1020,8 +1020,14 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
    One blue, light to dark, in five steps. Dark mode has its own five, running from the ground towards light. */
 :root { --map-0: #dbe4ff; --map-1: #a9bffb; --map-2: #7898f7; --map-3: #2f5cf0; --map-4: #0a2aa6; --map-on-low: #11152b; --map-on-mid: #11152b; --map-on-high: #ffffff; }
 :root[data-theme="dark"] { --map-0: #22316b; --map-1: #2f4b9e; --map-2: #7898f7; --map-3: #a3bfff; --map-4: #dfe8ff; --map-on-low: #ffffff; --map-on-mid: #0b1026; --map-on-high: #0b1026; }
-.tilemap-wrap { display: grid; gap: 40px; }
-@media (min-width: 1024px) { .tilemap-wrap { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 64px; } }
+.tilemap-wrap { display: grid; gap: 32px; }
+/* On a phone the figures keep their height from state to state, so the map below stays under the finger. */
+@media (max-width: 1023px) { .tilemap-wrap { gap: 20px; margin-top: 28px; } .tilemap-panel { min-height: 16rem; } }
+@media (min-width: 1024px) {
+  .tilemap-wrap { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: auto 1fr; gap: 32px 64px; }
+  .tilemap-main { grid-column: 1; grid-row: 1 / span 2; }
+  .tilemap-panel, .tilemap-find { grid-column: 2; }
+}
 .tilemap { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 3px; border: 0; margin: 0; padding: 0; min-width: 0; }
 .tile { position: relative; aspect-ratio: 1; display: grid; place-items: center; cursor: pointer; font-weight: 900; font-size: clamp(12px, 0.5rem + 0.8vw, 20px); line-height: 1; }
 [data-shade="0"] { background: var(--map-0); color: var(--map-on-low); }

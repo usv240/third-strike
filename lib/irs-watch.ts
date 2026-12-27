@@ -33,6 +33,17 @@ export type NationalRebuild = {
   seconds: number;
 };
 
+/**
+ * The files the watch found newer that are still to be loaded, and those loaded since it ran. The watch runs once a
+ * week, so what it said is held against the dates of the files loaded now.
+ */
+export function stillWaiting(files: WatchFile[], loaded: { bmf_date: string; epostcard_date: string; revocation_date: string } | null): { waiting: WatchFile[]; since: WatchFile[] } {
+  const now: Record<string, string | undefined> = { bmf: loaded?.bmf_date, epostcard: loaded?.epostcard_date, revocation: loaded?.revocation_date };
+  const newer = files.filter((f) => f.newer);
+  const done = (f: WatchFile) => !!f.posted_on && !!now[f.key] && f.posted_on <= now[f.key]!;
+  return { waiting: newer.filter((f) => !done(f)), since: newer.filter(done) };
+}
+
 export async function latestWatch(): Promise<Watch | null> {
   try {
     const r = await fetch(URL, { next: { revalidate: 3600 }, headers: { "user-agent": "third-strike" } });

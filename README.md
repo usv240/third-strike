@@ -30,13 +30,16 @@ Every figure has the command or page that prints it. `<data>` is a folder of the
 |---|---|---|
 | Georgia groups the IRS later cancelled that Third Strike had flagged in advance (November 2024 files) | 1,926 of 2,570 (75%) | `python -I pipeline/analysis/backtest_ab.py <data>` |
 | The same cancellations flagged by the usual rule, "three years with no filing" | 1,080 of 2,570 (42%) | `python -I pipeline/analysis/baseline_naive.py <data>` |
-| The same test for school parent groups and booster clubs alone, both years together | 92 of 128 (72%), against 58 (45%) for the usual rule | `python -I pipeline/analysis/backtest_school.py <data>` |
+| Where that lead comes from | 776 of the 1,926 had never filed, and the usual rule has no date for them. Among groups that had filed before: 1,150 against 1,080 | `baseline_naive.py` |
+| School parent groups and booster clubs alone, both years together: cancelled groups flagged in advance | 92 of 128 (72%), against 58 (45%) for the usual rule | `python -I pipeline/analysis/backtest_school.py <data>` |
+| Flagged school groups that were later cancelled | 92 of 227 (41%). Of those that had filed before, 87 of 181 (48%) filed in time | `backtest_school.py` |
 | Flagged groups that were later cancelled | 1,928 of 3,042 (63%) | `backtest_ab.py` |
 | Flagged groups that had filed before, and then filed in time | 612 of 2,000 (31%) | `backtest_ab.py` |
 | Wrong answers stored with the database guard on, and with it switched off on a test copy | 0 of 600, and 400 of 600 | `node scripts/roles-check.mjs --local`, output in [`docs/roles-check.md`](docs/roles-check.md) |
 | Sampled groups whose latest tax year matches ProPublica's Nonprofit Explorer | 267 of 300 (the other 33 are newer here) | [`crosscheck_propublica.py`](pipeline/analysis/crosscheck_propublica.py) |
-| Unit tests | 592 in 50 files, passing on December 27, 2026 | `npm ci && npm run check` |
-| Load on the preview copy, 100 visitors at once | 262 replies a second, median 120 ms, no errors | `node scripts/load-test.mjs` |
+| Unit tests | 598 in 52 files, passing on December 27, 2026 | `npm ci && npm run check` |
+| Load on the preview copy, 100 visitors at once, popular groups served from the edge cache | 262 replies a second, median 120 ms, no errors | `node scripts/load-test.mjs` |
+| The same with each visitor asking for a different group, 50 at once | 53 replies a second; 136 of 1,050 requests (13%) were told "resting, try again" | `node scripts/load-test.mjs` |
 | Cost of the whole build, December 13 to 23, 2026 | $1.73 | Table on [How it is built](https://third-strike.amplify.app/stack) |
 
 - **The IRS's own caveat.** The outcomes come from the IRS automatic revocation list, of which the IRS says: "System limitations cause some inaccurate revocation dates." ([IRS bulk data](https://www.irs.gov/charities-non-profits/tax-exempt-organization-search-bulk-data-downloads))
@@ -104,7 +107,7 @@ What we did not find free and public, and what Third Strike adds: the worked-out
 ## Known limits
 
 - **No treasurer has used it yet.** The figures above are back-tests and counts from public files. A pilot with 47 Georgia groups is sealed and its notes have not been sent ([docs/RULES.md](docs/RULES.md#the-outreach-pilot)).
-- **IRS files run a few weeks behind.** A group can have filed after the file we read. Cards close to the file date say so. On December 25, 2026 the weekly watch had found a newer e-Postcard file that was not yet loaded.
+- **IRS files run a few weeks behind.** A group can have filed after the file we read. Cards close to the file date say so. The master file loaded today is dated December 8, 2026, and the e-Postcard list December 24. When a form first shows up after a group's last day, the files do not say when it was sent, so the card asks the treasurer.
 - **Only Georgia is loaded in full.** Elsewhere the site holds school groups, youth leagues and groups close to their date.
 - **Spanish awaits a native reader's review.**
 - **Three pieces are built or prepared, and none has run on a real release or a real list.** [The promotion gate](docs/PROMOTION-GATE.md) is built and unit-tested, and it has never run on a release, so every deploy still goes live at once. [The monthly file as a pull request](docs/MONTHLY-FILE-AS-PULL-REQUEST.md) is prepared (a script and tests) and has never been used. The name reader on Check a list is built behind a flag that is off, and it has no measured result.

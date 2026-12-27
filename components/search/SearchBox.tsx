@@ -58,7 +58,7 @@ const slug = (ein: number) => (ein === 1234567 ? "sample" : String(ein).padStart
 const EIN = /^\d{2}[- ]?\d{7}$/;
 
 /** Combobox search: type a name, school or EIN; arrow keys move, Enter opens. */
-export function SearchBox({ autoFocus = false, label, id, lang = "en" }: { autoFocus?: boolean; label?: string; id?: string; lang?: "en" | "es" }) {
+export function SearchBox({ autoFocus = false, label, id, lang = "en", inState }: { autoFocus?: boolean; label?: string; id?: string; lang?: "en" | "es"; /** A state code: the words are searched in that state first. */ inState?: string }) {
   const w = WORDS[lang];
   const router = useRouter();
   const [q, setQ] = useState("");
@@ -99,7 +99,7 @@ export function SearchBox({ autoFocus = false, label, id, lang = "en" }: { autoF
     const c = new AbortController();
     ctrl.current = c;
     try {
-      const r = await fetch(`/api/app/search?q=${encodeURIComponent(term)}`, { signal: c.signal });
+      const r = await fetch(`/api/app/search?q=${encodeURIComponent(inState && !EIN.test(term) ? `${term}, ${inState}` : term)}`, { signal: c.signal });
       // A reply that is not JSON (the firewall turning a request away, for one) still gets a plain message.
       const j = await r.json().catch(() => null);
       if (!j) {

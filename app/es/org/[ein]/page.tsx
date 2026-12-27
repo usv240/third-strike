@@ -159,7 +159,7 @@ export default async function OrgPageEs({ params }: PageProps<"/es/org/[ein]">) 
           <section aria-labelledby="src-h" className="mt-16 no-print">
             <h2 id="src-h" className="text-2xl font-black tracking-tight">De dónde sale esto</h2>
             <p className="mt-4 measure">
-              Del archivo maestro del IRS al {longDateEs(org.as_of)}, la lista de la e-Postcard del IRS y la lista de revocaciones
+              Del archivo maestro del IRS al {longDateEs(org.as_of)}, la lista de la e-Postcard del IRS{org.epostcard_date ? ` del ${longDateEs(org.epostcard_date)}` : ""} y la lista de revocaciones
               automáticas del IRS. Las fechas salen de la misma regla que la página en inglés, y la IA no escribe ninguna frase de esta
               página.{cancelled ? null : <> {SOURCES_ES.latest(org.latest_period)}</>}{" "}
               <Link href="/learn" hrefLang="en">Cómo se calculan las fechas</Link> (en inglés)

@@ -9,7 +9,7 @@ export type OrgLike = {
   display_name: string; name: string; status: string; missing: number; rule: "A" | "B" | "R" | null;
   latest_period: number | null; ruling_ym: number | null; next_due: string | null; file_by: string | null;
   cancel_on: string | null; extended_last_day: string | null; revoked_on: string | null; reinstated_on: string | null;
-  filing_req: number | null; pf_filing_req: number | null; as_of: string;
+  filing_req: number | null; pf_filing_req: number | null; as_of: string; epostcard_date?: string | null;
   group_exemption?: number | null; acct_pd?: number | null;
   /** A group the IRS has cancelled: the day the IRS posted it, the end of the 15 months, and how often it is on the list. */
   posted_on?: string | null; window_end?: string | null; times_cancelled?: number | null;
@@ -79,15 +79,19 @@ export function passedForm(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "
   return { due, taxYear: taxYearOfDue(due), until: more ? businessDayOnOrAfter(addMonthsDay(due, 6)) : null };
 }
 
+/** The e-Postcard list's own date, when it is newer than the master file: that list was read for this group too. */
+export const listIsNewer = (o: { as_of: string; epostcard_date?: string | null }): o is { as_of: string; epostcard_date: string } => !!o.epostcard_date && o.epostcard_date > o.as_of;
+
 /** One note for a due date that passed after the IRS file date, or null when none has. */
-export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): string | null {
+export function passedNote(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req" | "epostcard_date">, now: Date = new Date()): string | null {
   const f = passedForm(o, now);
   if (!f) return null;
   // Form 990, 990-EZ and 990-PF filers can have six more months with Form 8868; the e-Postcard has no extension.
   const more = f.until ? ` With Form 8868, the request for more time, filed by then, the group has until ${longDate(f.until)}.` : "";
+  const read = listIsNewer(o) ? ` The newest e-Postcard list read here is dated ${longDate(o.epostcard_date)}.` : "";
   return o.status === "one"
-    ? `A second form, for tax year ${f.taxYear}, was due ${longDate(f.due)}, after the IRS file date. If it went in, a later IRS file shows it and one year stays missing.${more} If not, filing it now brings the count back to zero.`
-    : `The tax year ${f.taxYear} form was due ${longDate(f.due)}, after the IRS file date. If it went in, a later IRS file shows it.${more} If not, filing it now keeps the record clear.`;
+    ? `A second form, for tax year ${f.taxYear}, was due ${longDate(f.due)}, after the IRS file date.${read} If it went in, a later IRS file shows it and one year stays missing.${more} If not, filing it now brings the count back to zero.`
+    : `The tax year ${f.taxYear} form was due ${longDate(f.due)}, after the IRS file date.${read} If it went in, a later IRS file shows it.${more} If not, filing it now keeps the record clear.`;
 }
 
 const monthDay = (d: string) => parseDay(d).toLocaleDateString("en-US", { timeZone: "UTC", month: "long", day: "numeric" });

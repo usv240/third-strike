@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DistrictBuilder } from "@/components/district/DistrictBuilder";
 import { InfoButton } from "@/components/info/InfoButton";
 import { BuiltWith } from "@/components/shell/BuiltWith";
-import { STATS, pct } from "@/content/stats";
+import { STATS, pct, schoolBoth } from "@/content/stats";
 import { SAMPLE_ZIPS } from "@/lib/district";
 
 export const metadata: Metadata = {
@@ -14,9 +14,7 @@ export const metadata: Metadata = {
 export default function ForDistrictsPage() {
   const P = STATS.pilot;
   const T = STATS.schoolBacktest;
-  const cancelled = T.reduce((n, t) => n + t.cancelled, 0);
-  const found = T.reduce((n, t) => n + t.found, 0);
-  const usual = T.reduce((n, t) => n + t.usual, 0);
+  const S = schoolBoth();
   return (
     <>
       <header className="wrap read-head no-print">
@@ -41,7 +39,7 @@ export default function ForDistrictsPage() {
             </div>
             <div>
               <dt>Each group&apos;s date, checked</dt>
-              <dd>Every group is matched by its EIN and shown most urgent first. Names that read clearly as school groups start ticked; you tick or untick the rest, and only ticked rows go into the letters and the CSV.</dd>
+              <dd>Every group is matched by its EIN and shown most urgent first: by years missing, then by the nearest day. Names that read clearly as school groups start ticked; you tick or untick the rest, and only ticked rows go into the letters and the CSV.</dd>
             </div>
             <div>
               <dt>Something to send</dt>
@@ -67,14 +65,19 @@ export default function ForDistrictsPage() {
               office, a council or a state body stays put, so it is well placed to pass the date on.
             </p>
             <p>
-              We ran the rules on two past years of Georgia files, for school groups alone. The IRS cancelled {cancelled} of them, and{" "}
-              <strong>{found} were on our list first ({pct(found, cancelled)}%)</strong>. The usual three-year count finds {usual} (
-              {pct(usual, cancelled)}%). By year: {T.map((t) => `${t.found} of ${t.cancelled} from the ${t.file} file`).join(", and ")}.{" "}
-              <Link href="/proof/method">How the test works</Link>
+              We ran the rules on two past years of Georgia files, for school groups alone. The IRS cancelled {S.cancelled} of them, and{" "}
+              <strong>{S.found} were on our list first ({pct(S.found, S.cancelled)}%)</strong>. The usual three-year count finds {S.usual} (
+              {pct(S.usual, S.cancelled)}%). By year: {T.map((t) => `${t.found} of ${t.cancelled} from the ${t.file} file`).join(", and ")}.{" "}
+              <Link href="/proof/method#schools">How the test works</Link>
             </p>
             <p>
-              Some dates are close. In Georgia, {P.jan.n + P.feb.n} groups with two years missing have their third form due on
-              January 15 or February 16, 2027. They are on the pilot list sealed on {P.sealed}.
+              Being on the list is a reason to call, and most of these groups can still be helped. Of the {S.listed} school groups
+              listed, {S.listedCancelled} ({pct(S.listedCancelled, S.listed)}%) were later cancelled. Of the {S.filedBefore} listed that
+              had filed before, {S.filedInTime} ({pct(S.filedInTime, S.filedBefore)}%) sent their form in time and kept their status.
+            </p>
+            <p>
+              Some dates are close. On {P.sealed} we sealed a list of {P.jan.n + P.feb.n} Georgia groups with two years missing whose last
+              day is January 15 or February 16, 2027. <Link href="/map">The state map</Link> has today&apos;s count for every state.
             </p>
             <p>
               Across the country, {STATS.schools.ptaShare}% of the parent groups with two years missing that we could match to a

@@ -140,6 +140,7 @@ export const SHELL: Record<Lang, Words> = {
             { href: "/es", label: "Inicio" },
             { href: "/es#buscar", label: "Buscar un grupo" },
             { href: "/es/org/sample", label: "Grupo de ejemplo" },
+            { href: "/es/map", label: "Estado por estado" },
           ],
         },
         {
@@ -148,7 +149,6 @@ export const SHELL: Record<Lang, Words> = {
           links: [
             { href: "/check", label: "Calcular una fecha" },
             { href: "/bring-your-list", label: "Revisar una lista" },
-            { href: "/map", label: "Estado por estado" },
             { href: "/for-districts", label: "Para distritos y consejos" },
             { href: "/tour", label: "Recorrido de dos minutos" },
           ],

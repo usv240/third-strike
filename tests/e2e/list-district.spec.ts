@@ -200,6 +200,21 @@ test("the district page counts every group, draws the first 300 and offers the r
   await expect(rows).toHaveCount(d.groups.length);
 });
 
+test("inside one status the nearest day to file comes first", async ({ page }) => {
+  await page.goto("/for-districts");
+  await page.waitForLoadState("networkidle");
+  await page.locator("#district-zips").fill("30062, 30068, 30075");
+  await page.getByRole("button", { name: "Gather the groups" }).click();
+  await expect(page.getByText(/of [\d,]+ groups found(?!,)/)).toBeVisible({ timeout: 60_000 });
+  const rows = await page.locator("table.results tbody tr").evaluateAll((trs) => trs.map((tr) => [...tr.querySelectorAll("td")].slice(-2).map((td) => (td as HTMLElement).innerText.trim())));
+  const behind = rows.filter(([status]) => /missing/i.test(status));
+  expect(behind.length).toBeGreaterThan(5);
+  for (const label of new Set(behind.map(([s]) => s))) {
+    const days = behind.filter(([s]) => s === label).map(([, d]) => (d ? Date.parse(d) : 0));
+    expect(days, label).toEqual([...days].sort((a, b) => a - b));
+  }
+});
+
 test("a set past the safety cap says how many groups are shown and where the list stops", async ({ page }) => {
   // No real set of forty ZIP codes is known to pass 3,000 groups, so the reply is stood in for here.
   await page.route(/\/api\/app\/district\?/, (route) =>

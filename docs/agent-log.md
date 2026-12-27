@@ -425,3 +425,11 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
   skipped by design), 18 API contract tests, and the four release checks. Then production, after the owner's yes: 290,922 of
   290,922 rows agree with the SQL rule, and both sites show the checksum `3ce3f569a22c93c1`.
 - Checks: 592 unit tests, 44 pipeline tests, types and lint clean.
+
+## December 27: audit 19
+
+- A new strict review of the live site scored it 16.0 of 20 and found seven things worth changing. Each is in
+  [`found-and-fixed.md`](found-and-fixed.md) with the check that now guards it.
+- The largest was in our own headline. The lead over the usual count comes mostly from groups that never filed, and the pages now
+  give both parts. The school back-test was run again and gave the same figures, 72% found and 41% of the listed later cancelled.
+- Checks: 598 unit tests, 44 pipeline tests, types and lint clean.

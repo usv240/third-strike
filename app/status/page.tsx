@@ -10,7 +10,7 @@ import { longDate, longDateTime } from "@/lib/format";
 import { latestLiveRun } from "@/lib/ci";
 import { agreement, runBacktest } from "@/lib/backtest";
 import { lastGate, type GateResult } from "@/lib/gate-result";
-import { latestWatch, type NationalRebuild, type Watch } from "@/lib/irs-watch";
+import { latestWatch, stillWaiting, type NationalRebuild, type Watch } from "@/lib/irs-watch";
 import { latestRelease, statusCounts } from "@/lib/release";
 import { diffLine, releaseDiff, reviewGates, type ReleaseSummary } from "@/lib/release-diff";
 import { LIVE_SITE, PREVIEW_SITE, ownSummary, summaryOrLast } from "@/lib/release-summary";
@@ -242,7 +242,7 @@ export default async function StatusPage() {
   const onAws = aws && (!gh || aws.watch.checked_at >= gh.checked_at);
   const watch = onAws ? aws.watch : gh;
   const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
-  const waiting = watch?.files.filter((f) => f.newer) ?? [];
+  const { waiting, since } = stillWaiting(watch?.files ?? [], rel);
   // The watch compares counts per status, not rows, so each moved group shows once as a gain and once as a loss.
   // The larger side is the fewest groups that can have moved, and the page says "at least".
   const diffs = watch?.rebuild ? Object.values(watch.rebuild.change_vs_live) : [];
@@ -294,9 +294,11 @@ export default async function StatusPage() {
                   {!watch
                     ? "A scheduled job compares the IRS posting dates with the files loaded here."
                     : waiting.length === 0
-                      ? "The loaded files are the newest the IRS has posted. "
+                      ? since.length
+                        ? `It found ${since.map((f) => `a newer ${f.name} file, posted ${longDate(f.posted_on)}`).join(", and ")}, loaded here since. `
+                        : "The loaded files are the newest the IRS has posted. "
                       : `Newer on IRS.gov: ${waiting.map((f) => `${f.name}, posted ${longDate(f.posted_on)}`).join("; ")}. `}
-                  {watch?.rebuild
+                  {watch?.rebuild && waiting.length
                     ? `The job rebuilt all ${watch.rebuild.rows.toLocaleString()} groups from it, passed its checks, and found at least ${changed.toLocaleString()} groups whose status changes, to load next. `
                     : null}
                   {onAws

@@ -5,7 +5,7 @@ import { TryIt } from "@/components/proof/TryIt";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { LIVE_READING, measured } from "@/content/measured";
 import SAMPLES from "@/content/proof-samples.json";
-import { STATS, fmt, headline } from "@/content/stats";
+import { STATS, fmt, headline, lead } from "@/content/stats";
 import { longDate } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -23,6 +23,7 @@ const TOC = [
 export default function ProofPage() {
   const h = headline();
   const usual = STATS.baselines[0].usual;
+  const L = lead();
   const rows = measured();
 
   return (
@@ -39,6 +40,11 @@ export default function ProofPage() {
             of the Georgia groups that lost their status in that year were on Third Strike&apos;s list first. The usual
             three-year count finds {h.usual.pct}% ({fmt(h.usual.n)} of {fmt(h.usual.of)}).
             <InfoButton id="proof.recall" />
+          </p>
+          <p className="t-small mt-3">
+            Most of the lead is groups that never filed a form: {fmt(L.neverFiled)} of the {fmt(L.all)}. The usual count starts from the
+            last form filed, so it cannot list them. Among groups that had filed before, it is {fmt(L.filedBefore)} against {fmt(L.usual)},
+            and there the gain is the right day.
           </p>
           <div className="versus">
             <p className="t-small">Third Strike</p>

@@ -23,3 +23,22 @@ test("the state map fits the screen and has a square for every state", async ({ 
   const box = await page.locator(".tile").first().boundingBox();
   expect(box!.width, "large enough to press").toBeGreaterThanOrEqual(24);
 });
+
+test("a picked state carries into the search, and the figures stay in view on a phone", async ({ page }) => {
+  await page.goto("/map");
+  await page.waitForLoadState("networkidle");
+  await page.locator(".tile", { hasText: "OR" }).click();
+  await expect(page.locator(".tilemap-panel h2")).toBeInViewport();
+  const box = page.getByRole("combobox", { name: "Find a group in Oregon" });
+  await box.fill("PTA");
+  await expect(page.getByRole("option").first()).toContainText(", OR,", { timeout: 15000 });
+});
+
+test("the state map has a Spanish page", async ({ page }) => {
+  await page.goto("/es/map");
+  await expect(page.locator("h1")).toHaveText("A un formulario de perder su exención");
+  await page.waitForLoadState("networkidle");
+  await page.locator(".tile", { hasText: "NY" }).click();
+  await expect(page.locator(".tilemap-panel h2")).toHaveText("Nueva York");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});

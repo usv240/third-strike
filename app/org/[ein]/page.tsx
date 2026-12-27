@@ -226,7 +226,7 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
               <p className="mt-4 measure">
                 {cancelled
                   ? `The IRS automatic revocation list, and the IRS master file dated ${longDate(org.as_of)}, which no longer lists this group.`
-                  : `The IRS master file dated ${longDate(org.as_of)}, the IRS e-Postcard list and the IRS automatic revocation list. ${basis}`}{" "}
+                  : `The IRS master file dated ${longDate(org.as_of)}, the IRS e-Postcard list${org.epostcard_date ? ` dated ${longDate(org.epostcard_date)}` : ""} and the IRS automatic revocation list. ${basis}`}{" "}
                 <Link href="/learn">How the dates are worked out</Link>
               </p>
               {/* Everything a reader needs to check this answer at the source, with no trust in this site. */}

@@ -44,6 +44,7 @@ export function measured(): Measure[] {
   const off = ROLES.local.server.guard_off;
   const x = STATS.crosscheck;
   const top = LOAD.repeat.steps[LOAD.repeat.steps.length - 1];
+  const cold = LOAD.cold.steps[LOAD.cold.steps.length - 1];
   const r = LIVE_READING;
   const firstTest = `IRS files of ${a.snapshot}, outcomes read ${a.window}`;
   const guardRun = `${longDate(ROLES.local.ran_on)}, on the local stack, inside transactions that are rolled back`;
@@ -105,10 +106,17 @@ export function measured(): Measure[] {
       command: "python -I pipeline/analysis/crosscheck_propublica.py SAMPLE.csv CACHE_DIR OUT_DIR",
     },
     {
-      what: `Load, ${fmt(top.concurrency)} visitors at once`,
+      what: `Load, ${fmt(top.concurrency)} visitors at once, popular groups, answered from the edge cache`,
       figure: `${fmt(top.rps)} replies a second, half within ${fmt(top.p50)} ms, ${top.errors === 0 ? "no errors" : `${fmt(top.errors)} errors`}`,
       sample: `${fmt(top.requests)} requests in ${LOAD.repeat.seconds_per_step} seconds to ${LOAD.repeat.target}`,
       date: longDate(LOAD.repeat.ran_on),
+      command: "node scripts/load-test.mjs",
+    },
+    {
+      what: `Load, ${fmt(cold.concurrency)} visitors at once, each asking for a different group`,
+      figure: `${fmt(cold.rps)} replies a second; ${fmt(cold.errors)} of ${fmt(cold.requests)} said "resting, try again"`,
+      sample: `The free plan's limit, found on purpose: 95 in 100 replies within ${(cold.p95 / 1000).toFixed(1)} seconds`,
+      date: longDate(LOAD.cold.ran_on),
       command: "node scripts/load-test.mjs",
     },
     {

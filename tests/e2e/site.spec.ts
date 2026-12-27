@@ -677,7 +677,7 @@ test("the proof page opens with its result", async ({ page, isMobile }) => {
   await expect(page.locator("#try")).toContainText("System limitations cause some inaccurate revocation dates.");
   // Every measured figure has its sample, its date and its command, and the two readings under target are in the list.
   const measured = page.locator("#measured");
-  await expect(measured.locator("ul.measured > li")).toHaveCount(12);
+  await expect(measured.locator("ul.measured > li")).toHaveCount(13);
   await expect(measured).toContainText("python -I pipeline/analysis/backtest_ab.py <data>");
   await expect(measured).toContainText("0 of 600");
   await expect(measured).toContainText("node scripts/roles-check.mjs --local");

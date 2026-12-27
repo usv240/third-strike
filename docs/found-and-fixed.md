@@ -4,6 +4,18 @@ What our reviews and our own tests found on the live site, what changed, and the
 
 An audit here means a strict review of the production site by an AI reviewer we set up as a contest judge. It opens real cards, compares them with the IRS files and writes down every defect.
 
+## December 27, 2026: audit 19
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| A district's list put every group with two years missing first, then left them in name order, so a group due in January could sit below one due in November. | Inside one status the nearest day comes first, on screen and in the CSV. A group whose date has just passed leads its status. | [`tests/unit/urgency.test.ts`](../tests/unit/urgency.test.ts) and a browser test in [`tests/e2e/list-district.spec.ts`](../tests/e2e/list-district.spec.ts). |
+| On a phone, picking a state changed figures that were off the screen, and the map led to no group. | The figures sit above the map on a phone, and each picked state has its own search. | A browser test in [`tests/e2e/map.spec.ts`](../tests/e2e/map.spec.ts). |
+| The map was in English only, and its total was 125 groups below the home page's with no reason given. | A Spanish map at `/es/map`. The page says where the 125 are: other territories, military post offices, or no state on file. | A browser test and the language tests. |
+| The headline, 1,926 against 1,080 for the usual count, did not say that 776 of the 1,926 had never filed, so the usual count has no date for them. | The proof pages, the README and the rules give the split: among groups that had filed before, 1,150 against 1,080. | [`tests/unit/claims.test.ts`](../tests/unit/claims.test.ts) adds the two parts. |
+| The page for districts gave the 72% of cancelled school groups the list had found, without how many listed groups were cancelled. | 41% stands beside it, with a table of the school groups on their own at [Method](https://third-strike.amplify.app/proof/method#schools). | The same test file. |
+| The load figure came from popular groups in the edge cache. | It says so, and the run where each visitor asks for a different group stands beside it, with the 13% told "resting, try again". | [`tests/unit/measured.test.ts`](../tests/unit/measured.test.ts). |
+| The status page still called the December 24 list "newer" after it was loaded, and cards dated every source December 8. | The page compares the watch with what is loaded now, and a card names the e-Postcard list's own date. | [`tests/unit/irs-watch-loaded.test.ts`](../tests/unit/irs-watch-loaded.test.ts). |
+
 ## December 27, 2026: loading a newer e-Postcard list
 
 | Found | Changed | Guarded by |

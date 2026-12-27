@@ -65,8 +65,8 @@ export const STATS = {
   // backtest_school.py: the same two tests, for Georgia school parent groups and booster clubs alone. "usual" is the
   // three-year count of baseline_naive.py.
   schoolBacktest: [
-    { file: "November 2024", cancelled: 83, found: 54, usual: 37 },
-    { file: "November 2025", cancelled: 45, found: 38, usual: 21 },
+    { file: "November 2024", cancelled: 83, found: 54, usual: 37, listed: 148, listedCancelled: 54, filedBefore: 123, filedInTime: 67 },
+    { file: "November 2025", cancelled: 45, found: 38, usual: 21, listed: 79, listedCancelled: 38, filedBefore: 58, filedInTime: 20 },
   ],
   // scripts/school-count.mjs, Georgia (IRS file of December 8, 2026, e-Postcard list of December 24, counted again on December 27; approval
   // months before 1990 were read and cancelled groups got their own table). `unclear` is the groups whose card reads "Check the IRS record". School parent groups and booster
@@ -89,6 +89,22 @@ export const STATS = {
 };
 
 export const pct = (a: number, b: number) => Math.round((100 * a) / b);
+
+/** Both school tests together. */
+export function schoolBoth() {
+  const sum = (k: "cancelled" | "found" | "usual" | "listed" | "listedCancelled" | "filedBefore" | "filedInTime") => STATS.schoolBacktest.reduce((n, t) => n + t[k], 0);
+  return { cancelled: sum("cancelled"), found: sum("found"), usual: sum("usual"), listed: sum("listed"), listedCancelled: sum("listedCancelled"), filedBefore: sum("filedBefore"), filedInTime: sum("filedInTime") };
+}
+
+/**
+ * Where the lead over the usual count comes from, for the November 2024 test. The usual count starts from the last form
+ * filed, so it has nothing to say about a group that never filed. `neverFiled` is the groups only Third Strike can list;
+ * `filedBefore` is the like-for-like comparison.
+ */
+export function lead() {
+  const [b] = STATS.baselines;
+  return { filedBefore: b.ruleA.caught, usual: b.usual.caught, neverFiled: b.site.caught - b.ruleA.caught, all: b.site.caught };
+}
 
 /**
  * The headline figures, each with its own count, so every page gives the same number with the same scope.

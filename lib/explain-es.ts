@@ -6,7 +6,7 @@ import { ruleFromRecord } from "./tamper-attacks";
 import { REAPPLY_FEE } from "@/content/fees";
 import { whereNote } from "./which-year";
 import {
-  beforeTheRule, cardCopy, cancelledGroup, extensionAhead, lastDayPassed, nextFormIsTheStep, onTrack, opensAhead, passedForm, reapply, recordKind, restart, taxYear,
+  beforeTheRule, cardCopy, cancelledGroup, extensionAhead, lastDayPassed, nextFormIsTheStep, onTrack, opensAhead, listIsNewer, passedForm, reapply, recordKind, restart, taxYear,
   type CardCopy, type OrgLike,
 } from "./explain";
 
@@ -49,13 +49,14 @@ export function opensSentenceEs(o: { next_due: string | null; status?: string },
   return `El formulario del año fiscal ${taxYearOf(o.next_due)} se puede presentar desde el ${longDateEs(d)}, el día después de que termina ese año.`;
 }
 
-export function passedNoteEs(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req">, now: Date = new Date()): string | null {
+export function passedNoteEs(o: Pick<OrgLike, "status" | "cancel_on" | "as_of" | "missing" | "filing_req" | "pf_filing_req" | "epostcard_date">, now: Date = new Date()): string | null {
   const f = passedForm(o, now);
   if (!f) return null;
   const more = f.until ? ` Si el Formulario 8868, la solicitud de más tiempo, se presentó para entonces, el grupo tiene hasta el ${longDateEs(f.until)}.` : "";
+  const read = listIsNewer(o) ? ` La lista de la e-Postcard más reciente leída aquí es del ${longDateEs(o.epostcard_date)}.` : "";
   return o.status === "one"
-    ? `Un segundo formulario, el del año fiscal ${f.taxYear}, vencía el ${longDateEs(f.due)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará y seguirá faltando un año.${more} Si no, presentarlo ahora pone la cuenta en cero.`
-    : `El formulario del año fiscal ${f.taxYear} vencía el ${longDateEs(f.due)}, después de la fecha del archivo del IRS. Si se presentó, un archivo posterior del IRS lo mostrará.${more} Si no, presentarlo ahora mantiene el historial en orden.`;
+    ? `Un segundo formulario, el del año fiscal ${f.taxYear}, vencía el ${longDateEs(f.due)}, después de la fecha del archivo del IRS.${read} Si se presentó, un archivo posterior del IRS lo mostrará y seguirá faltando un año.${more} Si no, presentarlo ahora pone la cuenta en cero.`
+    : `El formulario del año fiscal ${f.taxYear} vencía el ${longDateEs(f.due)}, después de la fecha del archivo del IRS.${read} Si se presentó, un archivo posterior del IRS lo mostrará.${more} Si no, presentarlo ahora mantiene el historial en orden.`;
 }
 
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];

@@ -52,6 +52,8 @@ These are small counts, so the two years differ. Of the 29 missed in the first t
 
 **Against the usual rule.** The rule as people usually tell it is "three years after the last tax year filed". It flags 1,080 of the same 2,570 cancellations. Its day comes a median of 135 days early, so a treasurer going by it would think the group was already cancelled while it could still file.
 
+**Where the lead comes from.** 776 of the 1,926 had never filed a form. The usual rule starts from the last form filed, so it has no date for them. Among groups that had filed before, the two lists are close: 1,150 against 1,080 in the first test, and 897 against 841 in the second. For those the gain is the right day.
+
 **Flagged does not mean cancelled.** On the November 2024 test, 63% of flagged groups (1,928 of 3,042) were later cancelled. On both tests together it is 64% (3,590 of 5,650). The rest filed in time or left the IRS file. A flag is a reason to look, and the card says so.
 
 **Why 1,926 in one line and 1,928 in another.** Both are right. They count different things. 1,926 is the number of Georgia cancellation records whose group was flagged. 1,928 is the number of flagged groups later cancelled, whatever state the cancellation record lists (1,152 that had filed before and 776 that never had). A group in the Georgia file whose cancellation record names another state counts in the second figure and not the first.
@@ -85,14 +87,14 @@ The pilot list was fixed and sealed on December 13, 2026, before any note was wr
 
 **December 23.** An AI reviewer we set up as a strict contest judge found reinstated groups shown as past their last day. Two rules joined that day.
 
-- **A reinstated group starts a new count.** 17,459 cards now count from the tax year in which the IRS approved the reinstatement.
-- **A third date long past reads "Check the IRS record".** Measured on 15,059 cancellations since 2019, the IRS posts half within 89 days of the date and nine in ten within 271. A group still on the IRS list more than a year after its third date (26,478 cards) is more likely filing through a parent organization, or ahead of the record, than about to be cancelled.
+- **A reinstated group starts a new count.** On that day 17,459 cards moved to counting from the tax year in which the IRS approved the reinstatement.
+- **A third date long past reads "Check the IRS record".** Measured on 15,059 cancellations since 2019, the IRS posts half within 89 days of the date and nine in ten within 271. A group still on the IRS list more than a year after its third date (26,478 cards that day) is more likely filing through a parent organization, or ahead of the record, than about to be cancelled.
 - Both live in Python ([`pipeline/rules.py`](../pipeline/rules.py)) and in SQL ([the migration](../migrations/20261223205645_reinstated_count_and_record_check.sql)). The migration moved about 19,000 rows with the date guard on, and every row agreed with the SQL rule afterwards. The back-test figures above measure the first two rules, on groups whose last day fell inside each test window.
 
 **December 24.** Four more changes followed the next review ([Found and fixed](found-and-fixed.md) has every finding).
 
 - **Cancelled groups have pages.** The 158,380 groups the IRS cancelled in the last three years that have left its master file sit in their own table, with the cancellation date, the posting date and the last day for the simpler backdating request: 15 months from the later of the two (Rev. Proc. 2014-11, sections 4 and 5). 52,888 were still inside that window on December 24. A trigger keeps out a cancelled row for any group the master file still lists.
-- **A listed group never reads as cancelled.** Where the cancellation list and the master file disagree (1,254 cards), the card says "Check the IRS record".
+- **A listed group never reads as cancelled.** Where the cancellation list and the master file disagree (1,254 cards that day), the card says "Check the IRS record".
 - **Approval months are read from 1900**, so a chapter approved in 1970 no longer reads as a newer group. A third due date before May 15, 2010, the first under the 2007 law, is told in years.
 - **No sentence is written around a missing date.** A unit test writes every status in English and Spanish with every date missing and with every date in place.
 - The rebuilt data was loaded on December 24 ([migration](../migrations/20261224091355_cancelled_groups_and_records_to_check.sql)), and all 290,922 rows agree with the SQL rule. That is the 290,921 loaded groups plus the one made-up sample row.

@@ -35,7 +35,7 @@ In words: the browser calls the Next.js site on Amplify Hosting over HTTPS. The 
 | Amazon CloudWatch and AWS CloudFormation | [/status](https://third-strike.amplify.app/status) reads Amplify's own metrics for the last 24 hours and the live state of six alarms ([`lib/aws-metrics.ts`](../lib/aws-metrics.ts)); the alarms are one CloudFormation template ([`infra/alarms/template.yaml`](../infra/alarms/template.yaml)). Each API request writes one line to CloudWatch Logs with its time and the part spent in Postgres. The production role may only read metrics and alarm states. More in [OBSERVABILITY.md](OBSERVABILITY.md). |
 | Amplify environment roles and secrets | Each environment runs on an IAM role written for it (full role-permissions mode with a least-privilege role): build and runtime logs, the cache, its own backend, Bedrock models and the one guardrail. The visitor-hash salt is an Amplify secret. No AWS key is stored in code. |
 
-**What the watch does and does not do.** The weekly watch finds a newer IRS file and rebuilds the data. It does not load that rebuild into production by itself. A person reads the difference and loads it ([RELEASE.md](RELEASE.md)). On December 25, 2026 the status page showed a newer e-Postcard file, posted December 24, found and not yet loaded.
+**What the watch does and does not do.** The weekly watch finds a newer IRS file and rebuilds the data. It does not load that rebuild into production by itself. A person reads the difference and loads it ([RELEASE.md](RELEASE.md)). The e-Postcard list posted on December 24, 2026 went through these steps and was loaded on December 27.
 
 ## Built with the AWS Agent Toolkit
 

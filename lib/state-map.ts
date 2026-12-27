@@ -28,6 +28,15 @@ export type StateFigure = {
 export const EDGES = [2.5, 3, 3.5, 4];
 export const shade = (share: number): number => EDGES.filter((e) => share >= e).length;
 export const SHADE_LABELS = ["Under 2.5%", "2.5% to 2.9%", "3% to 3.4%", "3.5% to 3.9%", "4% or more"];
+export const SHADE_LABELS_ES = ["Menos de 2.5%", "2.5% a 2.9%", "3% a 3.4%", "3.5% a 3.9%", "4% o más"];
+
+// The states whose name is written differently in Spanish.
+const NAME_ES: Record<string, string> = {
+  DC: "Distrito de Columbia", HI: "Hawái", LA: "Luisiana", MS: "Misisipi", MO: "Misuri", NH: "Nuevo Hampshire", NJ: "Nueva Jersey",
+  NM: "Nuevo México", NY: "Nueva York", NC: "Carolina del Norte", ND: "Dakota del Norte", OR: "Oregón", PA: "Pensilvania",
+  SC: "Carolina del Sur", SD: "Dakota del Sur", WV: "Virginia Occidental",
+};
+export const stateName = (code: string, lang: "en" | "es"): string => (lang === "es" && NAME_ES[code]) || STATE_NAME[code] || code;
 
 export const SOON_DAYS = 90;
 

@@ -3,7 +3,7 @@ import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import sitemap from "@/app/sitemap";
 import { SHELL } from "@/components/shell/lang";
-import { STATS, headline } from "@/content/stats";
+import { STATS, headline, lead, schoolBoth } from "@/content/stats";
 import { VIDEO, videoLink } from "@/content/video";
 
 // What the pages claim, held to the counts they come from. Each share is shown with its count and its test, so a
@@ -23,6 +23,19 @@ describe("the headline figures", () => {
     expect(h.rightBoth.n - h.right.n).toBe(b.revokedA + b.revokedB);
     expect(h.rightBoth.of - h.right.of).toBe(b.flaggedA + b.flaggedB);
     expect(h.right.n).toBe(a.revokedA + a.revokedB);
+  });
+  it("say where the lead over the usual count comes from, and the two parts add up", () => {
+    const l = lead();
+    expect(l).toEqual({ filedBefore: 1150, usual: 1080, neverFiled: 776, all: 1926 });
+    // backtest_ab.py counts the never-filed groups on its own, and gives the same number.
+    expect(STATS.backtest[0].revokedB).toBe(l.neverFiled);
+  });
+  it("give the school test's weak half beside its strong one, on the page that quotes it", () => {
+    const s = schoolBoth();
+    expect(s).toEqual({ cancelled: 128, found: 92, usual: 58, listed: 227, listedCancelled: 92, filedBefore: 181, filedInTime: 87 });
+    const page = readFileSync(join(process.cwd(), "app", "for-districts", "page.tsx"), "utf8");
+    expect(page).toContain("S.listedCancelled");
+    expect(page).toContain("/proof/method#schools");
   });
   it("keep the counts the pages quote beside them", () => {
     expect(STATS.national.twoMissing).toBe(67037);

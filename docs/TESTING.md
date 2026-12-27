@@ -8,11 +8,11 @@ Counted on December 27, 2026. Run the commands to get today's counts.
 
 | Tests | Count | Command that prints the count |
 |---|---:|---|
-| Unit tests | 592 in 50 files, all passing | `npx vitest run tests/unit` |
+| Unit tests | 598 in 52 files, all passing | `npx vitest run tests/unit` |
 | Pipeline rule tests (Python) | 44 | `python -m pytest pipeline/tests --collect-only -q` |
-| Browser tests | 92, each on a desktop and a phone: 184 runs | `npx playwright test --list` |
+| Browser tests | 95, each on a desktop and a phone: 190 runs | `npx playwright test --list` |
 
-A few of the 184 browser runs are skipped because they check something only one of the two has, such as Tab order or the phone menu. The [daily run against production](https://github.com/usv240/third-strike/actions/workflows/live.yml) posts the counts each time.
+A few of the 190 browser runs are skipped because they check something only one of the two has, such as Tab order or the phone menu. The [daily run against production](https://github.com/usv240/third-strike/actions/workflows/live.yml) posts the counts each time.
 
 ## Every command
 

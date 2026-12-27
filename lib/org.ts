@@ -33,6 +33,8 @@ export type Org = {
   revoked_on: string | null;
   reinstated_on: string | null;
   as_of: string;
+  /** The posting date of the e-Postcard list loaded beside the master file, which can be newer than as_of. */
+  epostcard_date?: string | null;
   /** The day the IRS posted the latest cancellation on its list, when the group has one. */
   posted_on?: string | null;
   /** Only on a group the IRS has cancelled that has left the master file: the last day to ask for backdating inside
@@ -93,7 +95,7 @@ export const GROUPS = `(
 /** The columns of one group, read from GROUPS as "o" joined to public.data_release as "r". */
 export const ORG_COLS = `o.ein, o.name, o.sort_name, o.display_name, o.city, o.state, o.zip5, o.group_exemption, o.ntee, o.ruling_ym,
   o.filing_req, o.pf_filing_req, o.acct_pd, o.latest_period, o.rule, o.missing, o.status, o.next_due::text, o.file_by::text,
-  o.cancel_on::text, o.extended_last_day::text, o.revoked_on::text, o.reinstated_on::text, r.as_of::text,
+  o.cancel_on::text, o.extended_last_day::text, o.revoked_on::text, o.reinstated_on::text, r.as_of::text, r.epostcard_date::text,
   o.posted_on::text, o.window_end::text, o.times_cancelled, o.subsection`;
 
 /** True for a group read from the IRS list of cancelled groups: it has left the master file. */
