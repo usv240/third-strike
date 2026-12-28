@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 import { InfoButton } from "@/components/info/InfoButton";
+import { PhoneFold } from "@/components/read/PhoneFold";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import type { InfoId } from "@/content/info";
 import { query } from "@/lib/db";
@@ -487,6 +488,7 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
             />
             <Row label="Requests in the last hour" value={h.lastHour.toLocaleString()} note={h.since ? `Measured since ${longDate(h.since.slice(0, 10))}. Our own daily tests are included. The load test below and the small speed reports browsers send are left out.` : undefined} />
           </dl>
+          <PhoneFold label="what caused the errors, and each route">
           <p className="t-small mt-4 measure">
             On December 23, 2026 our AI reviewer, set up as a strict contest judge, found three inputs that returned a server error, 23 requests in all: a district
             lookup for five Georgia ZIP codes, a search with no letters in it and a key request with a malformed header. Each
@@ -521,6 +523,7 @@ function SpeedSection({ h, amp, alarms }: { h: Health | null; amp: AmplifyDay | 
               </tbody>
             </table>
           </div>
+          </PhoneFold>
         </>
       ) : (
         <p className="measure">Every API request is timed from the first one after this section went live. The figures fill in as visitors use the site.</p>
@@ -550,6 +553,7 @@ function LoadBlock({ run, title, info }: { run: LoadRun; title: string; info?: b
   return (
     <>
       <h3 className="font-black mt-8">{title}{info ? <InfoButton id="status.load" /> : null}</h3>
+      <PhoneFold label="each step of the run">
       <dl data-ui>
         {run.steps.map((st) => (
           <Row
@@ -560,6 +564,7 @@ function LoadBlock({ run, title, info }: { run: LoadRun; title: string; info?: b
           />
         ))}
       </dl>
+      </PhoneFold>
       <p className="t-small muted measure mt-3">
         {run.summary} Run {longDate(run.ran_on)} from one laptop against {run.target}, {run.seconds_per_step} seconds a step, with <code>scripts/load-test.mjs</code>.
       </p>
@@ -590,6 +595,7 @@ function AmplifyBlock({ d }: { d: AmplifyDay }) {
     <>
       <h3 className="font-black mt-8">What Amplify measured, the last 24 hours<InfoButton id="status.amplify" /></h3>
       <HourBars hours={d.hours} />
+      <PhoneFold label="errors, cache, firewall and database">
       <dl data-ui className="mt-4">
         <Row label="Requests to the site" value={d.requests.toLocaleString()} note={`Pages, files and API calls, ${d.serverRuns.toLocaleString()} of them run by server code; the rest came straight from the edge cache.`} />
         <Row label="Server errors" value={d.errors5xx.toLocaleString()} note={d.requests ? (d.errors5xx && (100 * d.errors5xx) / d.requests < 0.01 ? "Under 0.01% of requests." : `${((100 * d.errors5xx) / d.requests).toFixed(2)}% of requests.`) : undefined} />
@@ -605,6 +611,7 @@ function AmplifyBlock({ d }: { d: AmplifyDay }) {
           />
         ) : null}
       </dl>
+      </PhoneFold>
     </>
   );
 }
@@ -643,6 +650,7 @@ function AlarmBlock({ alarms }: { alarms: AlarmState[] }) {
     <>
       <h3 className="font-black mt-8">Alarms<InfoButton id="status.alarms" /></h3>
       <p className="mt-2 measure">{going === 0 ? `All ${alarms.length} quiet or waiting for data.` : `${going} of ${alarms.length} going off.`}</p>
+      <PhoneFold label="each alarm">
       <dl data-ui className="mt-4">
         {alarms.map((a) => (
           <Row
@@ -653,6 +661,7 @@ function AlarmBlock({ alarms }: { alarms: AlarmState[] }) {
           />
         ))}
       </dl>
+      </PhoneFold>
     </>
   );
 }

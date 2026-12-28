@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { InfoButton } from "@/components/info/InfoButton";
+import { PhoneFold } from "@/components/read/PhoneFold";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { ArchDiagram } from "@/components/stack/ArchDiagram";
 import EVAL from "@/content/debate-eval.json";
@@ -93,11 +94,17 @@ const services = (n: Loaded) => [
   },
   {
     name: "GitHub Actions",
-    does: "Five jobs on the public repository: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day, then a read of every JavaScript file a visitor gets for keys and server-only settings (each run first shows the check catching a planted fake key), and two tries each read three ways: the reply on the page, its line in the CloudWatch runtime log by request id (read-only, through GitHub's OIDC token), and the row Postgres stored, with the counts shown on the status page; a daily database read on the free plan; a cache refresh just after midnight Eastern, so wording that follows the calendar changes on the day, signed in to AWS with GitHub's OIDC token and a role that may only refresh this app's cache; and the second runner of the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
+    does: "Five jobs on the public repository test the code, test the live site and keep the data and the cache current. They are: types, lint and every unit and rule test on each push; the API tests, the six tries and the browser tests against the live site on each push and every day, then a read of every JavaScript file a visitor gets for keys and server-only settings (each run first shows the check catching a planted fake key), and two tries each read three ways: the reply on the page, its line in the CloudWatch runtime log by request id (read-only, through GitHub's OIDC token), and the row Postgres stored, with the counts shown on the status page; a daily database read on the free plan; a cache refresh just after midnight Eastern, so wording that follows the calendar changes on the day, signed in to AWS with GitHub's OIDC token and a role that may only refresh this app's cache; and the second runner of the weekly IRS watch, which rebuilds every Georgia group when the IRS posts a newer file, checks every rebuilt row against the rule written in SQL, and publishes what would change.",
     why: "The live site is tested as visitors use it, and the data says how fresh it is without anyone having to look.",
     see: [{ href: "/status", label: "The IRS watch on Status" }, { href: `${REPO}/actions`, label: "Every run" }],
   },
 ];
+
+// A phone shows the first sentence and folds the rest away.
+const firstSentence = (text: string): [string, string] => {
+  const end = text.indexOf(". ");
+  return end < 0 ? [text, ""] : [text.slice(0, end + 1), text.slice(end + 2)];
+};
 
 // The short version: each service that is deployed today, next to the one job it does here. The longer "Each piece"
 // section below says why. A row goes in only when the piece is live.
@@ -182,14 +189,17 @@ export default async function StackPage() {
       </ReadSection>
 
       <ReadSection id="services" title="Each piece, and why" info={<InfoButton id="stack.service" />}>
-        {services(n).map((s) => (
+        {services(n).map((s) => [s, ...firstSentence(s.does)] as const).map(([s, first, rest]) => (
           <div key={s.name} className="svc" data-reveal>
             <h3>{s.name}</h3>
-            <p className="mt-2">{s.does}</p>
-            <p className="mt-2">{s.why}</p>
-            <p className="t-small mt-2">
-              Where you see it: {s.see.map((l, i) => <span key={l.href}>{i ? ", " : ""}<Link href={l.href}>{l.label}</Link></span>)}
-            </p>
+            <p className="mt-2">{first}</p>
+            <PhoneFold label="how, why, and where you see it">
+              {rest ? <p className="mt-2">{rest}</p> : null}
+              <p className="mt-2">{s.why}</p>
+              <p className="t-small mt-2">
+                Where you see it: {s.see.map((l, i) => <span key={l.href}>{i ? ", " : ""}<Link href={l.href}>{l.label}</Link></span>)}
+              </p>
+            </PhoneFold>
           </div>
         ))}
         <div className="svc" data-reveal>

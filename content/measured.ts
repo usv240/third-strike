@@ -7,15 +7,15 @@
 import LOAD from "./load-test.json";
 import ROLES from "./roles-check.json";
 import RUNNING from "./running-cost.json";
-import { STATS, fmt, headline, pct } from "./stats";
+import { STATS, fmt, headline, pct, range95 } from "./stats";
 import { longDate } from "@/lib/format";
 
 /** The live site against its own targets, as the Status page read on this day (docs/OBSERVABILITY.md, "The last reading"). */
 export const LIVE_READING = {
-  on: "2026-12-25",
+  on: "2026-12-27",
   days: 30,
-  noError: { reading: "99.45", target: "99.5", errors: 25, requests: 4519, inOneHalfHour: 23 },
-  underOneSecond: { reading: "93.60", target: "95" },
+  noError: { reading: "99.58", target: "99.5", errors: 25, requests: 5934, inOneHalfHour: 23 },
+  underOneSecond: { reading: "94.19", target: "95" },
 } as const;
 
 export type Measure = {
@@ -23,6 +23,8 @@ export type Measure = {
   what: string;
   /** The result, with its count. */
   figure: string;
+  /** The 95% range of a share, for the figures that are a share of groups. */
+  range?: string;
   /** What it was counted over. */
   sample: string;
   /** The day of the run, or the IRS file and the window the outcomes were read over. */
@@ -36,6 +38,12 @@ export type Measure = {
 };
 
 const share = (n: number, of: number) => `${pct(n, of)}% (${fmt(n)} of ${fmt(of)})`;
+
+const range = (n: number, of: number) => {
+  const r = range95(n, of);
+  return `${r.low}% to ${r.high}%`;
+};
+const underTarget = (x: { reading: string; target: string }) => (Number(x.reading) < Number(x.target) ? "Under its target" : undefined);
 
 export function measured(): Measure[] {
   const h = headline();
@@ -52,6 +60,7 @@ export function measured(): Measure[] {
     {
       what: "Georgia cancellations that were on Third Strike's list first",
       figure: share(h.found.n, h.found.of),
+      range: range(h.found.n, h.found.of),
       sample: `Every Georgia group the IRS cancelled in the year after the ${a.snapshot} file`,
       date: firstTest,
       command: "python -I pipeline/analysis/backtest_ab.py <data>",
@@ -59,6 +68,7 @@ export function measured(): Measure[] {
     {
       what: "The same cancellations found by the usual three-year count",
       figure: share(h.usual.n, h.usual.of),
+      range: range(h.usual.n, h.usual.of),
       sample: "The same cancelled groups",
       date: firstTest,
       command: "python -I pipeline/analysis/baseline_naive.py <data>",
@@ -66,6 +76,7 @@ export function measured(): Measure[] {
     {
       what: "Flagged groups that were later cancelled",
       figure: share(h.right.n, h.right.of),
+      range: range(h.right.n, h.right.of),
       sample: `Every group Third Strike flagged on the ${a.snapshot} file`,
       date: firstTest,
       command: "python -I pipeline/analysis/backtest_ab.py <data>",
@@ -73,6 +84,7 @@ export function measured(): Measure[] {
     {
       what: "Flagged groups that then filed in time",
       figure: share(a.filedA, a.flaggedA),
+      range: range(a.filedA, a.flaggedA),
       sample: "The flagged groups that had filed a yearly form before",
       date: firstTest,
       command: "python -I pipeline/analysis/backtest_ab.py <data>",
@@ -80,6 +92,7 @@ export function measured(): Measure[] {
     {
       what: "The second test, a year later",
       figure: share(b.caught, b.revoked),
+      range: range(b.caught, b.revoked),
       sample: `Every Georgia group the IRS cancelled after the ${b.snapshot} file`,
       date: `IRS files of ${b.snapshot}, outcomes read ${b.window}`,
       command: "python -I pipeline/analysis/backtest_ab.py <data>",
@@ -133,7 +146,7 @@ export function measured(): Measure[] {
       date: longDate(r.on),
       command: "Read from the Status page",
       href: "/status",
-      miss: "Under its target",
+      miss: underTarget(r.noError),
     },
     {
       what: "API requests answered in under one second",
@@ -142,7 +155,7 @@ export function measured(): Measure[] {
       date: longDate(r.on),
       command: "Read from the Status page",
       href: "/status",
-      miss: "Under its target",
+      miss: underTarget(r.underOneSecond),
     },
   ];
 }

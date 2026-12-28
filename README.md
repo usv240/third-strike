@@ -37,14 +37,14 @@ Every figure has the command or page that prints it. `<data>` is a folder of the
 | Flagged groups that had filed before, and then filed in time | 612 of 2,000 (31%) | `backtest_ab.py` |
 | Wrong answers stored with the database guard on, and with it switched off on a test copy | 0 of 600, and 400 of 600 | `node scripts/roles-check.mjs --local`, output in [`docs/roles-check.md`](docs/roles-check.md) |
 | Sampled groups whose latest tax year matches ProPublica's Nonprofit Explorer | 267 of 300 (the other 33 are newer here) | [`crosscheck_propublica.py`](pipeline/analysis/crosscheck_propublica.py) |
-| Unit tests | 598 in 52 files, passing on December 27, 2026 | `npm ci && npm run check` |
+| Unit tests | 602 in 52 files, passing on December 27, 2026 | `npm ci && npm run check` |
 | Load on the preview copy, 100 visitors at once, popular groups served from the edge cache | 262 replies a second, median 120 ms, no errors | `node scripts/load-test.mjs` |
 | The same with each visitor asking for a different group, 50 at once | 53 replies a second; 136 of 1,050 requests (13%) were told "resting, try again" | `node scripts/load-test.mjs` |
 | Cost of the whole build, December 13 to 23, 2026 | $1.73 | Table on [How it is built](https://third-strike.amplify.app/stack) |
 
 - **The IRS's own caveat.** The outcomes come from the IRS automatic revocation list, of which the IRS says: "System limitations cause some inaccurate revocation dates." ([IRS bulk data](https://www.irs.gov/charities-non-profits/tax-exempt-organization-search-bulk-data-downloads))
 - **The back-test covers Georgia and two past years.** The November 2025 test gives 1,661 of 2,261 (73%).
-- **The live site missed its own targets on December 25, 2026.** 99.45% of API requests had no server error against a target of 99.5%, and 93.60% answered in under one second against 95%. [Status](https://third-strike.amplify.app/status) shows today's reading. [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) names each cause.
+- **The live site against its own targets, December 27, 2026.** 99.58% of API requests had no server error, past the target of 99.5%. 94.19% answered in under one second, still short of 95%. [Status](https://third-strike.amplify.app/status) shows today's reading. [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) names each cause.
 
 More figures and their methods: [docs/RULES.md](docs/RULES.md).
 

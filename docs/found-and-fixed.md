@@ -4,6 +4,13 @@ What our reviews and our own tests found on the live site, what changed, and the
 
 An audit here means a strict review of the production site by an AI reviewer we set up as a contest judge. It opens real cards, compares them with the IRS files and writes down every defect.
 
+## December 27, 2026: our own reading of the pages
+
+| Found | Changed | Guarded by |
+|---|---|---|
+| The back-test shares stood alone, so a reader could not tell how much of a lead could be chance. | Each share has its 95% range beside it. | [`tests/unit/measured.test.ts`](../tests/unit/measured.test.ts) checks the ranges and that the two headline ranges stay apart. |
+| On a phone, Status and Stack ran past 16,000 pixels. | Long detail opens on request on a phone. A wide screen, print and a browser without JavaScript always show it. | A browser test in [`tests/e2e/site.spec.ts`](../tests/e2e/site.spec.ts). |
+
 ## December 27, 2026: audit 19
 
 | Found | Changed | Guarded by |

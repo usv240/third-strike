@@ -675,16 +675,21 @@ test("the proof page opens with its result", async ({ page, isMobile }) => {
   await expect(figures).toContainText("135 days");
   await expect(figures).not.toContainText("exact day");
   await expect(page.locator("#try")).toContainText("System limitations cause some inaccurate revocation dates.");
-  // Every measured figure has its sample, its date and its command, and the two readings under target are in the list.
+  // Every measured figure has its sample, its date and its command, and a reading under target is in the list.
+  // On a phone the first four are open and the rest come with one press.
+  if (isMobile) await page.getByRole("button", { name: "Show the other 9 figures" }).click();
   const measured = page.locator("#measured");
   await expect(measured.locator("ul.measured > li")).toHaveCount(13);
   await expect(measured).toContainText("python -I pipeline/analysis/backtest_ab.py <data>");
   await expect(measured).toContainText("0 of 600");
   await expect(measured).toContainText("node scripts/roles-check.mjs --local");
-  await expect(measured.locator("li.miss")).toHaveCount(2);
-  await expect(measured.locator("li.miss").first()).toContainText("99.45% against a target of 99.5%");
-  await expect(measured.locator("li.miss").first()).toContainText("25 server errors in 4,519 requests");
-  await expect(measured.locator('li.miss a[href="/status"]')).toHaveCount(2);
+  await expect(measured.locator("li.miss")).toHaveCount(1);
+  await expect(measured.locator("li.miss")).toBeVisible();
+  await expect(measured).toContainText("73% to 77%");
+  await expect(page.locator("#worth")).toContainText("$530,200");
+  await expect(measured.locator("li.miss").first()).toContainText("94.19% against a target of 95%");
+  await expect(measured).toContainText("25 server errors in 5,934 requests");
+  await expect(measured.locator('a[href="/status"]')).toHaveCount(3);
   await page.getByRole("link", { name: "Read the method and limits" }).click();
   await expect(page).toHaveURL(/\/proof\/method$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Method and limits");
@@ -754,4 +759,22 @@ test("the steps and the ready answers on a group page name the same tax year", a
     expect(year, path).toBeTruthy();
     expect(steps, path).toContain(`tax year ${year}`);
   }
+});
+
+test("a phone opens long detail on request, and a wide screen always shows it", async ({ page, isMobile }) => {
+  await page.goto("/stack");
+  const fold = page.locator("#services .phone-fold").first();
+  const body = fold.locator(".phone-fold-body");
+  const button = fold.locator(".phone-fold-btn");
+  if (!isMobile) {
+    await expect(body).toBeVisible();
+    await expect(button).toBeHidden();
+    return;
+  }
+  await expect(body).toBeHidden();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(body).toBeVisible();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await expect(button).toHaveText(/^Hide/);
 });

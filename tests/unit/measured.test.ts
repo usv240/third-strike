@@ -2,7 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { GUARD_CODE, guardSays } from "@/content/guard-words";
+import { REAPPLY_FEE } from "@/content/fees";
 import { LIVE_READING, measured } from "@/content/measured";
+import { oneRound, range95, schoolBoth } from "@/content/stats";
 import { CODE_NAMES } from "@/lib/tamper-attacks";
 
 // The "Measured" block on /proof and the last step of the home page's two-minute check. Every figure in them is read
@@ -57,17 +59,40 @@ describe("the measured block", () => {
     }
   });
 
-  it("shows the one documented miss beside the passes, with the numbers the status document gives", () => {
+  it("shows a reading under its target beside the passes, with the numbers the status document gives", () => {
     const missed = rows.filter((m) => m.miss);
-    expect(missed.map((m) => m.figure)).toEqual(["99.45% against a target of 99.5%", "93.60% against a target of 95%"]);
+    expect(missed.map((m) => m.figure)).toEqual(["94.19% against a target of 95%"]);
     for (const m of missed) expect(m.href).toBe("/status");
-    expect(missed[0].sample).toBe("25 server errors in 4,519 requests to the live site over 30 days");
+    expect(by(/without a server error/).figure).toBe("99.58% against a target of 99.5%");
+    expect(by(/without a server error/).sample).toBe("25 server errors in 5,934 requests to the live site over 30 days");
     const doc = read("docs", "OBSERVABILITY.md");
-    expect(doc).toContain("## The last reading: December 25, 2026");
-    expect(LIVE_READING.on).toBe("2026-12-25");
-    expect(doc).toContain("| API requests answered without a server error, 30 days | 99.5% | 99.45% (25 server errors in 4,519 requests) |");
-    expect(doc).toContain("| API requests answered in under one second | 95% | 93.60% |");
+    expect(doc).toContain("## The last reading: December 27, 2026");
+    expect(LIVE_READING.on).toBe("2026-12-27");
+    expect(doc).toContain("| API requests answered without a server error, 30 days | 99.5% | 99.58% (25 server errors in 5,934 requests) |");
+    expect(doc).toContain("| API requests answered in under one second | 95% | 94.19% |");
     expect(doc).toContain(`${LIVE_READING.noError.inOneHalfHour} fell inside one half hour on December 23, 2026`);
+  });
+});
+
+describe("ranges and one round of notes", () => {
+  it("gives the Wilson 95% range, wide for a small count and narrow for a large one", () => {
+    // Reference values: 8 of 10 is 49.0% to 94.3% in Wilson's interval.
+    expect(range95(8, 10)).toEqual({ low: 49, high: 94 });
+    expect(range95(1926, 2570)).toEqual({ low: 73, high: 77 });
+    expect(range95(1080, 2570)).toEqual({ low: 40, high: 44 });
+    expect(range95(0, 600).low).toBe(0);
+  });
+  it("puts a range on each share of groups and on nothing else", () => {
+    const rows = measured();
+    expect(rows.filter((m) => m.range).length).toBe(5);
+    expect(rows.find((m) => /on Third Strike's list first/.test(m.what))!.range).toBe("73% to 77%");
+  });
+  it("keeps the school lead clear of chance: the two ranges do not meet", () => {
+    const s = schoolBoth();
+    expect(range95(s.usual, s.cancelled).high).toBeLessThan(range95(s.found, s.cancelled).low);
+  });
+  it("works out one round of notes from the headline and the lower IRS fee", () => {
+    expect(oneRound(REAPPLY_FEE.ez)).toEqual({ notes: 3042, reached: 1928, notesPerTen: 16, fees: 530200 });
   });
 });
 

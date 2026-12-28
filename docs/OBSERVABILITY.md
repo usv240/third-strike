@@ -2,14 +2,14 @@
 
 How Third Strike measures itself, what the figures were on the last reading, and where it falls short of its own targets. The live figures are on the [Status page](https://third-strike.amplify.app/status), which reads them as it loads.
 
-## The last reading: December 25, 2026
+## The last reading: December 27, 2026
 
 Read from the public Status page. These move, so check the page for today's.
 
 | Measure | Target | Reading | Met? |
 |---|---|---|---|
-| API requests answered without a server error, 30 days | 99.5% | 99.45% (25 server errors in 4,519 requests) | No. The error budget is used up. |
-| API requests answered in under one second | 95% | 93.60% | No |
+| API requests answered without a server error, 30 days | 99.5% | 99.58% (25 server errors in 5,934 requests) | Yes, with 16% of the error budget left |
+| API requests answered in under one second | 95% | 94.19% | No. On December 27 alone it was 97.3% |
 | CloudWatch alarms | All quiet | All 6 quiet or waiting for data | Yes |
 | Database compute this month, both copies | 100 BCU-hours free | 21.75 used by December 24, a pace of about 28.7 for the month | Yes |
 
@@ -17,8 +17,9 @@ Read from the public Status page. These move, so check the page for today's.
 
 - 23 fell inside one half hour on December 23, 2026. An AI reviewer we set up as a strict contest judge sent searches of punctuation only, oversized district lists and a malformed Origin header. Each of those inputs now gets a plain answer and has a test.
 - 2 came on December 24: a district lookup that ran past its time limit beside our browser tests, which led to the stored search name, and the first reading of the release summary, which now runs one query at a time.
-- By route over the last 7 days on that reading: the district lookup had 17 errors, search 6, and the starter key route 1.
-- On speed, four of the busiest routes had a 95th percentile over one second on that reading: the list matcher (2.1 s), the district lookup (2.6 s), the tries page (1.5 s) and search (1.1 s). For the matcher, the district lookup and search, 96% to 100% of the time was spent waiting on Postgres.
+- By route over the 7 days to December 25: the district lookup had 17 errors, search 6, and the starter key route 1.
+- On speed, 351 requests took a second or more in the 7 days to December 27. The list matcher had 163 of them, the tries page 62 (its live AI tries wait on Bedrock), the district lookup 46 and search 32.
+- In the 7 days to December 25, four of the busiest routes had a 95th percentile over one second: the list matcher (2.1 s), the district lookup (2.6 s), the tries page (1.5 s) and search (1.1 s). For the matcher, the district lookup and search, 96% to 100% of the time was spent waiting on Postgres.
 
 The window is 30 days, so the errors of December 23 stay in the figure until late January. We show the miss as it is.
 

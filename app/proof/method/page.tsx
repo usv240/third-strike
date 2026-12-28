@@ -10,7 +10,7 @@ import EVAL_V2 from "@/content/debate-eval-v2.json";
 import EVAL_V3 from "@/content/debate-eval-v3.json";
 import EVAL_V5 from "@/content/debate-eval-v5.json";
 import EVAL_V5_NOW from "@/content/debate-eval-v5-rescored.json";
-import { STATS, fmt, headline, pct, lead, schoolBoth } from "@/content/stats";
+import { STATS, fmt, headline, pct, lead, range95, schoolBoth } from "@/content/stats";
 import { longDate } from "@/lib/format";
 import ROLES from "@/content/roles-check.json";
 
@@ -47,6 +47,8 @@ export default function ProofMethodPage() {
   const [m24, m25] = STATS.misses;
   const L = lead();
   const SB = schoolBoth();
+  const ours = range95(SB.found, SB.cancelled);
+  const theirs = range95(SB.usual, SB.cancelled);
   const h = headline();
   const P = STATS.pilot;
   const X = STATS.crosscheck;
@@ -128,6 +130,10 @@ export default function ProofMethodPage() {
             </tbody>
           </table>
         </div>
+        <p className="measure">
+          With {SB.cancelled} groups the shares are rough, and the lead still holds: the 95% range is {ours.low}% to {ours.high}% for our list
+          and {theirs.low}% to {theirs.high}% for the usual rule.
+        </p>
         <p className="measure">
           So a listed school group is a group to call, and fewer than half of them went on to lose their status.
         </p>

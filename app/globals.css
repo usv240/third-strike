@@ -502,6 +502,12 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .read-jump ol { list-style: none; padding: 0 0 8px; margin: 0; display: grid; gap: 0 20px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .read-jump li a { display: block; padding-block: 9px; color: var(--ink); }
 .fold > summary { color: var(--carbon); }
+/* Detail a phone shows on request (components/read/PhoneFold.tsx). Wider screens, print and no-script always show it. */
+.phone-fold-btn { display: none; }
+@media screen and (max-width: 640px) and (scripting: enabled) {
+  .phone-fold-btn { display: inline-flex; min-height: 44px; margin-top: 8px; text-align: left; }
+  .phone-fold:not([data-open]) > .phone-fold-body { display: none; }
+}
 .read-rail ol { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
 .read-rail a { color: var(--ink-2); text-decoration: none; }
 .read-rail a:hover, .read-rail a:focus-visible { color: var(--carbon); text-decoration: underline; }
@@ -913,6 +919,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 /* /proof: every measured figure with its sample, its date and its command. A figure under its target sits in the
    same list on the pink copy. */
 .measured { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.measured + .phone-fold .measured { margin-top: 12px; }
 .measured > li { background: var(--paper-2); padding: 18px 20px; display: grid; gap: 14px; min-width: 0; }
 .measured > li > * { min-width: 0; }
 @media (min-width: 900px) { .measured > li { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); column-gap: 40px; align-items: start; } }

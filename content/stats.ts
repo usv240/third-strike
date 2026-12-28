@@ -90,6 +90,17 @@ export const STATS = {
 
 export const pct = (a: number, b: number) => Math.round((100 * a) / b);
 
+/**
+ * The 95% range around a share (the Wilson score interval), in whole percent. Every Georgia group was counted, so this
+ * is not a sampling error: it says how far a share of this many groups could move by chance from one year to the next.
+ */
+export function range95(n: number, of: number): { low: number; high: number } {
+  const z = 1.96, p = n / of, d = 1 + (z * z) / of;
+  const mid = (p + (z * z) / (2 * of)) / d;
+  const half = (z * Math.sqrt((p * (1 - p)) / of + (z * z) / (4 * of * of))) / d;
+  return { low: Math.round(100 * (mid - half)), high: Math.round(100 * (mid + half)) };
+}
+
 /** Both school tests together. */
 export function schoolBoth() {
   const sum = (k: "cancelled" | "found" | "usual" | "listed" | "listedCancelled" | "filedBefore" | "filedInTime") => STATS.schoolBacktest.reduce((n, t) => n + t[k], 0);
@@ -125,5 +136,13 @@ export function headline() {
     right: { n: later, of: listed, pct: pct(later, listed) },
     rightBoth: { n: laterBoth, of: listedBoth, pct: pct(laterBoth, listedBoth) },
   };
+}
+/**
+ * One round of notes on the November 2024 list, in plain arithmetic: how many notes for every ten groups that went on
+ * to lose their status, and the lowest IRS fee for all of those groups to apply again (content/fees.ts).
+ */
+export function oneRound(fee: number) {
+  const { right } = headline();
+  return { notes: right.of, reached: right.n, notesPerTen: Math.round((10 * right.of) / right.n), fees: right.n * fee };
 }
 export const fmt = (n: number) => n.toLocaleString("en-US");

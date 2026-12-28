@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoButton } from "@/components/info/InfoButton";
 import { TryIt } from "@/components/proof/TryIt";
+import { PhoneFold } from "@/components/read/PhoneFold";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
-import { LIVE_READING, measured } from "@/content/measured";
+import { REAPPLY_FEE } from "@/content/fees";
+import { LIVE_READING, measured, type Measure } from "@/content/measured";
 import SAMPLES from "@/content/proof-samples.json";
-import { STATS, fmt, headline, lead } from "@/content/stats";
+import { STATS, fmt, headline, lead, oneRound } from "@/content/stats";
 import { longDate } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -15,16 +17,44 @@ export const metadata: Metadata = {
 
 const TOC = [
   { id: "figures", label: "What it caught" },
+  { id: "worth", label: "What a note is worth" },
   { id: "try", label: "A random sample" },
   { id: "measured", label: "Measured" },
   { id: "more", label: "Method and limits" },
 ];
+
+function MeasuredList({ rows }: { rows: Measure[] }) {
+  return (
+    <ul className="measured">
+      {rows.map((m) => (
+        <li key={m.what} className={m.miss ? "miss" : undefined}>
+          <div>
+            <p className="measured-fig tnum">{m.figure}</p>
+            <p className="measured-what">{m.what}</p>
+            {m.miss ? <p className="measured-flag">{m.miss}</p> : null}
+          </div>
+          <dl>
+            {m.range ? <div><dt>95% range</dt><dd className="tnum">{m.range}</dd></div> : null}
+            <div><dt>Sample</dt><dd>{m.sample}</dd></div>
+            <div><dt>Date</dt><dd>{m.date}</dd></div>
+            <div>
+              <dt>{m.href ? "Source" : "Command"}</dt>
+              <dd>{m.href ? <Link href={m.href}>{m.command}</Link> : <code>{m.command}</code>}</dd>
+            </div>
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function ProofPage() {
   const h = headline();
   const usual = STATS.baselines[0].usual;
   const L = lead();
   const rows = measured();
+  const missed = rows.filter((m) => m.miss).length;
+  const W = oneRound(REAPPLY_FEE.ez);
 
   return (
     <ReadLayout
@@ -78,6 +108,22 @@ export default function ProofPage() {
         </div>
       </ReadSection>
 
+      <ReadSection id="worth" title="What one round of notes is worth">
+        <p>
+          A note to each of the {fmt(W.notes)} groups on the November 2024 list would have reached {fmt(W.reached)} that went on to
+          lose their status. That is about {W.notesPerTen} notes for every 10 groups that needed one.
+        </p>
+        <p>
+          Winning the status back means applying again, with an IRS fee of ${REAPPLY_FEE.ez} or ${REAPPLY_FEE.full}. If all{" "}
+          {fmt(W.reached)} did, the fees alone would come to at least <strong className="tnum">${fmt(W.fees)}</strong>, in one state
+          and one year. The yearly e-Postcard that keeps the status is free.
+        </p>
+        <p>
+          Some of those groups had already closed, and how many would act on a note is the next thing to measure. The{" "}
+          <Link href="/proof/method#pilot">pilot list sealed on {STATS.pilot.sealed}</Link> was made for that.
+        </p>
+      </ReadSection>
+
       <ReadSection id="try" title="A random sample, row by row" wide>
         <div data-ui="">
           <TryIt tests={SAMPLES} />
@@ -93,32 +139,19 @@ export default function ProofPage() {
         <p className="measure">
           Each figure with what it was counted over, the day, and the command that prints it. In the commands,{" "}
           <code>&lt;data&gt;</code> is a folder of the public IRS files named in <code>pipeline/analysis/README.md</code>.
-          The last two fell short of their own targets, and they are in the list with the rest.
+          The 95% range says how far a share of that many groups could move by chance from one year to the next.
+          {missed ? ` ${missed === 1 ? "The last one is" : `The last ${missed} are`} still under target, and in the list with the rest.` : ""}
         </p>
-        <ul className="measured" data-reveal>
-          {rows.map((m) => (
-            <li key={m.what} className={m.miss ? "miss" : undefined}>
-              <div>
-                <p className="measured-fig tnum">{m.figure}</p>
-                <p className="measured-what">{m.what}</p>
-                {m.miss ? <p className="measured-flag">{m.miss}</p> : null}
-              </div>
-              <dl>
-                <div><dt>Sample</dt><dd>{m.sample}</dd></div>
-                <div><dt>Date</dt><dd>{m.date}</dd></div>
-                <div>
-                  <dt>{m.href ? "Source" : "Command"}</dt>
-                  <dd>{m.href ? <Link href={m.href}>{m.command}</Link> : <code>{m.command}</code>}</dd>
-                </div>
-              </dl>
-            </li>
-          ))}
-        </ul>
+        <MeasuredList rows={rows.slice(0, 4)} />
+        <PhoneFold label={`the other ${rows.length - 4} figures`}>
+          <MeasuredList rows={rows.slice(4)} />
+        </PhoneFold>
         <p className="measure">
-          The two readings under target are from {longDate(LIVE_READING.on)}. Of the {LIVE_READING.noError.errors} server
+          The two readings of the live site are from {longDate(LIVE_READING.on)}. Of the {LIVE_READING.noError.errors} server
           errors, {LIVE_READING.noError.inOneHalfHour} fell inside one half hour on December 23, 2026, when an AI reviewer we set up as a
           strict judge sent inputs the site did not yet answer plainly. Each of those inputs now gets a plain answer and has a
-          test. The count covers {LIVE_READING.days} days, so the errors stay in it for now.{" "}
+          test. The count covers {LIVE_READING.days} days, so the errors stay in it for now. Most of the slower replies are the
+          list matcher, which compares a whole list of names in one request.{" "}
           <Link href="/status">See today&apos;s reading</Link>
         </p>
       </ReadSection>

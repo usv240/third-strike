@@ -433,3 +433,17 @@ A strict judge audit of the live site scored 14 of 20 and found five bugs. Each 
 - The largest was in our own headline. The lead over the usual count comes mostly from groups that never filed, and the pages now
   give both parts. The school back-test was run again and gave the same figures, 72% found and 41% of the listed later cancelled.
 - Checks: 598 unit tests, 44 pipeline tests, types and lint clean.
+
+## December 27, evening: ranges, the worth of a round of notes, and shorter phone pages
+
+- The IRS-watch Lambda was updated with the owner's yes, from the committed files. AWS reports the same SHA-256 as the local package,
+  and the function is active. Its next regular run is Monday, December 28 at 13:17 UTC.
+- The five back-test shares on Proof carry a 95% range (Wilson interval, `range95` in `content/stats.ts`). The headline 75% has a range
+  of 73 to 77%, and the usual count's 42% a range of 40 to 44%.
+- A new section, "What one round of notes is worth": 3,042 notes, 1,928 groups that went on to lose their status, and at least $530,200
+  in IRS fees if all of them applied again.
+- The live reading is from December 27: 99.58% of API requests answered without a server error over 30 days, 94.19% in under one second.
+  The first meets its target of 99.5%, and the second is just under its target of 95%.
+- On a phone, long detail on Proof, Stack and Status opens on request. The hiding is CSS alone, so the text stays in the page for
+  print, search engines and browsers without JavaScript.
+- Checks: 602 unit tests, 44 pipeline tests, 96 browser tests on two screens, types and lint clean.
