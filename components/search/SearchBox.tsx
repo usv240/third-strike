@@ -71,6 +71,8 @@ export function SearchBox({ autoFocus = false, label, id, lang = "en", inState }
   const hits = short ? [] : found;
   // A prompt set by pressing Check on a short or empty box stays until the visitor types again.
   const [hint, setHint] = useState("");
+  // True while Check is waiting for the visitor to pick from the list, so the message reads as the next step, not a note.
+  const [needPick, setNeedPick] = useState(false);
   const msg = short ? hint : foundMsg;
   const listId = useId();
   const autoId = useId();
@@ -157,6 +159,7 @@ export function SearchBox({ autoFocus = false, label, id, lang = "en", inState }
     const pick = clearPick(term, res);
     if (pick.hit) return go(pick.hit);
     keepOpen();
+    setNeedPick(true);
     setMsg(res.length === 1 ? w.closest : pick.why === "twins" ? w.twins(res.length) : w.several(res.length));
   }
 
@@ -187,7 +190,7 @@ export function SearchBox({ autoFocus = false, label, id, lang = "en", inState }
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          onChange={(e) => { setQ(e.target.value); setHint(""); }}
+          onChange={(e) => { setQ(e.target.value); setHint(""); setNeedPick(false); }}
           onFocus={() => hits.length && setOpen(true)}
           onBlur={(e) => {
             // Focus moving to the Check button keeps the list; anywhere else closes it.
@@ -228,7 +231,7 @@ export function SearchBox({ autoFocus = false, label, id, lang = "en", inState }
         <label htmlFor={inputId}>{label ?? w.label}</label>
         <InfoButton id={w.info} />
       </div>
-      <p className="t-small muted mt-2" aria-live="polite">{msg}</p>
+      <p className={`mt-2 ${needPick ? "search-need" : "t-small muted"}`} aria-live="polite">{msg}</p>
     </form>
   );
 }

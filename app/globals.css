@@ -196,6 +196,7 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 /* ------------------------------------------------------------------ search */
 
 .search-form { display: flex; flex-direction: column; }
+.search-need { color: var(--ink); font-weight: 700; font-size: 1rem; line-height: 1.45; max-width: 720px; }
 .search-label { display: flex; align-items: center; gap: 4px; font-weight: 500; font-size: 16px; margin-bottom: 8px; order: -1; }
 .search-row { display: flex; align-items: stretch; max-width: 720px; position: relative; }
 .search-input {

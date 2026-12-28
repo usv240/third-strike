@@ -44,7 +44,7 @@ Every figure has the command or page that prints it. `<data>` is a folder of the
 
 - **The IRS's own caveat.** The outcomes come from the IRS automatic revocation list, of which the IRS says: "System limitations cause some inaccurate revocation dates." ([IRS bulk data](https://www.irs.gov/charities-non-profits/tax-exempt-organization-search-bulk-data-downloads))
 - **The back-test covers Georgia and two past years.** The November 2025 test gives 1,661 of 2,261 (73%).
-- **The live site against its own targets, December 27, 2026.** 99.58% of API requests had no server error, past the target of 99.5%. 94.19% answered in under one second, still short of 95%. [Status](https://third-strike.amplify.app/status) shows today's reading. [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) names each cause.
+- **The live site against its own targets, December 28, 2026.** 99.59% of API requests had no server error, past the target of 99.5%. 94.19% answered in under one second, still short of 95%. [Status](https://third-strike.amplify.app/status) shows today's reading. [docs/OBSERVABILITY.md](docs/OBSERVABILITY.md) names each cause.
 
 More figures and their methods: [docs/RULES.md](docs/RULES.md).
 
@@ -56,6 +56,8 @@ Four steps with the made-up sample group already filled in. No account, no key a
 2. **Open [its card](https://third-strike.amplify.app/org/sample).** You should see "2 years missing" and "File by May 17, 2027", the steps to file, and a calendar file with that day in it. May 15, 2027 is a Saturday, so the last day moves to the Monday. The stamp reads "File from Jan 1" until December 31, 2026 and "File now" from January 1, 2027. The group is made up and the card says so.
 3. **Open [the test behind the date](https://third-strike.amplify.app/proof).** You should see that 75% (1,926 of 2,570) of one year's Georgia cancellations were on the list first, against 42% for the usual three-year count.
 4. **Open [the try that stores a made-up answer](https://third-strike.amplify.app/change-the-answer?try=invent#try-invent).** You should see the try that writes "all clear" for the sample group, open with its last result: a "Held" stamp, "Held by: The database rule", and the database's reply, code 23514. Press the button to run it live and Postgres answers in its own words: `verdict guard: the measured rule gives "file_now" for group 1234567, so "all_clear" was kept out`.
+
+Then [type your own school's PTA or your child's league](https://third-strike.amplify.app/check). The groups are real, from every state.
 
 A longer walk and every test command: [docs/TESTING.md](docs/TESTING.md).
 
