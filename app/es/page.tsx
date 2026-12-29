@@ -40,7 +40,7 @@ export default async function EsHome() {
           <h1 className="t-head max-w-[14ch]">Third Strike en español</h1>
           <p className="t-lead mt-8 measure">
             Un tesorero voluntario puede dejar de presentar un formulario gratuito del IRS tres años seguidos, y el club pierde
-            la exención de impuestos. Third Strike muestra el último día para presentarlo, gratis y en diez segundos.
+            la exención de impuestos. Third Strike muestra el último día para presentarlo, gratis y sin crear una cuenta.
           </p>
           <div className="mt-10 hero-search"><SearchBox lang="es" id="buscar" /></div>
           <div className="hero-try">

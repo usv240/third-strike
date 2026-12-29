@@ -1,0 +1,33 @@
+# Third Strike
+
+> A free site that shows a PTA, booster club or youth league treasurer how many yearly IRS filings are missing and the last day to file, before the third miss ends the group's federal tax exemption. Built for the AWS "Amplify Your Ideas" competition, category Social good, on AWS Amplify Gen 3. It is not from the IRS; the IRS makes every decision.
+
+## The problem
+- A small tax-exempt group files one short form a year (for most, a free online postcard). Miss it three years in a row and the IRS cancels the exemption automatically, on the third due date.
+- The IRS published a list of groups close to that point once, in 2010, and says it will not publish another. Third Strike rebuilds that list from the IRS's own public files.
+- The user: a volunteer treasurer of a school parent group, booster club or youth league, often new to the job and not the person the IRS writes to.
+
+## Try it (no account, no key)
+- [Search any group](https://third-strike.amplify.app/check): 290,921 real groups in 59 states and territories, plus the 158,380 groups the IRS cancelled in the last three years.
+- [The made-up sample group's card](https://third-strike.amplify.app/org/sample): years missing, the last day to file, the steps, a calendar file, an email reminder and a handover note.
+- [Try to change the answer](https://third-strike.amplify.app/change-the-answer): press a button and production Postgres refuses a wrong answer with its own error, live.
+
+## Measured results
+- Back-test on Georgia IRS files from November 2024: 1,926 of 2,570 groups the IRS later cancelled were flagged in advance (75%), against 1,080 (42%) for the usual "three years with no filing" count. The November 2025 test gives 1,661 of 2,261 (73%).
+- School parent groups and booster clubs alone, both years: 92 of 128 cancelled groups flagged in advance (72%), against 58 (45%).
+- Database guard: with the trigger on, 0 of 600 wrong answers were stored; switched off on a test copy, 400 of 600 went in.
+- Every figure, its method and its command: [Proof](https://third-strike.amplify.app/proof). Today's live service figures: [Status](https://third-strike.amplify.app/status).
+
+## How it is built
+- AWS Amplify Hosting (Gen 3), preview and production environments.
+- Amplify managed Postgres: holds every card; triggers recompute the rule on every write and refuse an answer or a date that differs. Row level security on every table; the browser's key has no grant.
+- Amazon Bedrock with Guardrails: explains a card and writes the handover note; code checks every sentence.
+- AWS KMS signs a card so a printed copy can be checked in the browser. Amazon SNS and EventBridge Scheduler send reminders. AWS Lambda checks the IRS posting dates every Monday. Amazon CloudWatch alarms.
+- Built with the AWS Agent Toolkit and its Amplify skill. Services, jobs and live counts: [How it is built](https://third-strike.amplify.app/stack).
+
+## Cost
+- About $2 a month: $0 for Amplify on the free plan, about $1 for Bedrock, $1 for the KMS key. The whole build cost $1.73.
+
+## Links
+- Code (MIT): https://github.com/usv240/third-strike
+- API for developers: https://third-strike.amplify.app/developers

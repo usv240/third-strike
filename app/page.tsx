@@ -12,6 +12,7 @@ import { REAPPLY_FEE } from "@/content/fees";
 import { SAMPLE_EIN, longDate } from "@/lib/format";
 import { VISIBLE, getOrg } from "@/lib/org";
 import { twoMissingEverywhere } from "@/lib/release";
+import { tally } from "@/lib/tamper";
 import { SAMPLE_ORG } from "@/content/sample";
 import { videoLink } from "@/content/video";
 
@@ -39,6 +40,8 @@ export default async function Home() {
   const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
   // Read from the loaded data, so the sentence and /api/v1/stats always give one number.
   const twoMissing = (await twoMissingEverywhere().catch(() => 0)) || STATS.national.twoMissing;
+  // Every try on /change-the-answer, from visitors and the automated check. Read once an hour with the page.
+  const tries = await tally().catch(() => null);
   const [b24, b25] = STATS.backtest;
   const recallLo = Math.min(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
   const recallHi = Math.max(pct(b24.caught, b24.revoked), pct(b25.caught, b25.revoked));
@@ -78,7 +81,8 @@ export default async function Home() {
           <h1 className="t-display rise">Beat the date.</h1>
           <p className="t-lead mt-8 measure rise d1">
             A volunteer treasurer can miss one free IRS form three years in a row, and the club loses its tax-exempt status.
-            Third Strike shows the last day to file, free and in ten seconds.
+            Third Strike shows the last day to file, free and with no account. One free form by that day, or a new
+            application and an IRS fee of ${REAPPLY_FEE.ez} or ${REAPPLY_FEE.full} after it.
           </p>
           <div className="mt-10 rise d2 hero-search">
             <SearchBox label="Check your group" id="check-search" />
@@ -218,8 +222,7 @@ export default async function Home() {
             <div>
               <p>
                 When it happens, gifts stop being tax-deductible and the group applies again from the start, with an IRS fee of{" "}
-                <a href={REAPPLY_FEE.source}>${REAPPLY_FEE.ez} or more</a>. Had all {fmt(STATS.revokedLastCompleteYear)} applied again, the fees alone would
-                come to at least ${(Math.floor((STATS.revokedLastCompleteYear * REAPPLY_FEE.ez) / 100000) / 10).toFixed(1)} million, for a yearly form that is free. The surprise in
+                <a href={REAPPLY_FEE.source}>${REAPPLY_FEE.ez} or more</a>. The surprise in
                 our Georgia data: about half of the cancelled groups had never filed a single form ({neverLo}% and {neverHi}%
                 in our two tests, counted among must-file groups cancelled within a year). The biggest risk is a new group
                 that has yet to learn the form exists.
@@ -237,8 +240,6 @@ export default async function Home() {
               <p className="t-small muted mt-6">
                 Sources: <Link href="/learn#sources">IRS revocation list</Link>; <Link href="/proof">our Georgia test</Link>;{" "}
                 <Link href="/learn#sources">Indiana Nonprofits Project</Link>; <Link href="/learn#sources">NCES school data</Link>.
-                An Indiana University study of the 2011 revocations found losses disproportionately high among small and
-                recently recognised nonprofits, which matches our Georgia data.
               </p>
             </div>
           </div>
@@ -306,6 +307,30 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* 5b. The live bench, brought to the home page: the one thing a visitor can try to break. */}
+      <section className="section band-2" aria-labelledby="break-h">
+        <div className="wrap debate-grid" data-reveal>
+          <div>
+            <h2 id="break-h" className="t-head">Try to change the date.</h2>
+            <p className="t-lead measure mt-6">
+              The date is held by a rule inside the database, not by the page or the AI. Press a button and the live database
+              refuses a wrong answer in its own words.
+            </p>
+          </div>
+          <div>
+            {tries && tries.total > 0 ? (
+              <p className="measure">
+                <span className="t-display stat-num tnum">{fmt(tries.changed)}</span>
+                <span className="block mt-2">
+                  of {fmt(tries.total)} tries have changed an answer so far, from every visitor and the automated check.
+                </span>
+              </p>
+            ) : null}
+            <p className="mt-6"><Link href="/change-the-answer#bench" className="btn btn-primary">Try to break it</Link></p>
+          </div>
+        </div>
+      </section>
+
       {/* 6. The limits, said plainly. The second opinion and the "try to change the answer" page stay live, off this page. */}
       <section className="section" aria-labelledby="limits-h">
         <div className="wrap">
@@ -332,7 +357,7 @@ export default async function Home() {
         <div className="wrap close-grid" data-reveal>
           <div className="reply-card" data-ui="">
             <h2 id="close-h" className="text-4xl font-black tracking-tight">Check your group.</h2>
-            <p className="mt-2">It takes ten seconds, free and without sign-in.</p>
+            <p className="mt-2">Free, with no account and no sign-in.</p>
             <div className="mt-6"><SearchBox label="Group name, school, or EIN" /></div>
           </div>
           <div>
