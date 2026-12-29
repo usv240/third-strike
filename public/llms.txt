@@ -16,6 +16,7 @@
 - Back-test on Georgia IRS files from November 2024: 1,926 of 2,570 groups the IRS later cancelled were flagged in advance (75%), against 1,080 (42%) for the usual "three years with no filing" count. The November 2025 test gives 1,661 of 2,261 (73%).
 - School parent groups and booster clubs alone, both years: 92 of 128 cancelled groups flagged in advance (72%), against 58 (45%).
 - Database guard: with the trigger on, 0 of 600 wrong answers were stored; switched off on a test copy, 400 of 600 went in.
+- One real case, replayed: a Georgia booster club, run on the IRS file of November 16, 2025, gets "2 years missing, file by December 15, 2025". The IRS cancelled it on that day and posted the cancellation on December 8, 2026. [One group, replayed](https://third-strike.amplify.app/proof/replay).
 - Every figure, its method and its command: [Proof](https://third-strike.amplify.app/proof). Today's live service figures: [Status](https://third-strike.amplify.app/status).
 
 ## How it is built

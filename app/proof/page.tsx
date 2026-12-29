@@ -162,6 +162,10 @@ export default function ProofPage() {
           before its dates, who the site reaches, the AI and the database guards measured, and the known limits.
         </p>
         <p><Link className="btn btn-secondary" href="/proof/method">Read the method and limits</Link></p>
+        <p>
+          One real booster club, run on the IRS file of November 2025 and followed to the IRS cancellation that came on the day
+          Third Strike gave: <Link href="/proof/replay">one group, replayed</Link>.
+        </p>
       </ReadSection>
     </ReadLayout>
   );

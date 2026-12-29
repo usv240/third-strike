@@ -166,7 +166,7 @@ export default async function Home() {
               The day is the form&apos;s legal due date, and the IRS records that due date as the day a status ends. The IRS says
               of its own list: &quot;System limitations cause some inaccurate revocation dates.&quot;
             </p>
-            <p className="mt-6"><Link href="/proof/method#cases">See both records</Link></p>
+            <p className="mt-6"><Link href="/proof/method#cases">See both records</Link> or <Link href="/proof/replay">follow one booster club from the IRS file to its cancellation</Link></p>
           </div>
           <div className="pair-cards">
             <div className="card">
