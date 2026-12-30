@@ -193,6 +193,12 @@ export default async function OrgPage({ params }: PageProps<"/org/[ein]">) {
               <SendToTreasurer share={shareMessage(org, `${site}/org/${slug}`)} />
             </div>
             {tools ? <HandoverNote ein={org.ein} page={`${site}/org/${slug}`} sub /> : null}
+            {tools && org.ein === SAMPLE_EIN ? (
+              <p className="mt-4 measure t-small">
+                Code checks every sentence of the note. <Link href="/change-the-answer#fool-the-note">Try to fool the note</Link> by planting a
+                mistake in a sample one.
+              </p>
+            ) : null}
             {fileOnly ? (
               <p className="mt-6 measure t-small">
                 The calendar file, the email reminders, the handover note and the second opinion all work on{" "}

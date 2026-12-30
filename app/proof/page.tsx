@@ -6,6 +6,7 @@ import { PhoneFold } from "@/components/read/PhoneFold";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
 import { REAPPLY_FEE } from "@/content/fees";
 import { LIVE_READING, measured, type Measure } from "@/content/measured";
+import { MODEL_USE } from "@/content/model-use";
 import SAMPLES from "@/content/proof-samples.json";
 import { STATS, fmt, headline, lead, oneRound } from "@/content/stats";
 import { longDate } from "@/lib/format";
@@ -17,6 +18,7 @@ export const metadata: Metadata = {
 
 const TOC = [
   { id: "figures", label: "What it caught" },
+  { id: "models", label: "Where a model is used" },
   { id: "worth", label: "What a note is worth" },
   { id: "try", label: "A random sample" },
   { id: "measured", label: "Measured" },
@@ -105,6 +107,32 @@ export default function ProofPage() {
               <InfoButton id="proof.baseline" />
             </p>
           </div>
+        </div>
+      </ReadSection>
+
+      <ReadSection id="models" title="Where a model is used, and where it is not" info={<InfoButton id="proof.models" />} wide>
+        <p className="measure">
+          The figures above come from the date rule, which is code. A model writes in two places, the second opinion and the
+          handover note, and can be switched on for one more. Code checks every answer a model gives. Each row names the files
+          that make the answer.
+        </p>
+        <div className="table-scroll" data-ui="">
+          <table className="table stack-table model-table">
+            <caption className="sr-only">Each part of Third Strike, how it is answered, whether a model is used, and what checks it</caption>
+            <thead>
+              <tr><th scope="col">Part</th><th scope="col">How it is answered</th><th scope="col">Model</th><th scope="col">What checks it</th></tr>
+            </thead>
+            <tbody>
+              {MODEL_USE.map((r) => (
+                <tr key={r.part}>
+                  <td data-label="Part"><strong>{r.href ? <Link href={r.href}>{r.part}</Link> : r.part}</strong></td>
+                  <td data-label="How">{r.how} <span className="model-files t-small muted">{r.files.join(", ")}</span></td>
+                  <td data-label="Model"><span className={r.model ? "model-yes" : "model-no"}>{r.model ?? "No model"}</span></td>
+                  <td data-label="Checked by">{r.checks}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </ReadSection>
 

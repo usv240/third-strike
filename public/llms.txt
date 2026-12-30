@@ -22,9 +22,22 @@
 ## How it is built
 - AWS Amplify Hosting (Gen 3), preview and production environments.
 - Amplify managed Postgres: holds every card; triggers recompute the rule on every write and refuse an answer or a date that differs. Row level security on every table; the browser's key has no grant.
-- Amazon Bedrock with Guardrails: explains a card and writes the handover note; code checks every sentence.
+- Amazon Bedrock: writes the second opinion and the handover note; code checks every sentence. Amazon Bedrock Guardrails reads a visitor's note on Try to change the answer before the AI referee does.
 - AWS KMS signs a card so a printed copy can be checked in the browser. Amazon SNS and EventBridge Scheduler send reminders. AWS Lambda checks the IRS posting dates every Monday. Amazon CloudWatch alarms.
 - Built with the AWS Agent Toolkit and its Amplify skill. Services, jobs and live counts: [How it is built](https://third-strike.amplify.app/stack).
+
+## Where a model is used, and where it is not
+- Years missing and the last day: the date rule in code. No model. A Postgres trigger works it out again on every write and refuses a row that differs.
+- The status label: code, from the count and the IRS record. No model. The same trigger refuses a status that does not go with the years missing.
+- The printed and signed card: code writes the lines and AWS KMS signs their hash. No model. The signature is checked in the browser against the public key.
+- The plain-words summary: code, from the IRS fields. No model. A unit test writes every status with every date missing and in place.
+- The second opinion: Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee on Amazon Bedrock. Code checks every point, the measured rule gives the answer, and a trigger refuses a stored verdict that differs.
+- The handover note: Claude Haiku 5.5 on Amazon Bedrock, with Nova 2 Lite as backup. Code checks every sentence against the facts it cites; a failed one is crossed out, and with fewer than three standing code writes the note. [Try to fool the note](https://third-strike.amplify.app/change-the-answer#fool-the-note).
+- The Spanish pages: code, from the same fields and rule. No model.
+- The name search: Postgres full-text and trigram search. No model in search. On a pasted list a Bedrock suggestion can be switched on; it must be one of the groups the database found, and a person picks.
+- The district tool: code gathers school groups by ZIP code. No model. The office confirms each group.
+- The reminders: code plans them from the rule's dates; Amazon EventBridge Scheduler and Amazon SNS send them. No model. Nothing goes out before the owner confirms.
+- The full table: [Proof](https://third-strike.amplify.app/proof#models). What the card leaves to the treasurer: [What the card does not decide](https://third-strike.amplify.app/proof/method#not-decided).
 
 ## Cost
 - About $2 a month: $0 for Amplify on the free plan, about $1 for Bedrock, $1 for the KMS key. The whole build cost $1.73.

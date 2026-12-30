@@ -12,6 +12,7 @@ import { coverage, coverageLine, PART_RULE } from "@/lib/coverage";
 import { longDate } from "@/lib/format";
 import { cancelledCounts } from "@/lib/release";
 import { COST, PER_RUN } from "@/content/cost";
+import { DEPLOY } from "@/content/deploy-timed";
 
 export const metadata: Metadata = {
   title: "How it is built",
@@ -19,7 +20,6 @@ export const metadata: Metadata = {
 };
 
 const REPO = "https://github.com/usv240/third-strike";
-
 const TOC = [
   { id: "one-sentence", label: "In one sentence" },
   { id: "jobs", label: "Each service, one job" },
@@ -229,6 +229,11 @@ export default async function StackPage() {
           Made with the AWS Agent Toolkit&apos;s Amplify skill, used from Claude Code as the coding agent. The skill set up the local stack, wrote the
           migrations, created the app with <code>aws amplifygen3 create</code>, connected Bedrock, deployed the preview and production copies, loaded
           the IRS data with <code>backend seed</code>, and ran the security lint on every deploy.
+        </p>
+        <p>
+          <strong>A deploy, timed.</strong> One production deploy on {longDate(DEPLOY.on)}, as the CLI printed it: migrations
+          applied in {DEPLOY.migrations} ({DEPLOY.applied}), built in {DEPLOY.built}, deployed in {DEPLOY.deployed}, and{" "}
+          {DEPLOY.total} from start to finish. <a href={`${REPO}/blob/main/${DEPLOY.log}`}>The deploy output</a>
         </p>
         <ul>
           <li><a href={`${REPO}/blob/main/docs/AMPLIFY-SKILL.md`}>The skill call from the session log, and each skill rule mapped to the file it shaped</a></li>

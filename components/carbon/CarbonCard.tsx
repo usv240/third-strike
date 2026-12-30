@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { InfoButton, InfoInline } from "@/components/info/InfoButton";
 import type { InfoId } from "@/content/info";
 import { cardCopy, type OrgLike } from "@/lib/explain";
@@ -8,9 +9,12 @@ import { DaysLeft } from "./DaysLeft";
 type Props = { org: OrgLike & { ein: number; city: string | null; state: string | null }; animate?: boolean; headingLevel?: 1 | 2; lang?: "en" | "es" };
 
 const WORDS = {
-  en: { onFile: "Name on file", check: "Check first", when: "When", of3: (n: number) => `${n} of 3 missing`, marks: (n: number) => `${n} of 3 yearly forms missing in a row`, asOf: "IRS file date" },
-  es: { onFile: "Nombre en el archivo", check: "Verifique primero", when: "Cuándo", of3: (n: number) => `${n} de 3 sin presentar`, marks: (n: number) => `${n} de 3 formularios anuales seguidos sin presentar`, asOf: "Fecha del archivo del IRS" },
+  en: { onFile: "Name on file", check: "Check first", when: "When", of3: (n: number) => `${n} of 3 missing`, marks: (n: number) => `${n} of 3 yearly forms missing in a row`, asOf: "IRS file date", open: "What the card does not decide", openNote: "" },
+  es: { onFile: "Nombre en el archivo", check: "Verifique primero", when: "Cuándo", of3: (n: number) => `${n} de 3 sin presentar`, marks: (n: number) => `${n} de 3 formularios anuales seguidos sin presentar`, asOf: "Fecha del archivo del IRS", open: "Lo que la tarjeta no decide", openNote: " (en inglés)" },
 };
+
+/** A card whose answer is not settled from the IRS files alone: the record needs a look, a date passed after the file, or a check comes first. */
+const unsettled = (status: string, check: string | null) => status === "unclear" || status === "two_recent" || status === "three_pending" || Boolean(check);
 
 /** The carbonless form: white original, canary and pink copies behind, a stamp on top. */
 export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" }: Props) {
@@ -86,6 +90,12 @@ export function CarbonCard({ org, animate = true, headingLevel = 1, lang = "en" 
             <p className="note">
               {c.note}
               {org.extended_last_day && /8868/.test(c.note) ? <InfoButton id={info("card.extension")} /> : <InfoButton id={info("card.note")} />}
+            </p>
+          ) : null}
+
+          {unsettled(org.status, c.check) ? (
+            <p className="note t-small no-print">
+              <Link href="/proof/method#not-decided" hrefLang={lang === "es" ? "en" : undefined}>{w.open}</Link>{w.openNote}
             </p>
           ) : null}
 

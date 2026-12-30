@@ -3,13 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { InfoButton } from "@/components/info/InfoButton";
+import { ReplaySlider } from "@/components/landing/ReplaySlider";
 import { ProofBars } from "@/components/proof/ProofBars";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
 import { GUARD_CODE, guardSays } from "@/content/guard-words";
 import { STATS, fmt, headline, pct } from "@/content/stats";
 import { REAPPLY_FEE } from "@/content/fees";
+import { REPLAY } from "@/content/replay";
+import { backdatingEnds } from "@/lib/explain";
 import { SAMPLE_EIN, longDate } from "@/lib/format";
+import { replayStops } from "@/lib/replay-stops";
 import { VISIBLE, getOrg } from "@/lib/org";
 import { twoMissingEverywhere } from "@/lib/release";
 import { tally } from "@/lib/tamper";
@@ -70,6 +74,13 @@ export default async function Home() {
       says: guardSays("file_now", SAMPLE_EIN, "all_clear"),
     },
   ];
+  // The replayed club's outcome from its live record, and from the stored copy when the database is out of reach.
+  const club = await getOrg(REPLAY.ein).catch(() => null);
+  const replay = replayStops({
+    revokedOn: club?.revoked_on ?? REPLAY.outcome.revokedOn,
+    postedOn: club?.posted_on ?? REPLAY.outcome.postedOn,
+    until: (club && backdatingEnds(club)) || REPLAY.outcome.backdatingUntil,
+  });
   const neverLo = pct(STATS.neverFiled[0].never, STATS.neverFiled[0].n);
   const neverHi = pct(STATS.neverFiled[1].never, STATS.neverFiled[1].n);
 
@@ -147,41 +158,20 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* 2. Two real groups, one date */}
-      <section className="section" aria-labelledby="pair-h">
-        <div className="wrap" data-reveal>
-          <h2 id="pair-h" className="t-head">
-            Two groups, one last day.
-            <InfoButton id="proof.cases" />
-          </h2>
-          <p className="pair-date mt-6 tnum">May 15, 2025</p>
-        </div>
-        <div className="wrap pair mt-12" data-reveal>
-          <div>
-            <p className="t-lead measure">
-              In November 2024 two real Georgia groups had the same record with the IRS: two yearly forms missing. Run on that
-              file, Third Strike gives both this day, more than five months ahead.
+      {/* 2. One real club, three days: the IRS file, the predicted day, and the day the IRS posted it. */}
+      <section className="section" aria-labelledby="replay-h">
+        <div className="wrap replay-grid">
+          <div data-reveal>
+            <h2 id="replay-h" className="t-head">
+              One club, three days.
+              <InfoButton id="replay.slider" />
+            </h2>
+            <p className="t-lead measure mt-6">
+              A real booster club in Snellville, Georgia, run through Third Strike on the IRS file of {longDate(REPLAY.file.asOf)}. Pick a day.
             </p>
-            <p className="mt-6 measure">
-              The day is the form&apos;s legal due date, and the IRS records that due date as the day a status ends. The IRS says
-              of its own list: &quot;System limitations cause some inaccurate revocation dates.&quot;
-            </p>
-            <p className="mt-6"><Link href="/proof/method#cases">See both records</Link> or <Link href="/proof/replay">follow one booster club from the IRS file to its cancellation</Link></p>
+            <p className="mt-6"><Link href="/proof/replay">Follow the whole replay</Link> or <Link href="/proof/method#cases">see two groups with one last day</Link></p>
           </div>
-          <div className="pair-cards">
-            <div className="card">
-              <h3 className="name">A football booster club in Smyrna</h3>
-              <p className="status-line">Its next yearly form went in.</p>
-              <p className="stamp filed">Filed</p>
-              <p className="pair-end">It kept its status.</p>
-            </div>
-            <div className="card s-two">
-              <h3 className="name">A small group in Suwanee</h3>
-              <p className="status-line">The IRS list dates its cancellation that day.</p>
-              <p className="stamp">Cancelled</p>
-              <p className="pair-end">Its status ended.</p>
-            </div>
-          </div>
+          <ReplaySlider {...replay} />
         </div>
       </section>
 

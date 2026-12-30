@@ -5,7 +5,8 @@
 // that match the record. A sentence that fails is shown crossed out with its reason; when fewer than three stand,
 // the note is written by code from the sheet's own sentences instead.
 import { converseJson, MODELS, type CallUsage } from "./bedrock";
-import { checkClaim, checkSummary, scrub } from "./debate";
+import { checkLine } from "./checks";
+import { scrub } from "./debate";
 import { factsBlock } from "./prompts";
 import type { Fact } from "../facts";
 
@@ -64,10 +65,8 @@ const SCHEMA = {
   required: ["sentences"],
 } as const;
 
-/** The checks one sentence of the note faces: a second-opinion point's checks, then the summary's year checks. */
-export function checkLine(text: string, cites: string[], facts: Fact[], now: Date = new Date()): string | null {
-  return checkClaim({ text, cites }, facts, now) ?? checkSummary(text, facts, now);
-}
+// The checks one sentence of the note faces live in ./checks, so "Try to fool the note" runs the same function in the browser.
+export { checkLine };
 
 /** The note written by code, from the sheet's own sentences, for when too few of the AI's sentences stand. */
 export function codeHandover(facts: Fact[]): HandoverLine[] {

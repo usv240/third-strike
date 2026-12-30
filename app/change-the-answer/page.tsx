@@ -2,13 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { InfoButton } from "@/components/info/InfoButton";
 import { ReadLayout, ReadSection } from "@/components/read/ReadLayout";
+import { FoolTheNote } from "@/components/tamper/FoolTheNote";
 import { TamperBench } from "@/components/tamper/TamperBench";
 import check from "@/content/roles-check.json";
 import { SAMPLE_ORG } from "@/content/sample";
 import { STATS } from "@/content/stats";
+import { handoverFacts } from "@/lib/ai/handover";
 import { query } from "@/lib/db";
+import { factSheet } from "@/lib/facts";
+import { foolTheNote } from "@/lib/fool-note";
 import { longDate } from "@/lib/format";
 import { verdictWords } from "@/lib/explain";
+import { getOrg } from "@/lib/org";
 import { guardNow, lastRecorded, tally } from "@/lib/tamper";
 import { SAMPLE_EIN, type AttackId } from "@/lib/tamper-attacks";
 
@@ -22,6 +27,7 @@ export const dynamic = "force-dynamic";
 const REPO = "https://github.com/usv240/third-strike";
 const TOC = [
   { id: "bench", label: "Try it" },
+  { id: "fool-the-note", label: "Try to fool the note" },
   { id: "measured", label: "Guards switched off" },
   { id: "callers", label: "Who was tried" },
   { id: "layers", label: "Row security, layer by layer" },
@@ -73,6 +79,10 @@ export default async function ChangeTheAnswerPage({ searchParams }: { searchPara
   const dOff = l.dates.guard_off;
   const dKinds = Object.keys(dOn.by_kind) as (keyof typeof dOn.by_kind)[];
   const up = (k: string) => k[0].toUpperCase() + k.slice(1);
+  // "Try to fool the note": the sample group's own handover fact sheet, read from its row, or from the stored copy.
+  const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
+  const noteFacts = handoverFacts(factSheet(sample), sample);
+  const fool = foolTheNote(sample, noteFacts);
 
   return (
     <ReadLayout
@@ -98,6 +108,17 @@ export default async function ChangeTheAnswerPage({ searchParams }: { searchPara
           </p>
         ) : null}
       </ReadSection>
+
+      {fool ? (
+        <ReadSection id="fool-the-note" title="Try to fool the note" info={<InfoButton id="fool.note" />} wide>
+          <p className="measure">
+            The AI writes a short handover note for whoever takes over a group&rsquo;s books, and code checks every sentence before
+            anyone reads it. Here is a sample note for the made-up group, written the way the AI writes one. Plant one mistake
+            and watch the check catch it. <Link href="/org/sample#ho-h">See the note on the sample group&rsquo;s page</Link>
+          </p>
+          <FoolTheNote facts={noteFacts} note={fool.note} plants={fool.plants} />
+        </ReadSection>
+      ) : null}
 
       <ReadSection id="measured" title="Measured with the guards switched off" info={<InfoButton id="tamper.ablation" />} wide>
         <p>

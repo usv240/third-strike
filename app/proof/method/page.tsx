@@ -13,6 +13,7 @@ import EVAL_V5_NOW from "@/content/debate-eval-v5-rescored.json";
 import { STATS, fmt, headline, pct, lead, range95, schoolBoth } from "@/content/stats";
 import { longDate } from "@/lib/format";
 import ROLES from "@/content/roles-check.json";
+import { NOT_DECIDED } from "@/content/not-decided";
 
 export const metadata: Metadata = {
   title: "Method and limits",
@@ -30,6 +31,7 @@ const TOC = [
   { id: "debate-eval", label: "The AI, measured" },
   { id: "guards", label: "The guards, measured" },
   { id: "limits", label: "Known limits" },
+  { id: "not-decided", label: "What the card does not decide" },
 ];
 
 const REPO = "https://github.com/usv240/third-strike/blob/main";
@@ -139,7 +141,7 @@ export default function ProofMethodPage() {
         </p>
       </ReadSection>
 
-      <ReadSection id="cases" title="Two groups, one last day" wide>
+      <ReadSection id="cases" title="Two groups, one last day" info={<InfoButton id="proof.cases" />} wide>
         <p className="measure">
           On the November 2024 file both had last filed for 2021, so Third Strike gives both May 15, 2025. Their names are left
           out here; the IRS records behind both EINs are public.
@@ -398,6 +400,20 @@ export default function ProofMethodPage() {
           <li>Georgia is loaded in full. In other states the site holds school parent groups, booster clubs, youth leagues and every group with two years missing or past its last day; any other group gets its date from two answers on <Link href="/check">Check a group</Link>.</li>
           <li>Cancelled groups are listed for three years after the IRS posts the cancellation.</li>
           <li id="found-and-fixed">An AI reviewer we set up as a strict contest judge reads the live site against the IRS files, and so do our own tests. <a href={`${REPO}/docs/found-and-fixed.md`}>What they found, what changed and the check that now guards it</a></li>
+          <li>Some questions the IRS files cannot answer, so the card leaves them to the treasurer. <a href="#not-decided">What the card does not decide</a></li>
+        </ul>
+      </ReadSection>
+
+      <ReadSection id="not-decided" title="What the card does not decide" info={<InfoButton id="method.not-decided" />}>
+        <p>The card gives the date the rule gives from the IRS files. These it leaves to you, each with what to do instead.</p>
+        <ul className="not-decided">
+          {NOT_DECIDED.map((x) => (
+            <li key={x.what}>
+              <h3>{x.what}</h3>
+              <p>{x.why}</p>
+              <p className="instead"><strong>Instead:</strong> {x.instead}{x.href ? <> <a href={x.href}>{x.link}</a></> : null}</p>
+            </li>
+          ))}
         </ul>
       </ReadSection>
     </ReadLayout>

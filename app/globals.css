@@ -1053,3 +1053,82 @@ a { color: var(--carbon); text-underline-offset: 3px; text-decoration-thickness:
 .tile-key { width: 16px; height: 16px; display: block; forced-color-adjust: none; }
 .tilemap-table { overflow-x: auto; }
 .tilemap-table tbody th { font-size: 16px; color: var(--ink); }
+
+/* ------------------------------------------------------------------ one club, three days (home page)
+   Three tabs over a time track drawn to scale: the short notice the IRS file gave, then the long wait for the IRS list.
+   Without JavaScript the tabs and the track are hidden and every day shows, one under the other. */
+.replay-grid { display: grid; gap: 40px; }
+.replay-grid > * { min-width: 0; }
+@media (min-width: 1024px) { .replay-grid { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 80px; align-items: start; } }
+.replay { display: grid; gap: 20px; }
+.replay-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background: var(--paper-2); padding: 4px; }
+.replay-tab {
+  display: grid; gap: 2px; align-content: start; text-align: left; min-height: 64px; padding: 10px 12px; border: 0; border-radius: 0;
+  background: transparent; color: var(--ink); font: inherit; cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, transform var(--dur-press) var(--ease-out);
+}
+.replay-tab:active { transform: scale(0.97); }
+.replay-tab[aria-selected="true"] { background: var(--carbon); color: var(--on-carbon); }
+@media (hover: hover) and (pointer: fine) { .replay-tab:not([aria-selected="true"]):hover { background: var(--paper-3); } }
+.replay-tab-date { font-weight: 900; font-size: 16px; line-height: 1.2; }
+.replay-tab-title { font-size: var(--step-small); line-height: 1.3; }
+@media (max-width: 480px) { .replay-tab { padding: 8px; } .replay-tab-date { font-size: 15px; } }
+.replay-track { position: relative; height: 12px; background: var(--paper-3); }
+.replay-notice { position: absolute; inset: 0 auto 0 0; background: var(--pink); }
+.replay-rail { position: absolute; top: -6px; bottom: -6px; left: 0; width: calc(100% - 6px); transition: transform 280ms var(--ease-in-out); }
+.replay-now { display: block; width: 6px; height: 100%; background: var(--ink); }
+.replay-scale-labels { display: flex; justify-content: space-between; margin-top: 10px; color: var(--ink-2); }
+.replay-body { display: grid; gap: 20px; }
+@media (min-width: 640px) { .replay-body { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); gap: 28px; align-items: start; } }
+.replay .card { display: flex; flex-direction: column; min-height: 248px; }
+.replay .card .stamp { margin-top: auto; padding-top: 6px; }
+.replay .card .status-line { margin-bottom: 16px; }
+.replay .card.s-cancelled { background: var(--card-white); box-shadow: inset 0 0 0 3px var(--stamp); }
+.replay-caption { font-size: var(--step-lead); font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; max-width: 34ch; }
+.replay-panel + .replay-panel { margin-top: 28px; }
+.js .replay-panel + .replay-panel { margin-top: 0; }
+.js .replay-panel:not([data-on]) { display: none; }
+.js .replay-nojs { display: none; }
+html:not(.js) .replay-tabs, html:not(.js) .replay-scale { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .replay[data-moved] .replay-panel[data-on] .replay-body { animation: replay-in 240ms var(--ease-out) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .replay-rail { transition: none; }
+  .replay[data-moved] .replay-panel[data-on] .replay-body { animation: claim-fade 200ms ease both; }
+}
+@keyframes replay-in { from { opacity: 0; transform: translateY(8px); } }
+@media print { .replay-tabs, .replay-scale { display: none; } .replay-panel { display: block !important; } }
+
+/* ------------------------------------------------------------------ where a model is used (/proof) */
+.model-table .model-yes { font-weight: 900; color: var(--carbon); }
+.model-table .model-no { font-weight: 900; }
+.model-table td:first-child { min-width: 9rem; }
+
+/* ------------------------------------------------------------------ what the card does not decide (/proof/method) */
+.not-decided { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.not-decided > li { background: var(--paper-2); padding: 16px 20px; }
+.not-decided h3 { font-weight: 900; font-size: 18px; line-height: 1.3; }
+.not-decided p { margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
+.not-decided .instead { margin-top: 8px; }
+
+/* ------------------------------------------------------------------ try to fool the note (/change-the-answer) */
+.fool { display: grid; gap: 24px; }
+@media (min-width: 1100px) { .fool { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: start; } }
+.fool .handover-note p.planted { background: var(--canary); color: var(--card-ink); }
+.fool .handover-note p.planted.struck { background: transparent; color: var(--ink-2); text-decoration: line-through; text-decoration-color: var(--stamp-on-ground); text-decoration-thickness: 2px; }
+.fool-plants { display: grid; gap: 4px; background: var(--paper-2); padding: 4px; }
+@media (min-width: 560px) { .fool-plants { grid-template-columns: 1fr 1fr; } }
+.fool-plants button { font: inherit; font-weight: 500; text-align: left; border: 0; border-radius: 0; background: transparent; color: var(--ink); min-height: 48px; padding: 8px 14px; cursor: pointer; transition: background-color 160ms ease, transform var(--dur-press) var(--ease-out); }
+.fool-plants button[aria-pressed="true"] { background: var(--carbon); color: var(--on-carbon); }
+.fool-plants button:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .fool-plants button:not([aria-pressed="true"]):hover { background: var(--paper-3); } }
+.fool-result { background: var(--paper-2); padding: 20px; display: grid; gap: 10px; }
+.fool-result .stamp { margin-top: 0; }
+.fool-result .stamp.held { color: var(--carbon); border-color: var(--carbon); }
+.fool-result .fact-quote { font-size: 16px; line-height: 1.45; border-left: 4px solid var(--carbon); padding-left: 12px; }
+.fool-own { display: grid; gap: 8px; }
+.fool-own textarea, .fool-own select { font: inherit; font-size: 17px; color: var(--ink); background: var(--paper); border: 2px solid var(--ink-2); border-radius: 0; padding: 10px 12px; width: 100%; max-width: 100%; }
+.fool-own textarea { min-height: 96px; resize: vertical; }
+@media (prefers-reduced-motion: no-preference) { .fool-result[data-run] .stamp { animation: stamp-land 180ms var(--ease-out) 60ms both; } }
+.model-table .model-files { display: block; margin-top: 6px; overflow-wrap: anywhere; }

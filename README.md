@@ -22,6 +22,23 @@ Built for the AWS "Amplify Your Ideas" competition (Social good) with AWS Amplif
 
 ![The result card for the made-up sample group](public/shots/carbon-card.jpg)
 
+## Where a model is used, and where it is not
+
+| Part | How it is answered | Model | What checks it |
+|---|---|---|---|
+| Years missing and the last day | The date rule in code ([`lib/date-rule.ts`](lib/date-rule.ts), [`pipeline/rules.py`](pipeline/rules.py)) | No model | A Postgres trigger works it out again on every write and refuses a row that differs |
+| The status label | Code, from the count and the IRS record ([`lib/explain.ts`](lib/explain.ts)) | No model | The same trigger refuses a status that does not go with the years missing |
+| The printed and signed card | Code writes the lines; AWS KMS signs their hash | No model | The signature is checked in the browser against the public key |
+| The plain-words summary | Code, from the IRS fields | No model | A unit test writes every status with every date missing and in place |
+| The second opinion | Amazon Nova 2 Lite sides and a Claude Haiku 5.5 referee | Amazon Bedrock | Code checks every point; the measured rule gives the answer; a trigger refuses a stored verdict that differs |
+| The handover note | Claude Haiku 5.5, with Nova 2 Lite as backup | Amazon Bedrock | Code checks every sentence against the facts it cites ([`lib/ai/checks.ts`](lib/ai/checks.ts)); a failed one is crossed out, and with fewer than three standing code writes the note |
+| The Spanish pages | Code, from the same fields and rule ([`lib/explain-es.ts`](lib/explain-es.ts)) | No model | The date and stamp come from the English card; unit tests |
+| The name search | Postgres full-text and trigram search | No model in search. On a pasted list, Bedrock if switched on | A suggestion must be one of the groups the database found, and a person picks |
+| The district tool | Code gathers school groups by ZIP code from the IRS file | No model | The office confirms each group; unclear names start unticked |
+| The reminders | Code plans them from the rule's dates; EventBridge Scheduler and SNS send them | No model | Nothing goes out before the owner confirms the address |
+
+The full table, with the files behind each row: [Proof](https://third-strike.amplify.app/proof#models). Try planting a mistake in a handover note: [Try to fool the note](https://third-strike.amplify.app/change-the-answer#fool-the-note).
+
 ## Measured results
 
 Every figure has the command or page that prints it. `<data>` is a folder of the public IRS files named in [`pipeline/analysis/README.md`](pipeline/analysis/README.md).
@@ -37,7 +54,7 @@ Every figure has the command or page that prints it. `<data>` is a folder of the
 | Flagged groups that had filed before, and then filed in time | 612 of 2,000 (31%) | `backtest_ab.py` |
 | Wrong answers stored with the database guard on, and with it switched off on a test copy | 0 of 600, and 400 of 600 | `node scripts/roles-check.mjs --local`, output in [`docs/roles-check.md`](docs/roles-check.md) |
 | Sampled groups whose latest tax year matches ProPublica's Nonprofit Explorer | 267 of 300 (the other 33 are newer here) | [`crosscheck_propublica.py`](pipeline/analysis/crosscheck_propublica.py) |
-| Unit tests | 602 in 52 files, passing on December 27, 2026 | `npm ci && npm run check` |
+| Unit tests | 627 in 56 files, passing on December 30, 2026 | `npm ci && npm run check` |
 | Load on the preview copy, 100 visitors at once, popular groups served from the edge cache | 262 replies a second, median 120 ms, no errors | `node scripts/load-test.mjs` |
 | The same with each visitor asking for a different group, 50 at once | 53 replies a second; 136 of 1,050 requests (13%) were told "resting, try again" | `node scripts/load-test.mjs` |
 | Cost of the whole build, December 13 to 23, 2026 | $1.73 | Table on [How it is built](https://third-strike.amplify.app/stack) |

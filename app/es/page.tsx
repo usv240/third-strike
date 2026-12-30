@@ -4,9 +4,14 @@ import { CarbonCard } from "@/components/carbon/CarbonCard";
 import { InfoButton } from "@/components/info/InfoButton";
 import { SearchBox } from "@/components/search/SearchBox";
 import { BuiltWith } from "@/components/shell/BuiltWith";
+import { ReplaySlider } from "@/components/landing/ReplaySlider";
+import { REPLAY } from "@/content/replay";
 import { SAMPLE_ORG } from "@/content/sample";
+import { backdatingEnds } from "@/lib/explain";
+import { longDateEs } from "@/lib/explain-es";
 import { SAMPLE_EIN } from "@/lib/format";
 import { getOrg } from "@/lib/org";
+import { replayStops } from "@/lib/replay-stops";
 
 export const revalidate = 3600;
 
@@ -33,6 +38,13 @@ const RULE_FIELDS = [
 /** The Spanish way in: what the site does, a search that opens each group's Spanish page, the sample card and the rule. */
 export default async function EsHome() {
   const sample = (await getOrg(SAMPLE_EIN).catch(() => null)) ?? SAMPLE_ORG;
+  // The same replayed club as the English home page, with the same live dates and the stored copy as the fallback.
+  const club = await getOrg(REPLAY.ein).catch(() => null);
+  const replay = replayStops({
+    revokedOn: club?.revoked_on ?? REPLAY.outcome.revokedOn,
+    postedOn: club?.posted_on ?? REPLAY.outcome.postedOn,
+    until: (club && backdatingEnds(club)) || REPLAY.outcome.backdatingUntil,
+  }, "es");
   return (
     <>
       <section className="wrap hero" lang="es">
@@ -59,6 +71,21 @@ export default async function EsHome() {
         <div className="hero-card">
           <CarbonCard org={sample} headingLevel={2} lang="es" />
           <p className="t-small muted mt-4">Maple Ridge Band Boosters, un grupo de ejemplo inventado.</p>
+        </div>
+      </section>
+      <section className="section" aria-labelledby="caso-h" lang="es">
+        <div className="wrap replay-grid">
+          <div data-reveal>
+            <h2 id="caso-h" className="t-head">
+              Un club, tres días.
+              <InfoButton id="es.replay.slider" />
+            </h2>
+            <p className="t-lead measure mt-6">
+              Un club de apoyo real de Snellville, Georgia, revisado con Third Strike en el archivo del IRS del {longDateEs(REPLAY.file.asOf)}. Elija un día.
+            </p>
+            <p className="mt-6"><Link href="/proof/replay" hrefLang="en">Siga el caso completo</Link> (en inglés)</p>
+          </div>
+          <ReplaySlider {...replay} lang="es" />
         </div>
       </section>
       <section className="section band-2" aria-labelledby="regla-h" lang="es">
